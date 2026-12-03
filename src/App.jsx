@@ -1,7 +1,12 @@
 import { Suspense, lazy } from "react";
-import { Route, Routes, useNavigate } from "react-router-dom";
-import { getDefaultRouteByRole, ROUTE_PATHS } from "./constants/roles";
+import { Navigate, Route, Routes, useNavigate } from "react-router-dom";
+import {
+  DASHBOARD_ALLOWED_ROLES,
+  getDefaultRouteByRole,
+  ROUTE_PATHS,
+} from "./constants/roles";
 import { useAuth } from "./hooks/useAuth";
+import ProtectedRoute from "./routes/ProtectedRoute";
 import PublicOnlyRoute from "./routes/PublicOnlyRoute";
 
 const Landing = lazy(() => import("./pages/landing/Landing"));
@@ -9,6 +14,12 @@ const LoginPage = lazy(() => import("./pages/auth/LoginPage"));
 const RegisterPage = lazy(() => import("./pages/auth/RegisterPage"));
 const ForgotPasswordPage = lazy(() =>
   import("./pages/auth/ForgotPasswordPage")
+);
+const CreateEventPage = lazy(() => import("./pages/onboarding/CreateEventPage"));
+const WeddingSetupPage = lazy(() => import("./pages/onboarding/WeddingSetupPage"));
+const EventHubPage = lazy(() => import("./pages/onboarding/EventHubPage"));
+const EventSettingsPage = lazy(() =>
+  import("./pages/onboarding/EventSettingsPage")
 );
 const UnauthorizedPage = lazy(() => import("./pages/errors/UnauthorizedPage"));
 const NotFoundPage = lazy(() => import("./pages/errors/NotFoundPage"));
@@ -60,6 +71,29 @@ function App() {
           <Route
             path={ROUTE_PATHS.RESET_PASSWORD}
             element={<ForgotPasswordPage />}
+          />
+        </Route>
+
+        <Route
+          element={<ProtectedRoute allowedRoles={DASHBOARD_ALLOWED_ROLES} />}
+        >
+          <Route path={ROUTE_PATHS.CREATE_EVENT} element={<CreateEventPage />} />
+          <Route
+            path={ROUTE_PATHS.WEDDING_SETUP}
+            element={<WeddingSetupPage />}
+          />
+          <Route path={ROUTE_PATHS.EVENT_HUB} element={<EventHubPage />} />
+          <Route
+            path={ROUTE_PATHS.EVENT_SETTINGS}
+            element={<EventSettingsPage />}
+          />
+          <Route
+            path="/dashboard"
+            element={<Navigate to={ROUTE_PATHS.EVENT_HUB} replace />}
+          />
+          <Route
+            path="/dashboard/*"
+            element={<Navigate to={ROUTE_PATHS.EVENT_HUB} replace />}
           />
         </Route>
 
