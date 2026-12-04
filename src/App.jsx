@@ -10,6 +10,7 @@ import ProtectedRoute from "./routes/ProtectedRoute";
 import PublicOnlyRoute from "./routes/PublicOnlyRoute";
 
 const Landing = lazy(() => import("./pages/landing/Landing"));
+const PublicWeddingPage = lazy(() => import("./pages/PublicWeddingPage"));
 const LoginPage = lazy(() => import("./pages/auth/LoginPage"));
 const RegisterPage = lazy(() => import("./pages/auth/RegisterPage"));
 const ForgotPasswordPage = lazy(() =>
@@ -18,8 +19,14 @@ const ForgotPasswordPage = lazy(() =>
 const CreateEventPage = lazy(() => import("./pages/onboarding/CreateEventPage"));
 const WeddingSetupPage = lazy(() => import("./pages/onboarding/WeddingSetupPage"));
 const EventHubPage = lazy(() => import("./pages/onboarding/EventHubPage"));
+const WebsitePreviewPage = lazy(() =>
+  import("./pages/onboarding/WebsitePreviewPage")
+);
 const EventSettingsPage = lazy(() =>
   import("./pages/onboarding/EventSettingsPage")
+);
+const WebsiteDesignPage = lazy(() =>
+  import("./pages/features/WebsiteDesignPage")
 );
 const UnauthorizedPage = lazy(() => import("./pages/errors/UnauthorizedPage"));
 const NotFoundPage = lazy(() => import("./pages/errors/NotFoundPage"));
@@ -55,6 +62,11 @@ function App() {
     <Suspense fallback={<PageLoader />}>
       <Routes>
         <Route path={ROUTE_PATHS.HOME} element={<HomeRoute />} />
+        <Route path="/w/:slug" element={<PublicWeddingPage />} />
+        <Route
+          path={ROUTE_PATHS.WEBSITE_PREVIEW}
+          element={<WebsitePreviewPage />}
+        />
         <Route
           path={ROUTE_PATHS.UNAUTHORIZED}
           element={<UnauthorizedPage />}
@@ -86,6 +98,10 @@ function App() {
           <Route
             path={ROUTE_PATHS.EVENT_SETTINGS}
             element={<EventSettingsPage />}
+          />
+          <Route
+            path={ROUTE_PATHS.WEBSITE_DESIGN}
+            element={<WebsiteDesignPage />}
           />
           <Route
             path="/dashboard"
