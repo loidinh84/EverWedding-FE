@@ -250,3 +250,191 @@ export function saveActiveSubscription(subscription) {
   }
 }
 
+const PRICING_DATA_EN = Object.freeze({
+  promoConfig: {
+    code: PROMO_CONFIG.code,
+    discountPercent: PROMO_CONFIG.discountPercent,
+    label: "Wedding Season Deal",
+    description: "25% off premium digital invitations & wedding websites",
+    extraCodes: {
+      MUACUOI25: {
+        code: "MUACUOI25",
+        discountPercent: 25,
+        label: "Wedding Season Deal (-25%)",
+      },
+      EVERWEB10: {
+        code: "EVERWEB10",
+        discountPercent: 10,
+        label: "Friends Referral (-10%)",
+      },
+    },
+  },
+  billingCycles: {
+    EVENT: {
+      id: "event",
+      label: "Per Event",
+      sublabel: "6-month hosting",
+      multiplier: 1,
+    },
+    LIFETIME: {
+      id: "lifetime",
+      label: "Lifetime Archive",
+      sublabel: "Keep memories forever",
+      multiplier: 1.45,
+    },
+  },
+  plans: [
+    {
+      ...PRICING_PLANS[0],
+      name: "Basic",
+      tagline: "Quick start for intimate weddings & exploration",
+      badge: null,
+      ctaText: "Start for Free",
+      highlights: [
+        "1 basic Wedding Website & 1 Digital Invitation",
+        "Manage up to 50 guests & RSVP responses",
+        "1 VietQR Wedding Gift Box account",
+        "EverWedding AI Assistant (10 questions/day)",
+        "Includes EverWedding signature in footer",
+      ],
+    },
+    {
+      ...PRICING_PLANS[1],
+      name: "Pro — Wedding Season",
+      tagline: "Complete toolkit chosen by 90% of couples",
+      badge: "Most Popular",
+      ctaText: "Choose Pro",
+      highlights: [
+        "Unlock all premium Websites & Digital Invitations (Coastal, Classic Woodgrain...)",
+        "Unlimited guests, RSVPs & Excel export",
+        "Unlimited personalized invitation links per guest",
+        "VietQR Gift Box for both Bride & Groom families",
+        "AI auto-seating chart & smart budget planner",
+        "Completely remove EverWedding branding on your site",
+      ],
+    },
+    {
+      ...PRICING_PLANS[2],
+      name: "VIP — All-Inclusive",
+      tagline: "Bespoke elegance, 1-on-1 support & custom domain",
+      badge: "Premium",
+      ctaText: "Choose VIP",
+      highlights: [
+        "Includes every feature from Pro — Wedding Season",
+        "Complimentary custom domain (.vn / .com) or exclusive short URL",
+        "Automated bulk RSVP notifications & reminders",
+        "Detailed analytics of guests who opened links without replying",
+        "Unlimited AI Assistant & 1-on-1 bespoke design support",
+        "Original full-resolution wedding photo archive",
+      ],
+    },
+  ],
+  comparisonGroups: [
+    {
+      category: "Wedding Website & Digital Stationery",
+      rows: [
+        {
+          label: "Premium Website & Digital Invitation templates (N00, Botanical...)",
+          free: "Basic templates",
+          pro: "All templates",
+          vip: "All + Custom design",
+        },
+        {
+          label: "Personalized invitation links by guest name (?guest=...)",
+          free: false,
+          pro: true,
+          vip: true,
+        },
+        {
+          label: "Hide EverWedding logo & footer signature",
+          free: false,
+          pro: true,
+          vip: true,
+        },
+        {
+          label: "Custom domain (.vn / .com) & vanity short link",
+          free: false,
+          pro: false,
+          vip: true,
+        },
+      ],
+    },
+    {
+      category: "Guests, RSVPs & Wedding Gifts",
+      rows: [
+        {
+          label: "Guest management & RSVP capacity",
+          free: "Up to 50 guests",
+          pro: "Unlimited",
+          vip: "Unlimited",
+        },
+        {
+          label: "Link view analytics & non-responder tracking",
+          free: "Basic",
+          pro: "Per-guest details",
+          vip: "Detailed + Auto reminders",
+        },
+        {
+          label: "Smart VietQR Wedding Gift Box",
+          free: "1 account",
+          pro: "Both families",
+          vip: "Both families + Custom UI",
+        },
+      ],
+    },
+    {
+      category: "AI Wedding Advisor & Logistics",
+      rows: [
+        {
+          label: "AI Checklist & Budget allocation",
+          free: "10 prompts/day",
+          pro: "100 prompts/day",
+          vip: "Unlimited",
+        },
+        {
+          label: "AI automatic seating chart assignment",
+          free: false,
+          pro: true,
+          vip: true,
+        },
+        {
+          label: "Priority 1-on-1 support before the wedding",
+          free: "Community",
+          pro: "Zalo / Live Chat",
+          vip: "Dedicated specialist 24/7",
+        },
+      ],
+    },
+  ],
+  faqs: [
+    {
+      q: "Can I try EverWedding for free before upgrading?",
+      a: "Absolutely! Start with the free Basic plan to create your event, design your Wedding Website and Digital Invitation, and share with up to 50 guests. Whenever you upgrade, all of your existing data stays intact.",
+    },
+    {
+      q: "Is it a one-time payment or a monthly subscription?",
+      a: "EverWedding uses transparent one-time pricing per wedding with zero hidden renewals. Pick either Per Event (6 months hosting) or Lifetime Archive to preserve your memories forever.",
+    },
+    {
+      q: "How does the 25% wedding season discount work?",
+      a: "Promo code MUACUOI25 is automatically applied when you choose Pro or VIP during wedding season, deducting 25% directly from your order total.",
+    },
+    {
+      q: "Do my guests need to download an app or log in to view invitations?",
+      a: "No app or login required. Guests simply tap your link or scan the QR code from their Camera or Zalo to open the envelope, view directions, send RSVPs, and gift directly in the browser.",
+    },
+  ],
+});
+
+export function getLocalizedPricingData(lang = "vi") {
+  if (lang === "en") return PRICING_DATA_EN;
+  return {
+    promoConfig: PROMO_CONFIG,
+    billingCycles: BILLING_CYCLES,
+    plans: PRICING_PLANS,
+    comparisonGroups: COMPARISON_GROUPS,
+    faqs: PRICING_FAQS,
+  };
+}
+
+

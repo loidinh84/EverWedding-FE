@@ -14,36 +14,75 @@ import {
 
 import everwebLogo from "../../assets/image/everweb-logo.jpg";
 import { CLOUD_ASSETS } from "../../constants/cloudAssets";
+import { useLanguage } from "../../hooks/useLanguage";
 
 const weddingCouple = CLOUD_ASSETS.WEDDING_COUPLE;
 const galleryBouquet = CLOUD_ASSETS.GALLERY_BOUQUET;
 
-const SCENARIOS = [
-  {
-    id: "design",
-    userPrompt: "Thiết kế website và thiệp cưới cho tôi với phong cách tối giản và lãng mạn.",
-    botReply: "Dưới đây là 2 phong cách thiết kế tối giản và lãng mạn phù hợp nhất với bạn:",
-    type: "design",
-  },
-  {
-    id: "guests",
-    userPrompt: "Thêm gia đình anh Minh: Minh, Lan và bé Bi. Cả ba người đều ăn chay.",
-    botReply: "Đã thêm gia đình anh Minh vào danh sách, tất cả đều ăn chay:",
-    type: "guests",
-  },
-  {
-    id: "rsvp",
-    userPrompt: "Hiện có bao nhiêu khách đã phản hồi tham dự?",
-    botReply: "88 trong tổng số 123 khách đã gửi phản hồi:",
-    type: "rsvp",
-  },
-  {
-    id: "schedule",
-    userPrompt: "Thêm lễ rước dâu lúc 09:00 tại Nhà gái và tiệc cưới lúc 18:00 tại Riverside Palace.",
-    botReply: "Đã cập nhật lịch trình sự kiện ngày cưới chính thức:",
-    type: "schedule",
-  },
-];
+const SCENARIOS_BY_LANG = {
+  vi: [
+    {
+      id: "design",
+      userPrompt:
+        "Thiết kế website và thiệp cưới cho tôi với phong cách tối giản và lãng mạn.",
+      botReply:
+        "Dưới đây là 2 phong cách thiết kế tối giản và lãng mạn phù hợp nhất với bạn:",
+      type: "design",
+    },
+    {
+      id: "guests",
+      userPrompt:
+        "Thêm gia đình anh Minh: Minh, Lan và bé Bi. Cả ba người đều ăn chay.",
+      botReply:
+        "Đã thêm gia đình anh Minh vào danh sách, tất cả đều ăn chay:",
+      type: "guests",
+    },
+    {
+      id: "rsvp",
+      userPrompt: "Hiện có bao nhiêu khách đã phản hồi tham dự?",
+      botReply: "88 trong tổng số 123 khách đã gửi phản hồi:",
+      type: "rsvp",
+    },
+    {
+      id: "schedule",
+      userPrompt:
+        "Thêm lễ rước dâu lúc 09:00 tại Nhà gái và tiệc cưới lúc 18:00 tại Riverside Palace.",
+      botReply: "Đã cập nhật lịch trình sự kiện ngày cưới chính thức:",
+      type: "schedule",
+    },
+  ],
+  en: [
+    {
+      id: "design",
+      userPrompt:
+        "Design a minimalist and romantic wedding website and invitation for us.",
+      botReply:
+        "Here are 2 minimalist and romantic wedding concepts tailored for you:",
+      type: "design",
+    },
+    {
+      id: "guests",
+      userPrompt:
+        "Add Minh's family: Minh, Lan, and little Bi. All three are vegetarian.",
+      botReply:
+        "Added Minh's family to your guest list with vegetarian meals noted:",
+      type: "guests",
+    },
+    {
+      id: "rsvp",
+      userPrompt: "How many guests have responded to our RSVP so far?",
+      botReply: "88 out of 123 guests have submitted their RSVP:",
+      type: "rsvp",
+    },
+    {
+      id: "schedule",
+      userPrompt:
+        "Add the 09:00 ceremony at Bride's Home and 18:00 dinner at Riverside Palace.",
+      botReply: "Updated your official wedding day schedule:",
+      type: "schedule",
+    },
+  ],
+};
 
 function CountUpNumber({ target = 88, duration = 1200 }) {
   const [val, setVal] = useState(0);
@@ -72,6 +111,8 @@ function CountUpNumber({ target = 88, duration = 1200 }) {
 }
 
 export default function AiChatShowcase() {
+  const { language, t } = useLanguage();
+  const scenarios = SCENARIOS_BY_LANG[language] || SCENARIOS_BY_LANG.vi;
   const [scenarioIndex, setScenarioIndex] = useState(0);
   const [step, setStep] = useState("typing_input");
   const [typedInput, setTypedInput] = useState("");
@@ -101,7 +142,7 @@ export default function AiChatShowcase() {
       return id;
     };
 
-    const currentScenario = SCENARIOS[scenarioIndex];
+    const currentScenario = scenarios[scenarioIndex];
     const promptText = currentScenario.userPrompt;
     const replyText = currentScenario.botReply;
 
@@ -155,7 +196,7 @@ export default function AiChatShowcase() {
                             safeTimeout(() => {
                               setStep("transitioning");
                               safeTimeout(() => {
-                                setScenarioIndex((prev) => (prev + 1) % SCENARIOS.length);
+                                setScenarioIndex((prev) => (prev + 1) % scenarios.length);
                               }, 400);
                             }, 2400);
                           }, 2400);
@@ -172,7 +213,7 @@ export default function AiChatShowcase() {
                             safeTimeout(() => {
                               setStep("transitioning");
                               safeTimeout(() => {
-                                setScenarioIndex((prev) => (prev + 1) % SCENARIOS.length);
+                                setScenarioIndex((prev) => (prev + 1) % scenarios.length);
                               }, 400);
                             }, 1400);
                           }, 2200);
@@ -192,7 +233,7 @@ export default function AiChatShowcase() {
                               safeTimeout(() => {
                                 setStep("transitioning");
                                 safeTimeout(() => {
-                                  setScenarioIndex((prev) => (prev + 1) % SCENARIOS.length);
+                                  setScenarioIndex((prev) => (prev + 1) % scenarios.length);
                                 }, 400);
                               }, 1200);
                             }, 1600);
@@ -202,7 +243,7 @@ export default function AiChatShowcase() {
                         safeTimeout(() => {
                           setStep("transitioning");
                           safeTimeout(() => {
-                            setScenarioIndex((prev) => (prev + 1) % SCENARIOS.length);
+                            setScenarioIndex((prev) => (prev + 1) % scenarios.length);
                           }, 400);
                         }, 5200);
                       }
@@ -221,9 +262,9 @@ export default function AiChatShowcase() {
       timeouts.forEach(clearTimeout);
       intervals.forEach(clearInterval);
     };
-  }, [scenarioIndex]);
+  }, [scenarioIndex, scenarios]);
 
-  const current = SCENARIOS[scenarioIndex];
+  const current = scenarios[scenarioIndex];
   const showUserMessage = step !== "typing_input" && step !== "input_ready";
   const showThinking = step === "ai_thinking";
   const showBotMessage = step === "ai_streaming" || step === "content_revealed" || step === "transitioning";
@@ -239,7 +280,10 @@ export default function AiChatShowcase() {
           </h2>
 
           <p className="mt-5 text-sm sm:text-base text-[#403B35] leading-relaxed max-w-md font-normal">
-            Giới thiệu Trợ lý EverWedding AI. Thiết kế website cưới, tạo thiệp & chỉnh sửa ảnh, quản lý lịch trình, sắp xếp danh sách khách mời và giải đáp mọi thắc mắc. Chỉ cần đưa ra yêu cầu — đơn giản như một cuộc trò chuyện.
+            {t(
+              "Giới thiệu Trợ lý EverWedding AI. Thiết kế website cưới, tạo thiệp & chỉnh sửa ảnh, quản lý lịch trình, sắp xếp danh sách khách mời và giải đáp mọi thắc mắc. Chỉ cần đưa ra yêu cầu — đơn giản như một cuộc trò chuyện.",
+              "Meet your EverWedding AI Assistant. Design your wedding site, style invitations, organize schedules, manage guest lists, and answer questions—as naturally as having a chat."
+            )}
           </p>
 
           <div className="mt-8 flex items-center gap-4">
@@ -247,13 +291,13 @@ export default function AiChatShowcase() {
               href="#chat"
               className="inline-flex h-11 px-7 items-center justify-center rounded-full border border-[#231F1C] bg-transparent text-[#231F1C] font-semibold text-xs sm:text-sm transition-all duration-200 hover:bg-[#F3ECE2] hover:border-[#231F1C] hover:text-[#231F1C] shadow-sm"
             >
-              Trải nghiệm ngay
+              {t("Trải nghiệm ngay", "Try it now")}
             </a>
             <a
               href="#learn-more"
               className="inline-flex h-11 px-4 items-center justify-center text-[#231F1C] font-semibold text-xs sm:text-sm hover:opacity-70 transition-opacity"
             >
-              Tìm hiểu thêm
+              {t("Tìm hiểu thêm", "Learn more")}
               <ChevronRight className="ml-1 w-4 h-4" />
             </a>
           </div>
@@ -302,7 +346,7 @@ export default function AiChatShowcase() {
                     </div>
                     <div className="flex items-center gap-2 text-stone-600 bg-stone-50 border border-stone-200/60 rounded-xl px-3 py-1.5 shadow-sm">
                       <Loader2 className="w-3.5 h-3.5 animate-spin text-stone-500" />
-                      <span className="text-xs">Đang xử lý...</span>
+                      <span className="text-xs">{t("Đang xử lý...", "Thinking...")}</span>
                     </div>
                   </motion.div>
                 )}
@@ -444,19 +488,19 @@ export default function AiChatShowcase() {
                             <div className="flex items-center gap-2">
                               <Users className="w-4 h-4 text-stone-500" />
                               <span className="text-xs font-semibold text-[#231F1C]">
-                                Gia đình anh Minh · 3 khách
+                                {t("Gia đình anh Minh · 3 khách", "Minh's Family · 3 guests")}
                               </span>
                             </div>
                             <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
-                              Mới
+                              {t("Mới", "New")}
                             </span>
                           </div>
 
                           <div className="space-y-1.5 text-xs">
                             {[
-                              { initial: "M", name: "Minh Hoàng", role: "Khách mời" },
-                              { initial: "L", name: "Thu Lan", role: "Khách mời" },
-                              { initial: "B", name: "Bé Bi", role: "Trẻ em" },
+                              { initial: "M", name: "Minh Hoàng", role: t("Khách mời", "Guest") },
+                              { initial: "L", name: "Thu Lan", role: t("Khách mời", "Guest") },
+                              { initial: "B", name: "Bé Bi", role: t("Trẻ em", "Child") },
                             ].map((g, idx) => {
                               const isGuestActive = activeGuestItem === idx;
                               return (
@@ -479,7 +523,7 @@ export default function AiChatShowcase() {
                                     <span className="text-stone-400 text-[11px]">{g.role}</span>
                                   </div>
                                   <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200/60">
-                                    <Leaf className="w-3 h-3" /> Ăn chay
+                                    <Leaf className="w-3 h-3" /> {t("Ăn chay", "Vegetarian")}
                                   </span>
                                 </motion.div>
                               );
@@ -487,7 +531,7 @@ export default function AiChatShowcase() {
                           </div>
 
                           <p className="text-[11px] text-stone-400 pt-1 text-right">
-                            123 khách trong danh sách của bạn
+                            {t("123 khách trong danh sách của bạn", "123 guests in your list")}
                           </p>
                         </motion.div>
                       )}
@@ -504,10 +548,12 @@ export default function AiChatShowcase() {
                               <span className="text-3xl font-display font-medium text-[#231F1C]">
                                 <CountUpNumber target={88} duration={1400} />
                               </span>
-                              <span className="text-sm text-stone-400 ml-1">/ 123 khách</span>
+                              <span className="text-sm text-stone-400 ml-1">
+                                {t("/ 123 khách", "/ 123 guests")}
+                              </span>
                             </div>
                             <span className="text-xs font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full border border-emerald-200">
-                              71.5% phản hồi
+                              {t("71.5% phản hồi", "71.5% responded")}
                             </span>
                           </div>
 
@@ -535,15 +581,15 @@ export default function AiChatShowcase() {
                           <div className="grid grid-cols-3 gap-2 pt-1 text-[11px]">
                             <div className="flex items-center gap-1.5">
                               <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0" />
-                              <span className="text-stone-600">74 Tham dự</span>
+                              <span className="text-stone-600">{t("74 Tham dự", "74 Attending")}</span>
                             </div>
                             <div className="flex items-center gap-1.5">
                               <span className="w-2 h-2 rounded-full bg-amber-400 shrink-0" />
-                              <span className="text-stone-600">14 Bận</span>
+                              <span className="text-stone-600">{t("14 Bận", "14 Declined")}</span>
                             </div>
                             <div className="flex items-center gap-1.5">
                               <span className="w-2 h-2 rounded-full bg-stone-400 shrink-0" />
-                              <span className="text-stone-600">35 Đang chờ</span>
+                              <span className="text-stone-600">{t("35 Đang chờ", "35 Pending")}</span>
                             </div>
                           </div>
                         </motion.div>
@@ -560,12 +606,12 @@ export default function AiChatShowcase() {
                             <div className="flex items-center gap-2 min-w-0">
                               <Calendar className="w-4 h-4 text-stone-500 shrink-0" />
                               <span className="text-xs font-semibold text-[#231F1C] truncate">
-                                Lịch Trình Ngày Cưới
+                                {t("Lịch Trình Ngày Cưới", "Wedding Day Schedule")}
                               </span>
                             </div>
                             <div className="flex items-center gap-1.5 shrink-0">
                               <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200/80 px-2.5 py-0.5 rounded-full whitespace-nowrap">
-                                <Check className="w-3 h-3 text-emerald-600" /> 3 Sự kiện
+                                <Check className="w-3 h-3 text-emerald-600" /> {t("3 Sự kiện", "3 Events")}
                               </span>
                             </div>
                           </div>
@@ -574,26 +620,26 @@ export default function AiChatShowcase() {
                             {[
                               {
                                 time: "09:00",
-                                title: "Lễ Gia Tiên & Rước Dâu",
-                                location: "Nhà Gái · Trang phục áo dài",
-                                tag: "Mới thêm",
+                                title: t("Lễ Gia Tiên & Rước Dâu", "Ancestral Ceremony & Procession"),
+                                location: t("Nhà Gái · Trang phục áo dài", "Bride's Home · Ao Dai attire"),
+                                tag: t("Mới thêm", "Added"),
                                 tagColor: "bg-rose-50 text-rose-700 border-rose-200/70",
                                 timeColor: "text-rose-800 bg-rose-50 border-rose-200/60",
                                 dotColor: "bg-rose-500 ring-rose-200",
                               },
                               {
                                 time: "11:30",
-                                title: "Tiệc Mừng Thân Mật",
-                                location: "Nhà Trai · Gia đình & Bạn thân",
+                                title: t("Tiệc Mừng Thân Mật", "Intimate Family Lunch"),
+                                location: t("Nhà Trai · Gia đình & Bạn thân", "Groom's Home · Family & Close Friends"),
                                 tag: null,
                                 timeColor: "text-stone-700 bg-stone-100 border-stone-200",
                                 dotColor: "bg-stone-400 ring-stone-200",
                               },
                               {
                                 time: "18:00",
-                                title: "Đón Khách & Khai Tiệc Cưới",
+                                title: t("Đón Khách & Khai Tiệc Cưới", "Guest Welcome & Wedding Dinner"),
                                 location: "Riverside Palace · Ballroom A",
-                                tag: "Mới thêm",
+                                tag: t("Mới thêm", "Added"),
                                 tagColor: "bg-emerald-50 text-emerald-700 border-emerald-200/70",
                                 timeColor: "text-emerald-800 bg-emerald-50 border-emerald-200/60",
                                 dotColor: "bg-emerald-500 ring-emerald-200",
@@ -675,7 +721,7 @@ export default function AiChatShowcase() {
                   </span>
                 ) : (
                   <span className="text-xs sm:text-sm text-stone-400 select-none flex-1 truncate pr-2 font-normal">
-                    Hỏi bất kỳ điều gì...
+                    {t("Hỏi bất kỳ điều gì...", "Ask anything...")}
                   </span>
                 )}
 

@@ -7,6 +7,7 @@ import {
   Clock,
   Check,
 } from "lucide-react";
+import { useLanguage } from "../../hooks/useLanguage";
 
 function FlipStatusBadge({ status, color, pulse = false }) {
   return (
@@ -40,6 +41,7 @@ function FlipStatusBadge({ status, color, pulse = false }) {
 }
 
 export default function MessagingShowcase() {
+  const { t } = useLanguage();
   const [activeTab, setActiveTab] = useState("text");
   const [sendMode, setSendMode] = useState("now");
   const [waStatus, setWaStatus] = useState("scheduled");
@@ -108,9 +110,9 @@ export default function MessagingShowcase() {
             <div>
               <div className="relative w-full bg-[#F3F4F6] rounded-full p-1.5 flex items-center justify-between">
                 {[
-                  { id: "text", label: "Tin nhắn" },
+                  { id: "text", label: t("Tin nhắn", "Text") },
                   { id: "email", label: "Email" },
-                  { id: "both", label: "Cả hai" },
+                  { id: "both", label: t("Cả hai", "Both") },
                 ].map((tab) => {
                   const isActive = activeTab === tab.id;
                   return (
@@ -158,22 +160,25 @@ export default function MessagingShowcase() {
                   }`}
                 >
                   <div className="flex items-center gap-2 text-xs sm:text-sm">
-                    <span className="text-stone-400">Đến</span>
+                    <span className="text-stone-400">{t("Đến", "To")}</span>
                     <span className="font-semibold text-[#231F1C] bg-stone-100 px-2.5 py-0.5 rounded-md">
-                      Phù dâu & Bạn thân
+                      {t("Phù dâu & Bạn thân", "Bridal Party & Friends")}
                     </span>
-                    <span className="text-stone-400">+12 Khách</span>
+                    <span className="text-stone-400">{t("+12 Khách", "+12 Guests")}</span>
                   </div>
 
                   <div className="bg-[#F3F4F6] text-[#231F1C] rounded-2xl rounded-tl-sm p-4 sm:p-5 space-y-2.5 text-xs sm:text-sm leading-relaxed shadow-sm">
                     <p className="font-medium text-stone-500 text-[11px] sm:text-xs">
-                      Tin nhắn từ Tuấn & Linh:
+                      {t("Tin nhắn từ Tuấn & Linh:", "Message from Tuan & Linh:")}
                     </p>
                     <p className="font-semibold text-[#231F1C]">
-                      Đám cưới của tụi mình sắp diễn ra rồi 🎉
+                      {t("Đám cưới của tụi mình sắp diễn ra rồi 🎉", "Our wedding day is almost here 🎉")}
                     </p>
                     <p className="text-stone-600 text-xs leading-normal">
-                      Vui lòng gửi xác nhận tham dự (RSVP) trước ngày 15/10 để tụi mình chuẩn bị chu đáo nhất cho bạn nhé!
+                      {t(
+                        "Vui lòng gửi xác nhận tham dự (RSVP) trước ngày 15/10 để tụi mình chuẩn bị chu đáo nhất cho bạn nhé!",
+                        "Please submit your RSVP before October 15 so we can prepare the best seating and menu for you!"
+                      )}
                     </p>
                   </div>
                 </div>
@@ -186,25 +191,36 @@ export default function MessagingShowcase() {
                   }`}
                 >
                   <div className="flex items-center gap-2 text-xs sm:text-sm pb-1.5 border-b border-stone-100">
-                    <span className="text-stone-400">Đến</span>
-                    <span className="font-semibold text-[#231F1C]">Phù dâu & Bạn thân</span>
-                    <span className="text-stone-400">+12 Khách</span>
+                    <span className="text-stone-400">{t("Đến", "To")}</span>
+                    <span className="font-semibold text-[#231F1C]">
+                      {t("Phù dâu & Bạn thân", "Bridal Party & Friends")}
+                    </span>
+                    <span className="text-stone-400">{t("+12 Khách", "+12 Guests")}</span>
                   </div>
 
                   <div className="text-xs sm:text-sm pb-2 border-b border-stone-100">
-                    <p className="text-stone-400 text-[11px]">Tiêu đề</p>
+                    <p className="text-stone-400 text-[11px]">{t("Tiêu đề", "Subject")}</p>
                     <p className="font-semibold text-[#231F1C] mt-0.5">
-                      Nhắc nhở đặt phòng khách sạn & xe đưa đón
+                      {t(
+                        "Nhắc nhở đặt phòng khách sạn & xe đưa đón",
+                        "Hotel room block & shuttle reminder"
+                      )}
                     </p>
                   </div>
 
                   <div className="space-y-2 text-xs sm:text-sm text-stone-600 leading-relaxed pt-0.5">
-                    <p className="font-medium text-[#231F1C]">Chào Maya,</p>
+                    <p className="font-medium text-[#231F1C]">{t("Chào Maya,", "Hi Maya,")}</p>
                     <p className="text-xs leading-normal">
-                      Tụi mình đã chuẩn bị danh sách khách sạn gần địa điểm tiệc cưới với mức giá ưu đãi nhất 🥂
+                      {t(
+                        "Tụi mình đã chuẩn bị danh sách khách sạn gần địa điểm tiệc cưới với mức giá ưu đãi nhất 🥂",
+                        "We have arranged special group rates at hotels right next to our wedding venue 🥂"
+                      )}
                     </p>
                     <p className="text-xs text-stone-500">
-                      Hãy đặt phòng sớm trước khi hết chỗ nhé!
+                      {t(
+                        "Hãy đặt phòng sớm trước khi hết chỗ nhé!",
+                        "Reserve your room early before the block fills up!"
+                      )}
                     </p>
                   </div>
 
@@ -213,7 +229,7 @@ export default function MessagingShowcase() {
                       type="button"
                       className="w-full h-11 rounded-full bg-[#5B63D3] text-white font-semibold text-xs sm:text-sm shadow-sm transition-opacity hover:opacity-95 flex items-center justify-center gap-1.5"
                     >
-                      Xem gợi ý khách sạn
+                      {t("Xem gợi ý khách sạn", "View hotel recommendations")}
                     </button>
                   </div>
                 </div>
@@ -227,12 +243,12 @@ export default function MessagingShowcase() {
                 >
                   <div className="space-y-1.5">
                     <p className="text-[11px] font-medium text-stone-400">
-                      Thời gian gửi
+                      {t("Thời gian gửi", "Delivery timing")}
                     </p>
                     <div className="relative w-full h-12 bg-[#F3F4F6] rounded-full p-1 flex items-center">
                       {[
-                        { id: "now", label: "Gửi ngay" },
-                        { id: "scheduled", label: "Hẹn giờ" },
+                        { id: "now", label: t("Gửi ngay", "Send now") },
+                        { id: "scheduled", label: t("Hẹn giờ", "Schedule") },
                       ].map((item) => {
                         const isSelected = sendMode === item.id;
                         return (
@@ -270,8 +286,8 @@ export default function MessagingShowcase() {
                   <div className="bg-white border border-stone-200/80 rounded-xl px-4 py-2.5 flex items-center justify-between text-xs sm:text-sm font-medium text-[#231F1C] shadow-inner h-11">
                     <span>
                       {sendMode === "scheduled"
-                        ? "Thứ Hai, 20 Th4 · 09:00"
-                        : "Gửi ngay lập tức"}
+                        ? t("Thứ Hai, 20 Th4 · 09:00", "Mon, Apr 20 · 09:00 AM")
+                        : t("Gửi ngay lập tức", "Send immediately")}
                     </span>
                     <Clock className="w-4 h-4 text-stone-400" />
                   </div>
@@ -285,7 +301,11 @@ export default function MessagingShowcase() {
                         <span className="font-semibold text-[#231F1C]">Email</span>
                       </div>
                       <FlipStatusBadge
-                        status={sendMode === "now" ? "Đã gửi đến" : "Đã xem"}
+                        status={
+                          sendMode === "now"
+                            ? t("Đã gửi đến", "Delivered")
+                            : t("Đã xem", "Opened")
+                        }
                         color={sendMode === "now" ? "emerald" : "blue"}
                         pulse={sendMode === "scheduled"}
                       />
@@ -296,10 +316,12 @@ export default function MessagingShowcase() {
                         <div className="w-7 h-7 rounded-full bg-[#3B52DE] text-white flex items-center justify-center">
                           <MessageSquare className="w-3.5 h-3.5" />
                         </div>
-                        <span className="font-semibold text-[#231F1C]">Tin nhắn SMS</span>
+                        <span className="font-semibold text-[#231F1C]">
+                          {t("Tin nhắn SMS", "SMS Text")}
+                        </span>
                       </div>
                       <FlipStatusBadge
-                        status="Đã gửi đến"
+                        status={t("Đã gửi đến", "Delivered")}
                         color="emerald"
                       />
                     </div>
@@ -314,10 +336,10 @@ export default function MessagingShowcase() {
                       <FlipStatusBadge
                         status={
                           sendMode === "now"
-                            ? "Đã gửi đến"
+                            ? t("Đã gửi đến", "Delivered")
                             : waStatus === "scheduled"
-                            ? "Đã lên lịch"
-                            : "Đã gửi đến"
+                            ? t("Đã lên lịch", "Scheduled")
+                            : t("Đã gửi đến", "Delivered")
                         }
                         color={
                           sendMode === "now"
@@ -335,9 +357,9 @@ export default function MessagingShowcase() {
             </div>
 
             <div className="pt-4 border-t border-stone-100 flex items-center justify-between text-[11px] text-stone-400">
-              <span>Đồng bộ 3 nền tảng</span>
+              <span>{t("Đồng bộ 3 nền tảng", "3-channel sync")}</span>
               <span className="inline-flex items-center gap-1 text-emerald-600 font-medium">
-                <Check className="w-3 h-3" /> Tự động hóa
+                <Check className="w-3 h-3" /> {t("Tự động hóa", "Automated")}
               </span>
             </div>
           </div>
@@ -357,11 +379,17 @@ export default function MessagingShowcase() {
           </div>
 
           <h2 className="font-sans text-2xl sm:text-3xl lg:text-[2.35rem] font-semibold leading-[1.22] tracking-[-0.015em] text-[#231F1C]">
-            Lên lịch gửi tin nhắn tới từng khách mời, mọi lúc mọi nơi.
+            {t(
+              "Lên lịch gửi tin nhắn tới từng khách mời, mọi lúc mọi nơi.",
+              "Schedule guest messages anywhere, right on time."
+            )}
           </h2>
 
           <p className="mt-5 text-sm sm:text-base text-[#403B35] leading-relaxed max-w-md font-normal">
-            Gửi thông báo cập nhật qua SMS, Email và Zalo cùng một lúc, hẹn giờ gửi tự động trước ngày cưới và theo dõi chính xác ai đã xem, ai đã nhận.
+            {t(
+              "Gửi thông báo cập nhật qua SMS, Email và Zalo cùng một lúc, hẹn giờ gửi tự động trước ngày cưới và theo dõi chính xác ai đã xem, ai đã nhận.",
+              "Send updates across SMS, Email, and Zalo simultaneously, automate reminders before the big day, and see exactly who opened or received them."
+            )}
           </p>
 
           <div className="mt-8 flex items-center gap-4">
@@ -369,7 +397,7 @@ export default function MessagingShowcase() {
               href="#messaging"
               className="inline-flex h-11 px-7 items-center justify-center rounded-full border border-[#231F1C] bg-transparent text-[#231F1C] font-semibold text-xs sm:text-sm transition-all duration-200 hover:bg-[#F3ECE2] hover:border-[#231F1C] hover:text-[#231F1C] shadow-sm"
             >
-              Trải nghiệm ngay
+              {t("Trải nghiệm ngay", "Try it now")}
             </a>
           </div>
         </div>

@@ -350,3 +350,365 @@ export const PRICING_TIERS = {
     },
   ],
 };
+
+export const LANDING_DATA_VI = Object.freeze({
+  chapterNav: CHAPTER_NAV,
+  coverPresets: COVER_PRESETS,
+  marqueeItems: MARQUEE_ITEMS,
+  guestTables: GUEST_TABLES,
+  budgetPresets: BUDGET_PRESETS,
+  budgetAllocation: BUDGET_ALLOCATION,
+  vendorShowcase: VENDOR_SHOWCASE,
+  aiScenarios: AI_SCENARIOS,
+  weddingSchedule: WEDDING_SCHEDULE,
+  lookbookSlides: LOOKBOOK_SLIDES,
+  journeyMilestones: JOURNEY_MILESTONES,
+  coupleReviews: COUPLE_REVIEWS,
+  pricingTiers: PRICING_TIERS,
+});
+
+export const LANDING_DATA_EN = Object.freeze({
+  chapterNav: [
+    { id: "cover", label: "Cover", href: "#cover" },
+    { id: "pillars", label: "Tools", href: "#pillars" },
+    { id: "schedule", label: "Schedule", href: "#schedule" },
+    { id: "lookbook", label: "Lookbook", href: "#lookbook" },
+    { id: "reviews", label: "Reviews", href: "#reviews" },
+    { id: "pricing", label: "Plans", href: "#pricing" },
+  ],
+  coverPresets: [
+    {
+      id: "garden",
+      label: "Garden · 180 guests",
+      guests: 180,
+      tables: 18,
+      budget: "250M VND",
+      vendors: "10 vendors",
+      aiTip:
+        "A 4:30 PM sunset ceremony offers the softest natural light and reduces stage lighting costs.",
+    },
+    {
+      id: "intimate",
+      label: "Evening Dinner · 120 guests",
+      guests: 120,
+      tables: 12,
+      budget: "165M VND",
+      vendors: "7 vendors",
+      aiTip:
+        "Long banquet tables paired with taper candles create intimacy while optimizing floral budgets.",
+    },
+    {
+      id: "grand",
+      label: "Grand Ballroom · 300 guests",
+      guests: 300,
+      tables: 30,
+      budget: "420M VND",
+      vendors: "14 vendors",
+      aiTip:
+        "Lock your final table count 21 days ahead and open two check-in lanes to prevent entrance queues.",
+    },
+  ],
+  marqueeItems: [
+    "Guest list & seating chart management",
+    "Real-time wedding budget planner",
+    "Curated trusted wedding vendors",
+    "24/7 AI wedding assistant chatbot",
+    "Transparent RSVPs for both families",
+    "Real-time sync for bride & groom",
+  ],
+  guestTables: [
+    {
+      id: "Table 01",
+      group: "Bride's Family",
+      confirmed: 10,
+      capacity: 10,
+      note: "Center hall · Traditional banquet menu",
+    },
+    {
+      id: "Table 02",
+      group: "Groom's Family",
+      confirmed: 9,
+      capacity: 10,
+      note: "Center hall · 1 spare seat for elders",
+    },
+    {
+      id: "Table 03",
+      group: "University Friends",
+      confirmed: 10,
+      capacity: 10,
+      note: "Near stage · 2 vegetarian meals requested",
+    },
+    {
+      id: "Table 04",
+      group: "Bride's Colleagues",
+      confirmed: 8,
+      capacity: 10,
+      note: "Left wing · 2 RSVPs pending",
+    },
+    {
+      id: "Table 05",
+      group: "Groom's Colleagues",
+      confirmed: 7,
+      capacity: 10,
+      note: "Right wing · RSVP reminder sent",
+    },
+    {
+      id: "Table 06",
+      group: "VIP Guests",
+      confirmed: 10,
+      capacity: 10,
+      note: "Front row · Personalized welcome cards",
+    },
+  ],
+  budgetPresets: [150, 250, 400],
+  budgetAllocation: [
+    { label: "Venue & Catering", pct: 52, color: "#EC4899" },
+    { label: "Decor & Florals", pct: 18, color: "#F472B6" },
+    { label: "Photo, Attire & Makeup", pct: 18, color: "#F9A8D4" },
+    { label: "Contingency & Ceremonies", pct: 12, color: "#9D174D" },
+  ],
+  vendorShowcase: [
+    {
+      id: "atelier-garden",
+      name: "Thao Dien Garden Hall",
+      category: "Outdoor Venue",
+      price: "From 6.8M VND / table",
+      rating: "4.9",
+      style: "Sunlit Garden",
+      image: galleryCeremony,
+    },
+    {
+      id: "ivory-florals",
+      name: "Ivory Floral Atelier",
+      category: "Florals & Styling",
+      price: "From 18M VND / package",
+      rating: "5.0",
+      style: "Garden roses & silk",
+      image: galleryBouquet,
+    },
+    {
+      id: "luxe-banquet",
+      name: "Maison Candlelight",
+      category: "Dinner & Table Styling",
+      price: "From 8.5M VND / table",
+      rating: "4.8",
+      style: "Intimate evening banquet",
+      image: galleryDining,
+    },
+  ],
+  aiScenarios: [
+    {
+      id: "timeline",
+      prompt: "What to prioritize 6 weeks out?",
+      question:
+        "We have 6 weeks left until our wedding day. Which tasks should we lock down first?",
+      answer:
+        "Prioritize in order: (1) Send RSVP reminders to finalize tables within 7 days, (2) Confirm menus and audio layout with your venue by week 4, (3) Complete final dress fitting and MC run-of-show 10 days before the wedding.",
+    },
+    {
+      id: "budget",
+      prompt: "Optimize a 250M VND budget",
+      question:
+        "How should we allocate 250M VND for 180 guests to avoid overspending?",
+      answer:
+        "A balanced split is 52% (130M) for venue and catering, 18% (45M) for florals and decor, 18% (45M) for photography and attire, keeping 12% (30M) strictly reserved as contingency.",
+    },
+    {
+      id: "decor",
+      prompt: "Garden concept styling ideas",
+      question:
+        "How should we pair flowers and lighting for a late afternoon outdoor ceremony?",
+      answer:
+        "Pair warm ivory with olive greenery to blend naturally into the lawn. Schedule vows at 4:30 PM for golden hour, then transition to pillar candles and warm string lights for dinner.",
+    },
+  ],
+  weddingSchedule: [
+    {
+      id: "ceremony-family",
+      time: "08:30",
+      title: "Ancestral Ceremony & Procession",
+      location: "Both Family Homes",
+      tag: "Morning Ritual",
+      description:
+        "Both families perform traditional ancestral rites, exchange wedding gifts, and capture family portraits.",
+    },
+    {
+      id: "welcome-checkin",
+      time: "17:30",
+      title: "Guest Welcome & Photo Check-in",
+      location: "Hoa Mai Hall · Thao Dien Garden Hall",
+      tag: "Check-in",
+      description:
+        "Welcome friends and colleagues, sign the guestbook, scan QR codes for table seating, and take photos at the floral arch.",
+    },
+    {
+      id: "vows-ritual",
+      time: "18:30",
+      title: "Wedding Ceremony & Vows",
+      location: "Main Stage · Hoa Mai Hall",
+      tag: "Highlight",
+      description:
+        "The couple walks down the aisle, exchanges rings, pours the champagne tower, and cuts the wedding cake.",
+    },
+    {
+      id: "banquet-dinner",
+      time: "19:00",
+      title: "Reception Dinner & Toasts",
+      location: "Central Banquet Area",
+      tag: "Dinner",
+      description:
+        "Enjoy a six-course dinner accompanied by live acoustic music as the couple greets and thanks each table.",
+    },
+    {
+      id: "after-party",
+      time: "20:30",
+      title: "Bouquet Toss & Music After-Party",
+      location: "Candlelight Courtyard",
+      tag: "Celebration",
+      description:
+        "Bouquet toss, interactive guest games, and wedding favors before closing out an unforgettable evening.",
+    },
+  ],
+  lookbookSlides: [
+    {
+      index: "01",
+      title: "Golden Ballroom",
+      meta: "250–300 guests · Chandeliers & floral arch",
+      caption:
+        "High ceilings paired with ivory floral arches and elegant long banquet tables.",
+      image: heroWedding,
+    },
+    {
+      index: "02",
+      title: "Garden Ceremony",
+      meta: "150–180 guests · 4:30 PM Sunset",
+      caption:
+        "A garden rose arch set along a white pebble aisle with natural wooden chairs.",
+      image: galleryCeremony,
+    },
+    {
+      index: "03",
+      title: "Ivory Silk Bouquet",
+      meta: "Bridal accessory · Cream & blush tones",
+      caption:
+        "David Austin roses paired with blush peonies wrapped in raw silk ribbon.",
+      image: galleryBouquet,
+    },
+    {
+      index: "04",
+      title: "Candlelight Dinner",
+      meta: "80–120 guests · Crystal & taper candles",
+      caption:
+        "Natural linen tablescapes accented with tall wax candles and brushed brass flatware.",
+      image: galleryDining,
+    },
+  ],
+  journeyMilestones: [
+    {
+      step: "01",
+      title: "Create your wedding profile",
+      desc: "Set your target date, guest count, and budget so EverWedding generates your planning blueprint automatically.",
+    },
+    {
+      step: "02",
+      title: "Design & organize seamlessly",
+      desc: "Customize your public wedding website, arrange table seating, and track every budget item transparently.",
+    },
+    {
+      step: "03",
+      title: "AI guidance to the big day",
+      desc: "Track daily RSVPs, manage your event timeline, and ask the AI wedding assistant anytime.",
+    },
+  ],
+  coupleReviews: [
+    {
+      id: "review-minh-anh-quoc-bao",
+      couple: "Quoc Bao & Minh Anh",
+      weddingDate: "Nov 2026",
+      location: "Ho Chi Minh City · 220 guests",
+      packageName: "Pro — Wedding Season",
+      rating: 5,
+      quote:
+        "We built our wedding website and shared RSVP links with over 200 guests in a single evening. Even older relatives opened it smoothly on Zalo to check directions and confirm attendance.",
+      avatar: CLOUD_ASSETS.WEDDING_COUPLE,
+    },
+    {
+      id: "review-thanh-khang-ngoc-an",
+      couple: "Thanh Khang & Ngoc An",
+      weddingDate: "Oct 2026",
+      location: "Da Nang · 150 guests",
+      packageName: "VIP — All-Inclusive",
+      rating: 5,
+      quote:
+        "The live Website Studio let us tweak colors, Vietnamese typography, and cover photos until our Classic Woodgrain wedding site matched our exact aesthetic without hiring an agency.",
+      avatar: CLOUD_ASSETS.SLURPEE_COUPLE,
+    },
+    {
+      id: "review-hoang-nam-khanh-linh",
+      couple: "Hoang Nam & Khanh Linh",
+      weddingDate: "Sep 2026",
+      location: "Hanoi · 300 guests",
+      packageName: "Pro — Wedding Season",
+      rating: 5,
+      quote:
+        "Both families tracked confirmed guests, vegetarian meals, and our morning ceremony timeline in real time. It took so much stress off the final weeks.",
+      avatar: CLOUD_ASSETS.BEACH_THUMB,
+    },
+  ],
+  pricingTiers: {
+    featured: {
+      id: "pro",
+      name: "Pro — Wedding Season",
+      badge: "Most Popular",
+      price: "499,000 VND",
+      period: "one-time per wedding",
+      desc: "Unlock the full Wedding Website Studio, unlimited guests, and real-time sync for both families.",
+      features: [
+        "Unlock all premium Website & Studio themes",
+        "Unlimited guests, RSVPs & seating exports",
+        "Personalized invitation links for every guest",
+        "VietQR gift boxes for both Bride & Groom families",
+        "AI timeline, budget & smart seating assistant",
+        "Remove EverWedding branding from your site footer",
+      ],
+    },
+    companions: [
+      {
+        id: "free",
+        name: "Basic",
+        price: "Free",
+        period: "start exploring",
+        desc: "Ideal for couples sketching initial ideas, previewing their wedding website, and drafting guest lists.",
+        features: [
+          "1 basic Wedding Website & Digital Invitation",
+          "Up to 50 guests & RSVP collection",
+          "1 VietQR Wedding Gift account",
+          "10 EverWedding AI assistant questions/day",
+        ],
+      },
+      {
+        id: "vip",
+        name: "VIP — All-Inclusive",
+        price: "999,000 VND",
+        period: "premium 1-on-1 package",
+        desc: "Tailored for grand celebrations needing a custom domain, full-res gallery, and 1-on-1 support.",
+        features: [
+          "Everything included in Pro — Wedding Season",
+          "Custom domain (.vn / .com) or exclusive short link",
+          "Automated RSVP reminders & open-rate analytics",
+          "Unlimited AI assistant & dedicated 1-on-1 design support",
+        ],
+      },
+    ],
+  },
+});
+
+export const LANDING_DATA_BY_LANG = Object.freeze({
+  vi: LANDING_DATA_VI,
+  en: LANDING_DATA_EN,
+});
+
+export function getLandingData(lang = "vi") {
+  return lang === "en" ? LANDING_DATA_EN : LANDING_DATA_VI;
+}
+

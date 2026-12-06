@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useToast } from "../components/common";
 import { hasRequiredRole, ROLES } from "../constants/roles";
+import { useLanguage } from "../hooks/useLanguage";
 import {
   AUTH_UNAUTHORIZED_EVENT,
   clearStoredAuthToken,
@@ -12,6 +13,7 @@ import { AuthContext } from "./authContextObject";
 
 export function AuthProvider({ children }) {
   const toast = useToast();
+  const { t } = useLanguage();
   const [token, setToken] = useState(() => getStoredAuthToken());
   const [user, setUser] = useState(null);
   const [isLoading, setIsLoading] = useState(() => Boolean(getStoredAuthToken()));
@@ -54,7 +56,10 @@ export function AuthProvider({ children }) {
           // Fail-closed: do not grant authenticated state if session cannot be verified
           setUser(null);
           toast.warning(
-            "Không thể xác thực phiên đăng nhập với máy chủ. Vui lòng thử lại."
+            t(
+              "Không thể xác thực phiên đăng nhập với máy chủ. Vui lòng thử lại.",
+              "Unable to verify your session with the server. Please try again."
+            )
           );
         }
       })
@@ -67,7 +72,7 @@ export function AuthProvider({ children }) {
     return () => {
       cancelled = true;
     };
-  }, [token, user, toast]);
+  }, [token, user, toast, t]);
 
   // Listen for global 401 unauthorized events from Axios interceptor
   useEffect(() => {
@@ -82,7 +87,10 @@ export function AuthProvider({ children }) {
         unauthorizedToastLockRef.current = now;
         toast.warning(
           event?.detail?.message ||
-            "Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại."
+            t(
+              "Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại.",
+              "Your session has expired. Please sign in again."
+            )
         );
       }
     };
@@ -91,7 +99,7 @@ export function AuthProvider({ children }) {
     return () => {
       window.removeEventListener(AUTH_UNAUTHORIZED_EVENT, handleUnauthorized);
     };
-  }, [toast]);
+  }, [toast, t]);
 
   // Sync auth session across browser tabs
   useEffect(() => {
@@ -119,29 +127,39 @@ export function AuthProvider({ children }) {
     };
   }, []);
 
-  const login = useCallback(async (credentials) => {
-    const result = await authApi.login(credentials);
-    if (!result?.token || !result?.user) {
-      throw new Error("Phản hồi đăng nhập không hợp lệ.");
-    }
-    setStoredAuthToken(result.token);
-    setToken(result.token);
-    setUser(result.user);
-    setIsLoading(false);
-    return result;
-  }, []);
+  const login = useCallback(
+    async (credentials) => {
+      const result = await authApi.login(credentials);
+      if (!result?.token || !result?.user) {
+        throw new Error(
+          t("Phản hồi đăng nhập không hợp lệ.", "Invalid login response.")
+        );
+      }
+      setStoredAuthToken(result.token);
+      setToken(result.token);
+      setUser(result.user);
+      setIsLoading(false);
+      return result;
+    },
+    [t]
+  );
 
-  const register = useCallback(async (payload) => {
-    const result = await authApi.register(payload);
-    if (!result?.token || !result?.user) {
-      throw new Error("Phản hồi đăng ký không hợp lệ.");
-    }
-    setStoredAuthToken(result.token);
-    setToken(result.token);
-    setUser(result.user);
-    setIsLoading(false);
-    return result;
-  }, []);
+  const register = useCallback(
+    async (payload) => {
+      const result = await authApi.register(payload);
+      if (!result?.token || !result?.user) {
+        throw new Error(
+          t("Phản hồi đăng ký không hợp lệ.", "Invalid registration response.")
+        );
+      }
+      setStoredAuthToken(result.token);
+      setToken(result.token);
+      setUser(result.user);
+      setIsLoading(false);
+      return result;
+    },
+    [t]
+  );
 
   const logout = useCallback(
     ({ silent = false } = {}) => {
@@ -150,10 +168,10 @@ export function AuthProvider({ children }) {
       setUser(null);
       setIsLoading(false);
       if (!silent) {
-        toast.info("Đã đăng xuất khỏi tài khoản.");
+        toast.info(t("Đã đăng xuất khỏi tài khoản.", "Signed out successfully."));
       }
     },
-    [toast]
+    [toast, t]
   );
 
   const refreshUser = useCallback(async () => {

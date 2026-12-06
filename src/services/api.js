@@ -1,6 +1,16 @@
 import axios from "axios";
+import { LANGUAGE_STORAGE_KEY } from "../context/languageContextObject";
 
 const TOKEN_STORAGE_KEYS = ["token", "accessToken", "everweb_token"];
+
+function isEnglishActive() {
+  if (typeof window === "undefined") return false;
+  try {
+    return window.localStorage.getItem(LANGUAGE_STORAGE_KEY) === "en";
+  } catch {
+    return false;
+  }
+}
 
 export const AUTH_UNAUTHORIZED_EVENT = "everweb:auth-unauthorized";
 
@@ -87,7 +97,9 @@ api.interceptors.response.use(
             detail: {
               message:
                 error?.response?.data?.message ||
-                "Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại.",
+                (isEnglishActive()
+                  ? "Your session has expired. Please sign in again."
+                  : "Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại."),
             },
           })
         );
@@ -98,14 +110,16 @@ api.interceptors.response.use(
   }
 );
 
-export function extractApiError(
-  error,
-  fallbackMessage = "Đã xảy ra lỗi, vui lòng thử lại."
-) {
+export function extractApiError(error, fallbackMessage) {
+  const defaultFallback =
+    fallbackMessage ||
+    (isEnglishActive()
+      ? "Something went wrong. Please try again."
+      : "Đã xảy ra lỗi, vui lòng thử lại.");
   const responseData = error?.response?.data;
   const statusCode = error?.response?.status ?? error?.status ?? 500;
   const message =
-    responseData?.message || error?.message || fallbackMessage;
+    responseData?.message || error?.message || defaultFallback;
 
   const fieldErrors = {};
   const rawErrors = responseData?.errors;

@@ -19,16 +19,15 @@ import { useNavigate } from "react-router-dom";
 import { Modal, useToast } from "../../components/common";
 import { ROUTE_PATHS } from "../../constants/roles";
 import { useAuth } from "../../hooks/useAuth";
+import { useLanguage } from "../../hooks/useLanguage";
 import {
   BILLING_CYCLES,
-  COMPARISON_GROUPS,
-  PRICING_FAQS,
-  PRICING_PLANS,
   PROMO_CONFIG,
   calculateDiscountedPrice,
   formatVnd,
   getActiveSubscription,
   getCyclePrice,
+  getLocalizedPricingData,
   saveActiveSubscription,
 } from "../../constants/pricingPlans";
 
@@ -36,6 +35,10 @@ export default function PricingShowcase({ onOpenDashboard }) {
   const navigate = useNavigate();
   const toast = useToast();
   const { user, isAuthenticated } = useAuth();
+  const { language, t } = useLanguage();
+
+  const { promoConfig, billingCycles, plans, comparisonGroups, faqs } =
+    getLocalizedPricingData(language);
 
   const [billingCycle, setBillingCycle] = useState(BILLING_CYCLES.EVENT.id);
   const [showComparison, setShowComparison] = useState(false);
@@ -61,7 +64,12 @@ export default function PricingShowcase({ onOpenDashboard }) {
 
   const handleCopyPromo = (code) => {
     navigator.clipboard?.writeText(code);
-    toast.success(`Đã sao chép mã ưu đãi ${code} (-${PROMO_CONFIG.discountPercent}%)!`);
+    toast.success(
+      t(
+        `Đã sao chép mã ưu đãi ${code} (-${promoConfig.discountPercent}%)!`,
+        `Copied promo code ${code} (-${promoConfig.discountPercent}%)!`
+      )
+    );
   };
 
   const handleSelectPlan = (plan) => {
@@ -77,7 +85,12 @@ export default function PricingShowcase({ onOpenDashboard }) {
         saveActiveSubscription(sub);
         setActiveSub(sub);
         window.dispatchEvent(new Event("everweb:subscription-updated"));
-        toast.success("Đã kích hoạt Gói Cơ Bản miễn phí!");
+        toast.success(
+          t(
+            "Đã kích hoạt Gói Cơ Bản miễn phí!",
+            "Free Basic plan activated!"
+          )
+        );
       } else if (onOpenDashboard) {
         onOpenDashboard();
       } else {
@@ -87,13 +100,18 @@ export default function PricingShowcase({ onOpenDashboard }) {
     }
 
     if (!isAuthenticated) {
-      toast.info("Vui lòng đăng nhập để nâng cấp gói dịch vụ.");
+      toast.info(
+        t(
+          "Vui lòng đăng nhập để nâng cấp gói dịch vụ.",
+          "Please log in to upgrade your plan."
+        )
+      );
       navigate(ROUTE_PATHS.LOGIN, { state: { from: "/#pricing" } });
       return;
     }
 
-    setPromoInput(PROMO_CONFIG.code);
-    setAppliedPromo(PROMO_CONFIG.extraCodes[PROMO_CONFIG.code]);
+    setPromoInput(promoConfig.code);
+    setAppliedPromo(promoConfig.extraCodes[promoConfig.code]);
     setCheckoutPlan(plan);
   };
 
@@ -102,18 +120,26 @@ export default function PricingShowcase({ onOpenDashboard }) {
     const normalized = promoInput.trim().toUpperCase();
     if (!normalized) {
       setAppliedPromo(null);
-      toast.info("Đã bỏ mã giảm giá.");
+      toast.info(t("Đã bỏ mã giảm giá.", "Promo code removed."));
       return;
     }
-    const found = PROMO_CONFIG.extraCodes[normalized];
+    const found = promoConfig.extraCodes[normalized];
     if (!found) {
       toast.error(
-        `Mã "${normalized}" không hợp lệ. Thử dùng mã ${PROMO_CONFIG.code} để giảm 25%!`
+        t(
+          `Mã "${normalized}" không hợp lệ. Thử dùng mã ${promoConfig.code} để giảm 25%!`,
+          `Code "${normalized}" is invalid. Try ${promoConfig.code} for 25% off!`
+        )
       );
       return;
     }
     setAppliedPromo(found);
-    toast.success(`Đã áp dụng mã ${found.code} (${found.label})!`);
+    toast.success(
+      t(
+        `Đã áp dụng mã ${found.code} (${found.label})!`,
+        `Applied code ${found.code} (${found.label})!`
+      )
+    );
   };
 
   const checkoutPricing = useMemo(() => {
@@ -161,7 +187,10 @@ export default function PricingShowcase({ onOpenDashboard }) {
       window.dispatchEvent(new Event("everweb:subscription-updated"));
       setCheckoutPlan(null);
       toast.success(
-        `Chúc mừng! Đã kích hoạt ${checkoutPlan.name} thành công.`
+        t(
+          `Chúc mừng! Đã kích hoạt ${checkoutPlan.name} thành công.`,
+          `Congratulations! ${checkoutPlan.name} has been activated.`
+        )
       );
     } finally {
       setIsActivating(false);
@@ -191,37 +220,48 @@ export default function PricingShowcase({ onOpenDashboard }) {
           <div className="inline-flex items-center gap-2 rounded-full border border-[#3B52DE]/20 bg-white px-3.5 py-1.5 shadow-xs">
             <span className="inline-flex items-center gap-1 rounded-full bg-[#3446EB] px-2.5 py-0.5 text-[11px] font-bold text-white">
               <Sparkles className="w-3 h-3" />
-              -{PROMO_CONFIG.discountPercent}%
+              -{promoConfig.discountPercent}%
             </span>
             <span className="text-xs font-semibold text-[#231F1C]">
-              {PROMO_CONFIG.label} · Mã:
+              {promoConfig.label} · {t("Mã:", "Code:")}
             </span>
             <button
               type="button"
-              onClick={() => handleCopyPromo(PROMO_CONFIG.code)}
+              onClick={() => handleCopyPromo(promoConfig.code)}
               className="inline-flex items-center gap-1 rounded-md bg-[#F2EFE9] hover:bg-[#E7E0D5] px-2 py-0.5 font-mono-num text-xs font-bold text-[#3446EB] transition cursor-pointer"
-              title="Nhấn để sao chép mã giảm giá 25%"
+              title={t("Nhấn để sao chép mã giảm giá 25%", "Click to copy 25% promo code")}
             >
-              <span>{PROMO_CONFIG.code}</span>
+              <span>{promoConfig.code}</span>
               <Copy className="w-3 h-3" />
             </button>
           </div>
 
           <h2 className="font-display text-4xl sm:text-5xl lg:text-6xl font-normal text-[#231F1C] tracking-tight leading-[1.1]">
-            Đầu tư nhỏ cho{" "}
-            <span className="italic text-[#C5A059]">ngày trọng đại</span> hoàn
-            hảo
+            {language === "en" ? (
+              <>
+                A small investment for your{" "}
+                <span className="italic text-[#C5A059]">perfect wedding day</span>
+              </>
+            ) : (
+              <>
+                Đầu tư nhỏ cho{" "}
+                <span className="italic text-[#C5A059]">ngày trọng đại</span> hoàn
+                hảo
+              </>
+            )}
           </h2>
 
           <p className="text-sm sm:text-base text-[#6B5E52] leading-relaxed max-w-2xl mx-auto">
-            Thanh toán một lần duy nhất, không gia hạn ẩn. Dùng thử miễn phí
-            toàn bộ luồng cơ bản trước khi nâng cấp bất kỳ lúc nào.
+            {t(
+              "Thanh toán một lần duy nhất, không gia hạn ẩn. Dùng thử miễn phí toàn bộ luồng cơ bản trước khi nâng cấp bất kỳ lúc nào.",
+              "Simple one-time payment with zero hidden renewals. Explore every core tool for free and upgrade anytime."
+            )}
           </p>
 
           {/* Animated Billing Cycle Switcher */}
           <div className="pt-3 flex justify-center">
             <div className="inline-flex items-center p-1.5 rounded-full bg-white border border-[#EAE3DB] shadow-xs">
-              {Object.values(BILLING_CYCLES).map((cycle) => {
+              {Object.values(billingCycles).map((cycle) => {
                 const isActive = billingCycle === cycle.id;
                 return (
                   <button
@@ -266,11 +306,11 @@ export default function PricingShowcase({ onOpenDashboard }) {
 
         {/* 3 Pricing Tier Cards */}
         <div className="mt-12 grid grid-cols-1 lg:grid-cols-3 gap-6 lg:gap-7 items-stretch">
-          {PRICING_PLANS.map((plan, index) => {
+          {plans.map((plan, index) => {
             const cyclePrice = getCyclePrice(plan.basePrice, billingCycle);
             const finalPrice = calculateDiscountedPrice(
               cyclePrice,
-              plan.basePrice > 0 ? PROMO_CONFIG.discountPercent : 0
+              plan.basePrice > 0 ? promoConfig.discountPercent : 0
             );
             const saved = Math.max(0, cyclePrice - finalPrice);
             const isCurrentPlan = activeSub?.planId === plan.id;
@@ -323,7 +363,7 @@ export default function PricingShowcase({ onOpenDashboard }) {
                   {isCurrentPlan ? (
                     <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 px-2.5 py-1 text-[11px] font-bold">
                       <CheckCircle2 className="w-3 h-3" />
-                      Đang dùng
+                      {t("Đang dùng", "Active")}
                     </span>
                   ) : plan.badge ? (
                     <span
@@ -363,14 +403,17 @@ export default function PricingShowcase({ onOpenDashboard }) {
                       {plan.basePrice === 0 ? (
                         <div className="flex items-baseline gap-2">
                           <span className="font-mono-num text-4xl font-extrabold tracking-tight">
-                            0đ
+                            {t("0đ", "$0")}
                           </span>
                           <span
                             className={`text-xs ${
                               plan.popular ? "text-stone-400" : "text-[#8C7A68]"
                             }`}
                           >
-                            / dùng thử không giới hạn thời gian
+                            {t(
+                              "/ dùng thử không giới hạn thời gian",
+                              "/ free forever trial"
+                            )}
                           </span>
                         </div>
                       ) : (
@@ -387,7 +430,7 @@ export default function PricingShowcase({ onOpenDashboard }) {
                             </span>
                             <span className="inline-flex items-center gap-0.5 rounded-full bg-rose-500/15 text-rose-400 px-2 py-0.5 text-[11px] font-bold">
                               <Tag className="w-2.5 h-2.5" />-
-                              {PROMO_CONFIG.discountPercent}%
+                              {promoConfig.discountPercent}%
                             </span>
                           </div>
                           <div className="flex items-baseline gap-2">
@@ -403,8 +446,8 @@ export default function PricingShowcase({ onOpenDashboard }) {
                             >
                               /{" "}
                               {billingCycle === BILLING_CYCLES.EVENT.id
-                                ? "1 sự kiện"
-                                : "vĩnh viễn"}
+                                ? t("1 sự kiện", "per event")
+                                : t("vĩnh viễn", "lifetime")}
                             </span>
                           </div>
                           <p
@@ -414,8 +457,10 @@ export default function PricingShowcase({ onOpenDashboard }) {
                                 : "text-emerald-700"
                             }`}
                           >
-                            Tiết kiệm ngay {formatVnd(saved)} với mã{" "}
-                            {PROMO_CONFIG.code}
+                            {t(
+                              `Tiết kiệm ngay ${formatVnd(saved)} với mã ${promoConfig.code}`,
+                              `Save ${formatVnd(saved)} with code ${promoConfig.code}`
+                            )}
                           </p>
                         </div>
                       )}
@@ -466,8 +511,8 @@ export default function PricingShowcase({ onOpenDashboard }) {
                     <span>
                       {isCurrentPlan
                         ? plan.id === "free"
-                          ? "Vào Trung tâm sự kiện"
-                          : "Gia hạn / Đổi chu kỳ"
+                          ? t("Vào Trung tâm sự kiện", "Open Event Hub")
+                          : t("Gia hạn / Đổi chu kỳ", "Renew / Switch cycle")
                         : plan.ctaText}
                     </span>
                     <ArrowRight className="w-4 h-4" />
@@ -487,8 +532,11 @@ export default function PricingShowcase({ onOpenDashboard }) {
           >
             <span>
               {showComparison
-                ? "Thu gọn bảng so sánh chi tiết"
-                : "Xem bảng so sánh chi tiết toàn bộ tính năng"}
+                ? t("Thu gọn bảng so sánh chi tiết", "Hide full feature comparison")
+                : t(
+                    "Xem bảng so sánh chi tiết toàn bộ tính năng",
+                    "Compare all plan features"
+                  )}
             </span>
             <ChevronDown
               className={`w-4 h-4 transition-transform duration-300 ${
@@ -511,21 +559,21 @@ export default function PricingShowcase({ onOpenDashboard }) {
                     <thead>
                       <tr className="border-b border-[#EAE3DB] bg-[#FAF8F5]">
                         <th className="py-4 px-5 font-bold text-[#231F1C] w-[46%]">
-                          Tính năng hệ thống EverWedding
+                          {t("Tính năng hệ thống EverWedding", "EverWedding Features")}
                         </th>
                         <th className="py-4 px-4 text-center font-bold text-[#6B5E52]">
-                          Cơ Bản
+                          {plans[0].name}
                         </th>
                         <th className="py-4 px-4 text-center font-bold text-[#3446EB]">
-                          Pro — Mùa Cưới
+                          {plans[1].name}
                         </th>
                         <th className="py-4 px-4 text-center font-bold text-[#9F7B34]">
-                          VIP — Trọn Gói
+                          {plans[2].name}
                         </th>
                       </tr>
                     </thead>
                     <tbody>
-                      {COMPARISON_GROUPS.map((group) => (
+                      {comparisonGroups.map((group) => (
                         <GroupRows key={group.category} group={group} />
                       ))}
                     </tbody>
@@ -541,15 +589,21 @@ export default function PricingShowcase({ onOpenDashboard }) {
           <div className="lg:col-span-5 rounded-3xl bg-white border border-[#EAE3DB] p-6 sm:p-8 space-y-4">
             <div className="inline-flex items-center gap-2 rounded-full bg-emerald-50 text-emerald-700 px-3 py-1 text-xs font-bold">
               <ShieldCheck className="w-4 h-4" />
-              <span>Cam kết minh bạch từ EverWedding</span>
+              <span>
+                {t(
+                  "Cam kết minh bạch từ EverWedding",
+                  "Transparent pricing by EverWedding"
+                )}
+              </span>
             </div>
             <h3 className="font-display text-3xl text-[#231F1C] leading-snug">
-              Câu hỏi thường gặp về Bảng giá
+              {t("Câu hỏi thường gặp về Bảng giá", "Pricing Frequently Asked Questions")}
             </h3>
             <p className="text-xs sm:text-sm text-[#6B5E52] leading-relaxed">
-              Mọi thay đổi gói dịch vụ đều đồng bộ tức thì với sự kiện cưới của
-              bạn trên Hub, Website cưới và Thiệp mời số — không bao giờ làm mất
-              dữ liệu khách mời đã nhập.
+              {t(
+                "Mọi thay đổi gói dịch vụ đều đồng bộ tức thì với sự kiện cưới của bạn trên Hub, Website cưới và Thiệp mời số — không bao giờ làm mất dữ liệu khách mời đã nhập.",
+                "Every plan upgrade syncs instantly across your Event Hub, Wedding Website, and Digital Invitations—never losing a single guest record."
+              )}
             </p>
             <div className="pt-2 flex flex-wrap gap-2">
               <button
@@ -557,14 +611,19 @@ export default function PricingShowcase({ onOpenDashboard }) {
                 onClick={() => navigate(ROUTE_PATHS.INVITATION + "?view=true")}
                 className="inline-flex items-center gap-1.5 rounded-xl bg-[#FAF8F5] hover:bg-[#F0EAE1] border border-[#EAE3DB] px-3.5 py-2 text-xs font-semibold text-[#231F1C] transition cursor-pointer"
               >
-                <span>Xem thử Thiệp số mẫu N00</span>
+                <span>
+                  {t(
+                    "Xem thử Thiệp số mẫu N00",
+                    "Preview sample N00 digital invite"
+                  )}
+                </span>
                 <ArrowRight className="w-3.5 h-3.5" />
               </button>
             </div>
           </div>
 
           <div className="lg:col-span-7 space-y-3">
-            {PRICING_FAQS.map((faq, idx) => {
+            {faqs.map((faq, idx) => {
               const isOpen = openFaqIdx === idx;
               return (
                 <div
@@ -609,7 +668,10 @@ export default function PricingShowcase({ onOpenDashboard }) {
       <Modal
         isOpen={Boolean(checkoutPlan)}
         onClose={() => !isActivating && setCheckoutPlan(null)}
-        title={`Nâng cấp ${checkoutPlan?.name || ""}`}
+        title={t(
+          `Nâng cấp ${checkoutPlan?.name || ""}`,
+          `Upgrade to ${checkoutPlan?.name || ""}`
+        )}
         size="lg"
       >
         {checkoutPlan && checkoutPricing && (
@@ -618,13 +680,13 @@ export default function PricingShowcase({ onOpenDashboard }) {
             <div className="p-4 rounded-2xl bg-[#FAF8F5] border border-[#EAE3DB] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
                 <p className="text-[11px] font-semibold uppercase tracking-wider text-[#8C7A68]">
-                  Gói dịch vụ đã chọn
+                  {t("Gói dịch vụ đã chọn", "Selected plan")}
                 </p>
                 <p className="text-base font-bold text-[#231F1C] mt-0.5">
                   {checkoutPlan.name} ·{" "}
                   <span className="text-[#3446EB]">
                     {
-                      Object.values(BILLING_CYCLES).find(
+                      Object.values(billingCycles).find(
                         (c) => c.id === billingCycle
                       )?.label
                     }
@@ -650,28 +712,29 @@ export default function PricingShowcase({ onOpenDashboard }) {
             >
               <label className="font-bold text-stone-800 flex items-center gap-1.5">
                 <Tag className="w-3.5 h-3.5 text-[#3446EB]" />
-                <span>Mã ưu đãi mùa cưới:</span>
+                <span>{t("Mã ưu đãi mùa cưới:", "Wedding promo code:")}</span>
               </label>
               <div className="flex gap-2">
                 <input
                   type="text"
                   value={promoInput}
                   onChange={(e) => setPromoInput(e.target.value.toUpperCase())}
-                  placeholder="Nhập mã (VD: MUACUOI25)"
+                  placeholder={t("Nhập mã (VD: MUACUOI25)", "Enter code (e.g. MUACUOI25)")}
                   className="flex-1 rounded-xl border border-stone-300 px-3 py-2 text-xs font-mono-num font-bold uppercase text-stone-900 outline-none focus:border-[#3446EB]"
                 />
                 <button
                   type="submit"
                   className="rounded-xl bg-[#231F1C] hover:bg-black text-white px-4 py-2 font-bold cursor-pointer transition"
                 >
-                  Áp dụng
+                  {t("Áp dụng", "Apply")}
                 </button>
               </div>
               {appliedPromo && (
                 <p className="text-[11px] text-emerald-700 font-semibold">
-                  Đang áp dụng {appliedPromo.code}: Giảm{" "}
-                  {appliedPromo.discountPercent}% (Tiết kiệm{" "}
-                  {formatVnd(checkoutPricing.savedAmount)})
+                  {t(
+                    `Đang áp dụng ${appliedPromo.code}: Giảm ${appliedPromo.discountPercent}% (Tiết kiệm ${formatVnd(checkoutPricing.savedAmount)})`,
+                    `Applied ${appliedPromo.code}: ${appliedPromo.discountPercent}% off (Save ${formatVnd(checkoutPricing.savedAmount)})`
+                  )}
                 </p>
               )}
             </form>
@@ -680,7 +743,12 @@ export default function PricingShowcase({ onOpenDashboard }) {
             <div className="p-4 rounded-2xl border border-[#EAE3DB] bg-white text-center space-y-3">
               <div className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#3446EB]">
                 <QrCode className="w-3.5 h-3.5" />
-                <span>Quét mã VietQR để thanh toán nhanh</span>
+                <span>
+                  {t(
+                    "Quét mã VietQR để thanh toán nhanh",
+                    "Scan VietQR for instant payment"
+                  )}
+                </span>
               </div>
               <div className="inline-block p-3 rounded-2xl bg-[#FAF8F5] border border-[#EAE3DB]">
                 <img
@@ -691,18 +759,23 @@ export default function PricingShowcase({ onOpenDashboard }) {
               </div>
               <div className="text-[11px] text-stone-600 space-y-1">
                 <p>
-                  Số tiền:{" "}
+                  {t("Số tiền:", "Amount:")}{" "}
                   <strong className="font-mono-num text-stone-900">
                     {formatVnd(checkoutPricing.finalPrice)}
                   </strong>{" "}
-                  · Nội dung CK:{" "}
+                  · {t("Nội dung CK:", "Transfer note:")}{" "}
                   <button
                     type="button"
                     onClick={() => {
                       navigator.clipboard?.writeText(
                         checkoutPricing.transferNote
                       );
-                      toast.success("Đã sao chép nội dung chuyển khoản!");
+                      toast.success(
+                        t(
+                          "Đã sao chép nội dung chuyển khoản!",
+                          "Transfer note copied!"
+                        )
+                      );
                     }}
                     className="font-mono-num font-bold text-[#3446EB] hover:underline cursor-pointer"
                   >
@@ -720,7 +793,7 @@ export default function PricingShowcase({ onOpenDashboard }) {
                 onClick={() => setCheckoutPlan(null)}
                 className="rounded-xl border border-stone-200 px-4 py-2.5 font-semibold text-stone-600 hover:bg-stone-50 transition cursor-pointer"
               >
-                Để sau
+                {t("Để sau", "Maybe later")}
               </button>
               <button
                 type="button"
@@ -731,8 +804,11 @@ export default function PricingShowcase({ onOpenDashboard }) {
                 <CheckCircle2 className="w-4 h-4" />
                 <span>
                   {isActivating
-                    ? "Đang kích hoạt gói..."
-                    : "Xác nhận đã chuyển khoản & Kích hoạt ngay"}
+                    ? t("Đang kích hoạt gói...", "Activating plan...")
+                    : t(
+                        "Xác nhận đã chuyển khoản & Kích hoạt ngay",
+                        "Confirm transfer & Activate now"
+                      )}
                 </span>
               </button>
             </div>

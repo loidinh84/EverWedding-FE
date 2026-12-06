@@ -1,25 +1,43 @@
 ﻿import { useState } from "react";
 import { Modal, useToast } from "../../components/common";
+import { useLanguage } from "../../hooks/useLanguage";
 import { extractApiError } from "../../services/api";
 import feedbackApi from "../../services/feedbackApi";
 
-const FEEDBACK_TYPES = [
-  "Góp ý tính năng mới",
-  "Trải nghiệm giao diện",
-  "Báo lỗi hệ thống",
-  "Khác",
-];
+const FEEDBACK_TYPES_BY_LANG = {
+  vi: [
+    "Góp ý tính năng mới",
+    "Trải nghiệm giao diện",
+    "Báo lỗi hệ thống",
+    "Khác",
+  ],
+  en: [
+    "Feature suggestion",
+    "UI / UX experience",
+    "Bug report",
+    "Other",
+  ],
+};
 
 export default function FeedbackModal({ isOpen, onClose }) {
+  const { language, t } = useLanguage();
   const toast = useToast();
   const [category, setCategory] = useState("");
   const [message, setMessage] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  const feedbackTypes =
+    FEEDBACK_TYPES_BY_LANG[language] || FEEDBACK_TYPES_BY_LANG.vi;
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!category || !message.trim()) {
-      toast.error("Vui lòng chọn loại góp ý và nhập nội dung");
+      toast.error(
+        t(
+          "Vui lòng chọn loại góp ý và nhập nội dung",
+          "Please select a category and enter your feedback"
+        )
+      );
       return;
     }
 
@@ -29,12 +47,25 @@ export default function FeedbackModal({ isOpen, onClose }) {
         category,
         message: message.trim(),
       });
-      toast.success(res?.message || "Cảm ơn bạn đã gửi góp ý!");
+      toast.success(
+        t(
+          res?.message || "Cảm ơn bạn đã gửi góp ý!",
+          "Thank you for your feedback!"
+        )
+      );
       setCategory("");
       setMessage("");
       onClose?.();
     } catch (error) {
-      toast.error(extractApiError(error, "Không thể gửi góp ý lúc này").message);
+      toast.error(
+        extractApiError(
+          error,
+          t(
+            "Không thể gửi góp ý lúc này",
+            "Could not submit feedback right now"
+          )
+        ).message
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -44,21 +75,24 @@ export default function FeedbackModal({ isOpen, onClose }) {
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title="Chúng tôi rất mong nhận được góp ý từ bạn!"
+      title={t(
+        "Chúng tôi rất mong nhận được góp ý từ bạn!",
+        "We'd love to hear your feedback!"
+      )}
       size="md"
     >
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
           <label className="mb-1.5 block text-xs font-semibold text-[#1F1A17]">
-            Loại góp ý của bạn là gì?*
+            {t("Loại góp ý của bạn là gì?*", "What is your feedback about?*")}
           </label>
           <select
             value={category}
             onChange={(e) => setCategory(e.target.value)}
             className="w-full rounded-xl border border-stone-200 bg-white px-3.5 py-2.5 text-sm text-[#1F1A17] outline-none focus:border-[#3B52DE]"
           >
-            <option value="">Chọn một mục...</option>
-            {FEEDBACK_TYPES.map((type) => (
+            <option value="">{t("Chọn một mục...", "Select a category...")}</option>
+            {feedbackTypes.map((type) => (
               <option key={type} value={type}>
                 {type}
               </option>
@@ -68,13 +102,19 @@ export default function FeedbackModal({ isOpen, onClose }) {
 
         <div>
           <label className="mb-1.5 block text-xs font-semibold text-[#1F1A17]">
-            Bạn muốn nhắn gửi điều gì với chúng tôi?*
+            {t(
+              "Bạn muốn nhắn gửi điều gì với chúng tôi?*",
+              "What would you like to share with us?*"
+            )}
           </label>
           <textarea
             rows={4}
             value={message}
             onChange={(e) => setMessage(e.target.value)}
-            placeholder="Nhập nội dung góp ý của bạn..."
+            placeholder={t(
+              "Nhập nội dung góp ý của bạn...",
+              "Enter your feedback..."
+            )}
             className="w-full rounded-xl border border-stone-200 bg-white px-3.5 py-2.5 text-sm text-[#1F1A17] placeholder-[#A8A29E] outline-none focus:border-[#3B52DE]"
           />
         </div>
@@ -85,14 +125,16 @@ export default function FeedbackModal({ isOpen, onClose }) {
             onClick={onClose}
             className="rounded-lg border border-stone-200 px-4 py-2 text-xs font-medium text-stone-700"
           >
-            Huỷ
+            {t("Huỷ", "Cancel")}
           </button>
           <button
             type="submit"
             disabled={isSubmitting}
             className="rounded-lg bg-[#3B52DE] px-5 py-2 text-xs font-semibold text-white transition hover:bg-[#2F43C2] disabled:opacity-60"
           >
-            {isSubmitting ? "Đang gửi..." : "Gửi góp ý"}
+            {isSubmitting
+              ? t("Đang gửi...", "Sending...")
+              : t("Gửi góp ý", "Submit Feedback")}
           </button>
         </div>
       </form>

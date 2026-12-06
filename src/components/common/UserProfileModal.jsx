@@ -14,8 +14,15 @@ import Modal from "./Modal";
 import useToast from "./Toast/useToast";
 import { ROLE_LABELS, ROUTE_PATHS } from "../../constants/roles";
 import { useAuth } from "../../hooks/useAuth";
+import { useLanguage } from "../../hooks/useLanguage";
 import { extractApiError } from "../../services/api";
 import authApi from "../../services/authApi";
+
+const ROLE_LABELS_EN = {
+  admin: "Administrator",
+  couple: "Couple",
+  guest: "Guest",
+};
 
 export default function UserProfileModal({
   isOpen,
@@ -23,6 +30,7 @@ export default function UserProfileModal({
   wedding = null,
 }) {
   const { user, logout } = useAuth();
+  const { language, t } = useLanguage();
   const toast = useToast();
   const navigate = useNavigate();
 
@@ -42,7 +50,10 @@ export default function UserProfileModal({
   const initials = (user?.full_name || user?.email || "U")
     .slice(0, 2)
     .toUpperCase();
-  const roleLabel = ROLE_LABELS[user?.role] || user?.role || "Cặp đôi";
+  const roleLabel =
+    language === "en"
+      ? ROLE_LABELS_EN[user?.role] || user?.role || "Couple"
+      : ROLE_LABELS[user?.role] || user?.role || "Cặp đôi";
 
   const resetPasswordForm = () => {
     setCurrentPassword("");
@@ -79,15 +90,27 @@ export default function UserProfileModal({
   const validatePasswordForm = () => {
     const nextErrors = {};
     if (!currentPassword) {
-      nextErrors.currentPassword = "Vui lòng nhập mật khẩu hiện tại.";
+      nextErrors.currentPassword = t(
+        "Vui lòng nhập mật khẩu hiện tại.",
+        "Please enter your current password."
+      );
     }
     if (newPassword.length < 6) {
-      nextErrors.newPassword = "Mật khẩu mới phải có ít nhất 6 ký tự.";
+      nextErrors.newPassword = t(
+        "Mật khẩu mới phải có ít nhất 6 ký tự.",
+        "New password must be at least 6 characters."
+      );
     } else if (newPassword === currentPassword) {
-      nextErrors.newPassword = "Mật khẩu mới phải khác mật khẩu hiện tại.";
+      nextErrors.newPassword = t(
+        "Mật khẩu mới phải khác mật khẩu hiện tại.",
+        "New password must differ from current password."
+      );
     }
     if (confirmPassword !== newPassword) {
-      nextErrors.confirmPassword = "Mật khẩu xác nhận không khớp.";
+      nextErrors.confirmPassword = t(
+        "Mật khẩu xác nhận không khớp.",
+        "Passwords do not match."
+      );
     }
     return nextErrors;
   };
@@ -109,12 +132,20 @@ export default function UserProfileModal({
         currentPassword,
         newPassword,
       });
-      toast.success(response?.message || "Đổi mật khẩu thành công!");
+      toast.success(
+        t(
+          response?.message || "Đổi mật khẩu thành công!",
+          "Password changed successfully!"
+        )
+      );
       resetPasswordForm();
     } catch (error) {
       const parsed = extractApiError(
         error,
-        "Không thể đổi mật khẩu. Vui lòng kiểm tra lại mật khẩu hiện tại."
+        t(
+          "Không thể đổi mật khẩu. Vui lòng kiểm tra lại mật khẩu hiện tại.",
+          "Could not change password. Please verify your current password."
+        )
       );
       if (Object.keys(parsed.fieldErrors).length > 0) {
         setPasswordErrors(parsed.fieldErrors);
@@ -129,7 +160,7 @@ export default function UserProfileModal({
     <Modal
       isOpen={isOpen}
       onClose={handleClose}
-      title="Hồ sơ tài khoản"
+      title={t("Hồ sơ tài khoản", "Account Profile")}
       size="md"
     >
       <div className="space-y-5">
@@ -145,7 +176,7 @@ export default function UserProfileModal({
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
               <h3 className="font-display text-base font-bold text-[#2C2117] truncate">
-                {user?.full_name || "Thành viên EverWedding"}
+                {user?.full_name || t("Thành viên EverWedding", "EverWedding Member")}
               </h3>
               <span className="inline-flex items-center gap-1 rounded-full bg-[#EEF2FF] px-2.5 py-0.5 text-[11px] font-semibold text-[#3B52DE]">
                 <ShieldCheck size={12} />
@@ -169,7 +200,7 @@ export default function UserProfileModal({
                 : "border-transparent text-[#8C7A68] hover:text-[#2C2117]"
             }`}
           >
-            Thông tin cá nhân
+            {t("Thông tin cá nhân", "Personal Info")}
           </button>
           <button
             type="button"
@@ -180,7 +211,7 @@ export default function UserProfileModal({
                 : "border-transparent text-[#8C7A68] hover:text-[#2C2117]"
             }`}
           >
-            Đổi mật khẩu
+            {t("Đổi mật khẩu", "Change Password")}
           </button>
           <button
             type="button"
@@ -191,7 +222,7 @@ export default function UserProfileModal({
                 : "border-transparent text-[#8C7A68] hover:text-[#2C2117]"
             }`}
           >
-            Hồ sơ sự kiện cưới
+            {t("Hồ sơ sự kiện cưới", "Wedding Profile")}
           </button>
         </div>
 
@@ -201,16 +232,16 @@ export default function UserProfileModal({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="rounded-xl border border-[#E6DFD3] bg-white p-3.5">
                 <p className="text-[11px] font-medium text-[#8C7A68]">
-                  Họ và tên
+                  {t("Họ và tên", "Full name")}
                 </p>
                 <p className="mt-1 font-semibold text-[#2C2117]">
-                  {user?.full_name || "Chưa cập nhật"}
+                  {user?.full_name || t("Chưa cập nhật", "Not set")}
                 </p>
               </div>
 
               <div className="rounded-xl border border-[#E6DFD3] bg-white p-3.5">
                 <p className="text-[11px] font-medium text-[#8C7A68]">
-                  Email đăng nhập
+                  {t("Email đăng nhập", "Email address")}
                 </p>
                 <p className="mt-1 font-semibold text-[#2C2117] truncate">
                   {user?.email}
@@ -221,18 +252,18 @@ export default function UserProfileModal({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="rounded-xl border border-[#E6DFD3] bg-white p-3.5">
                 <p className="text-[11px] font-medium text-[#8C7A68]">
-                  Vai trò tài khoản
+                  {t("Vai trò tài khoản", "Account role")}
                 </p>
                 <p className="mt-1 font-semibold text-[#3B52DE]">{roleLabel}</p>
               </div>
 
               <div className="rounded-xl border border-[#E6DFD3] bg-white p-3.5">
                 <p className="text-[11px] font-medium text-[#8C7A68]">
-                  Trạng thái
+                  {t("Trạng thái", "Status")}
                 </p>
                 <p className="mt-1 flex items-center gap-1.5 font-semibold text-emerald-600">
                   <CheckCircle2 size={13} />
-                  Đang hoạt động (Đã xác thực)
+                  {t("Đang hoạt động (Đã xác thực)", "Active (Verified)")}
                 </p>
               </div>
             </div>
@@ -254,14 +285,14 @@ export default function UserProfileModal({
 
             <div>
               <label className="mb-1 block text-[11px] font-medium text-[#8C7A68]">
-                Mật khẩu hiện tại
+                {t("Mật khẩu hiện tại", "Current password")}
               </label>
               <div className="relative">
                 <input
                   type={showCurrentPassword ? "text" : "password"}
                   value={currentPassword}
                   onChange={(e) => setCurrentPassword(e.target.value)}
-                  placeholder="Nhập mật khẩu hiện tại"
+                  placeholder={t("Nhập mật khẩu hiện tại", "Enter current password")}
                   className="w-full rounded-xl border border-[#E6DFD3] bg-white px-3.5 py-2.5 pr-10 text-xs text-[#2C2117] placeholder:text-stone-400 outline-none transition focus:border-[#3B52DE] focus:ring-1 focus:ring-[#3B52DE]"
                 />
                 <button
@@ -269,8 +300,8 @@ export default function UserProfileModal({
                   onClick={() => setShowCurrentPassword((prev) => !prev)}
                   aria-label={
                     showCurrentPassword
-                      ? "Ẩn mật khẩu hiện tại"
-                      : "Hiện mật khẩu hiện tại"
+                      ? t("Ẩn mật khẩu hiện tại", "Hide current password")
+                      : t("Hiện mật khẩu hiện tại", "Show current password")
                   }
                   className="absolute top-1/2 right-3 -translate-y-1/2 text-stone-400 hover:text-stone-600 cursor-pointer transition"
                 >
@@ -290,21 +321,23 @@ export default function UserProfileModal({
 
             <div>
               <label className="mb-1 block text-[11px] font-medium text-[#8C7A68]">
-                Mật khẩu mới
+                {t("Mật khẩu mới", "New password")}
               </label>
               <div className="relative">
                 <input
                   type={showNewPassword ? "text" : "password"}
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
-                  placeholder="Tối thiểu 6 ký tự"
+                  placeholder={t("Tối thiểu 6 ký tự", "At least 6 characters")}
                   className="w-full rounded-xl border border-[#E6DFD3] bg-white px-3.5 py-2.5 pr-10 text-xs text-[#2C2117] placeholder:text-stone-400 outline-none transition focus:border-[#3B52DE] focus:ring-1 focus:ring-[#3B52DE]"
                 />
                 <button
                   type="button"
                   onClick={() => setShowNewPassword((prev) => !prev)}
                   aria-label={
-                    showNewPassword ? "Ẩn mật khẩu mới" : "Hiện mật khẩu mới"
+                    showNewPassword
+                      ? t("Ẩn mật khẩu mới", "Hide new password")
+                      : t("Hiện mật khẩu mới", "Show new password")
                   }
                   className="absolute top-1/2 right-3 -translate-y-1/2 text-stone-400 hover:text-stone-600 cursor-pointer transition"
                 >
@@ -320,14 +353,14 @@ export default function UserProfileModal({
 
             <div>
               <label className="mb-1 block text-[11px] font-medium text-[#8C7A68]">
-                Xác nhận mật khẩu mới
+                {t("Xác nhận mật khẩu mới", "Confirm new password")}
               </label>
               <div className="relative">
                 <input
                   type={showConfirmPassword ? "text" : "password"}
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
-                  placeholder="Nhập lại mật khẩu mới"
+                  placeholder={t("Nhập lại mật khẩu mới", "Re-enter new password")}
                   className="w-full rounded-xl border border-[#E6DFD3] bg-white px-3.5 py-2.5 pr-10 text-xs text-[#2C2117] placeholder:text-stone-400 outline-none transition focus:border-[#3B52DE] focus:ring-1 focus:ring-[#3B52DE]"
                 />
                 <button
@@ -335,8 +368,8 @@ export default function UserProfileModal({
                   onClick={() => setShowConfirmPassword((prev) => !prev)}
                   aria-label={
                     showConfirmPassword
-                      ? "Ẩn mật khẩu xác nhận"
-                      : "Hiện mật khẩu xác nhận"
+                      ? t("Ẩn mật khẩu xác nhận", "Hide confirm password")
+                      : t("Hiện mật khẩu xác nhận", "Show confirm password")
                   }
                   className="absolute top-1/2 right-3 -translate-y-1/2 text-stone-400 hover:text-stone-600 cursor-pointer transition"
                 >
@@ -363,8 +396,8 @@ export default function UserProfileModal({
                 <KeyRound size={14} />
                 <span>
                   {isChangingPassword
-                    ? "Đang cập nhật..."
-                    : "Cập nhật mật khẩu"}
+                    ? t("Đang cập nhật...", "Updating...")
+                    : t("Cập nhật mật khẩu", "Update Password")}
                 </span>
               </button>
             </div>
@@ -379,12 +412,12 @@ export default function UserProfileModal({
                 <div className="flex items-center justify-between">
                   <span className="inline-flex items-center gap-1.5 rounded-full bg-rose-50 px-2.5 py-1 text-[11px] font-bold text-rose-600">
                     <Heart size={12} className="fill-rose-500" />
-                    Sự kiện đang quản lý
+                    {t("Sự kiện đang quản lý", "Active wedding")}
                   </span>
                   <span className="text-[11px] text-[#8C7A68]">
-                    {wedding.status === "published"
-                      ? "Đã công bố"
-                      : "Đang chuẩn bị"}
+                    {wedding.status === "published" || wedding.status === "active"
+                      ? t("Đã công bố", "Published")
+                      : t("Đang chuẩn bị", "Planning")}
                   </span>
                 </div>
 
@@ -393,12 +426,16 @@ export default function UserProfileModal({
                     {wedding.title ||
                       (wedding.groom_name && wedding.bride_name
                         ? `${wedding.groom_name} & ${wedding.bride_name}`
-                        : "Hồ sơ sự kiện cưới")}
+                        : t("Hồ sơ sự kiện cưới", "Wedding Event Profile"))}
                   </h4>
                   <p className="mt-1 text-xs text-[#7D6D5E]">
                     {wedding.wedding_date
-                      ? `Ngày cưới: ${new Date(wedding.wedding_date).toLocaleDateString("vi-VN")}`
-                      : "Chưa chốt ngày"}
+                      ? `${t("Ngày cưới:", "Wedding date:")} ${new Date(
+                          wedding.wedding_date
+                        ).toLocaleDateString(
+                          language === "en" ? "en-US" : "vi-VN"
+                        )}`
+                      : t("Chưa chốt ngày", "Date undecided")}
                     {wedding.venue_name ? ` • ${wedding.venue_name}` : ""}
                   </p>
                 </div>
@@ -410,21 +447,24 @@ export default function UserProfileModal({
                     className="inline-flex items-center gap-1.5 rounded-xl bg-[#3B52DE] px-3.5 py-2 text-xs font-semibold text-white shadow-xs hover:bg-[#2F43C2]"
                   >
                     <Sparkles size={13} />
-                    Mở trung tâm sự kiện
+                    {t("Mở trung tâm sự kiện", "Open Event Hub")}
                   </button>
                   <button
                     type="button"
                     onClick={handleGoSettings}
                     className="inline-flex items-center gap-1.5 rounded-xl border border-[#E2D9CB] bg-white px-3.5 py-2 text-xs font-semibold text-[#2C2117] hover:border-[#3B52DE]"
                   >
-                    Chỉnh sửa hồ sơ cưới
+                    {t("Chỉnh sửa hồ sơ cưới", "Edit wedding profile")}
                   </button>
                 </div>
               </div>
             ) : (
               <div className="rounded-xl border border-dashed border-[#E2D9CB] bg-[#FAF8F5] p-6 text-center">
                 <p className="text-xs text-[#8C7A68]">
-                  Chưa có hồ sơ sự kiện cưới nào đang hoạt động.
+                  {t(
+                    "Chưa có hồ sơ sự kiện cưới nào đang hoạt động.",
+                    "No active wedding profile yet."
+                  )}
                 </p>
                 <button
                   type="button"
@@ -434,7 +474,7 @@ export default function UserProfileModal({
                   }}
                   className="mt-3 inline-flex items-center gap-1.5 rounded-xl bg-[#3B52DE] px-4 py-2 text-xs font-semibold text-white"
                 >
-                  Tạo sự kiện ngay
+                  {t("Tạo sự kiện ngay", "Create event now")}
                 </button>
               </div>
             )}
@@ -449,7 +489,7 @@ export default function UserProfileModal({
             className="inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold text-rose-600 hover:bg-rose-50 transition cursor-pointer"
           >
             <LogOut size={14} />
-            Đăng xuất
+            {t("Đăng xuất", "Sign out")}
           </button>
 
           <button
@@ -457,7 +497,7 @@ export default function UserProfileModal({
             onClick={handleClose}
             className="rounded-xl bg-[#2C2117] px-5 py-2 text-xs font-semibold text-white hover:bg-black transition cursor-pointer"
           >
-            Đóng
+            {t("Đóng", "Close")}
           </button>
         </div>
       </div>

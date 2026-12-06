@@ -6,6 +6,7 @@ import {
   useTransform,
 } from "framer-motion";
 import { ChevronRight } from "lucide-react";
+import { useLanguage } from "../../hooks/useLanguage";
 
 import ww1 from "../../assets/image/router/ww-1.png";
 import ww2 from "../../assets/image/router/ww-2.png";
@@ -36,40 +37,76 @@ import rsvpCard from "../../assets/image/router/router-inv-rsvp-card.jpg";
 import rsvpBubbles from "../../assets/image/router/router-inv-rsvp-ui-bubbles.png";
 import rsvpCouple from "../../assets/image/router/router-inv-rsvp-couple.png";
 
-const FEATURES = [
-  {
-    id: "website",
-    title: "Website Cưới",
-    desc: "Website cưới tinh tế, miễn phí và mang đậm dấu ấn riêng với đầy đủ tính năng thông minh cho mọi nhu cầu lập kế hoạch.",
-  },
-  {
-    id: "registry",
-    title: "Sổ Mừng Cưới",
-    desc: "Sổ mừng cưới đa năng tất cả trong một: từ quà tặng gia dụng, mừng cưới không phí, đến trải nghiệm trăng mật.",
-  },
-  {
-    id: "guests",
-    title: "Danh Sách Khách Mời",
-    desc: "Quản lý khách mời hai họ trực quan, nắm bắt thông tin và gửi thông báo dễ dàng từ trung tâm điều hành.",
-  },
-  {
-    id: "std",
-    title: "Save the Date",
-    desc: "Hàng trăm mẫu thiết kế thanh lịch báo hỷ ngày cưới theo phong cách riêng. Gửi trực tuyến hoặc in ấn đồng bộ.",
-  },
-  {
-    id: "invites",
-    title: "Thiệp Mời Số",
-    desc: "Bộ sưu tập thiệp cưới số cao cấp, đồng bộ hoàn hảo cùng giao diện website của bạn.",
-  },
-  {
-    id: "rsvp",
-    title: "Xác Nhận Tham Dự",
-    desc: "Kiểm soát phản hồi hai họ minh bạch, tự động hóa số lượng bàn tiệc theo thời gian thực.",
-  },
-];
+const FEATURES_BY_LANG = {
+  vi: [
+    {
+      id: "website",
+      title: "Website Cưới",
+      desc: "Website cưới tinh tế, miễn phí và mang đậm dấu ấn riêng với đầy đủ tính năng thông minh cho mọi nhu cầu lập kế hoạch.",
+    },
+    {
+      id: "registry",
+      title: "Sổ Mừng Cưới",
+      desc: "Sổ mừng cưới đa năng tất cả trong một: từ quà tặng gia dụng, mừng cưới không phí, đến trải nghiệm trăng mật.",
+    },
+    {
+      id: "guests",
+      title: "Danh Sách Khách Mời",
+      desc: "Quản lý khách mời hai họ trực quan, nắm bắt thông tin và gửi thông báo dễ dàng từ trung tâm điều hành.",
+    },
+    {
+      id: "std",
+      title: "Save the Date",
+      desc: "Hàng trăm mẫu thiết kế thanh lịch báo hỷ ngày cưới theo phong cách riêng. Gửi trực tuyến hoặc in ấn đồng bộ.",
+    },
+    {
+      id: "invites",
+      title: "Thiệp Mời Số",
+      desc: "Bộ sưu tập thiệp cưới số cao cấp, đồng bộ hoàn hảo cùng giao diện website của bạn.",
+    },
+    {
+      id: "rsvp",
+      title: "Xác Nhận Tham Dự",
+      desc: "Kiểm soát phản hồi hai họ minh bạch, tự động hóa số lượng bàn tiệc theo thời gian thực.",
+    },
+  ],
+  en: [
+    {
+      id: "website",
+      title: "Wedding Website",
+      desc: "An elegant, customizable wedding website packed with smart tools for every step of your celebration.",
+    },
+    {
+      id: "registry",
+      title: "Wedding Registry",
+      desc: "An all-in-one registry combining home essentials, zero-fee VietQR cash gifts, and honeymoon experiences.",
+    },
+    {
+      id: "guests",
+      title: "Guest List",
+      desc: "Organize guests across both families intuitively, collect addresses, and send updates from one hub.",
+    },
+    {
+      id: "std",
+      title: "Save the Date",
+      desc: "Refined designs to announce your wedding date in style—ready to share online or match your print suite.",
+    },
+    {
+      id: "invites",
+      title: "Digital Invitations",
+      desc: "A curated collection of luxury digital wedding invitations styled seamlessly with your website.",
+    },
+    {
+      id: "rsvp",
+      title: "Smart RSVP",
+      desc: "Track guest responses transparently and update table counts and dietary notes in real time.",
+    },
+  ],
+};
 
 export default function FeatureShowcase() {
+  const { language } = useLanguage();
+  const features = FEATURES_BY_LANG[language] || FEATURES_BY_LANG.vi;
   const containerRef = useRef(null);
   const scene1Ref = useRef(null);
   const scene2Ref = useRef(null);
@@ -187,7 +224,7 @@ export default function FeatureShowcase() {
         <div className="w-full lg:w-[45%] xl:w-[42%] shrink-0">
           <div className="sticky top-[112px] h-[calc(100vh-112px)] flex flex-col justify-center bg-[#FAF8F5] pl-6 sm:pl-10 md:pl-16 lg:pl-16 xl:pl-24 pr-6 sm:pr-8 lg:pr-10 z-20 select-none">
             <nav className="flex flex-col space-y-4 lg:space-y-5 xl:space-y-6">
-              {FEATURES.map((item) => {
+              {features.map((item) => {
                 const isActive = activeId === item.id;
                 return (
                   <div

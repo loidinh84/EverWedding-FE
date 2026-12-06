@@ -1,3 +1,4 @@
+export { default as LanguageSwitcher } from "./LanguageSwitcher";
 export { default as Modal } from "./Modal";
 export { default as Table } from "./Table";
 export { default as ToastProvider } from "./Toast/ToastProvider";
