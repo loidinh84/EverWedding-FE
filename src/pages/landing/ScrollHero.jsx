@@ -104,7 +104,7 @@ export default function ScrollHero({ onOpenDashboard }) {
               </video>
               <img
                 src={galleryCeremony}
-                alt="EverWeb Wedding Ceremony"
+                alt="EverWedding Ceremony"
                 className="absolute inset-0 -z-10 h-full w-full object-cover object-center"
               />
             </motion.div>

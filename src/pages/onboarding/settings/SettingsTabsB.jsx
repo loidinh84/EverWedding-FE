@@ -455,7 +455,7 @@ export function AdminsTab({ weddingId }) {
     }
   };
 
-  const ownerEmail = owner?.email || user?.email || "ban@everweb.vn";
+  const ownerEmail = owner?.email || user?.email || "ban@everwedding.vn";
   const ownerName = owner?.full_name || user?.full_name || "Chủ sở hữu sự kiện";
 
   return (
@@ -486,7 +486,7 @@ export function AdminsTab({ weddingId }) {
 
       <SectionCard
         title="Danh sách cộng tác viên (Collaborators)"
-        description="Người được mời cần đã có tài khoản EverWeb bằng email tương ứng."
+        description="Người được mời cần đã có tài khoản EverWedding bằng email tương ứng."
       >
         {loading ? (
           <div className="flex justify-center py-6 text-stone-400">
@@ -537,7 +537,7 @@ export function AdminsTab({ weddingId }) {
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="Nhập email tài khoản EverWeb..."
+                placeholder="Nhập email tài khoản EverWedding..."
                 className="flex-1 rounded-xl border border-stone-200 bg-white px-3.5 py-2 text-xs outline-none focus:border-[#3B52DE]"
                 autoFocus
               />

@@ -1,4 +1,4 @@
-﻿import { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { Loader2, Plus, Trash2, UserPlus } from "lucide-react";
 import { Modal, useToast } from "../../components/common";
 import { useAuth } from "../../hooks/useAuth";
@@ -82,7 +82,7 @@ export default function CollaboratorsModal({ isOpen, onClose, weddingId }) {
     }
   };
 
-  const ownerEmail = owner?.email || user?.email || "ban@everweb.vn";
+  const ownerEmail = owner?.email || user?.email || "ban@everwedding.vn";
   const ownerInitial = ownerEmail.slice(0, 1).toUpperCase();
 
   return (
@@ -166,7 +166,7 @@ export default function CollaboratorsModal({ isOpen, onClose, weddingId }) {
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="Nhập email tài khoản EverWeb..."
+                  placeholder="Nhập email tài khoản EverWedding..."
                   className="flex-1 rounded-lg border border-stone-200 bg-white px-3 py-2 text-xs outline-none focus:border-[#3B52DE]"
                   autoFocus
                 />

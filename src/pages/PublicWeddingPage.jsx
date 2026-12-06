@@ -114,7 +114,7 @@ export default function PublicWeddingPage() {
   const coupleName =
     wedding.title ||
     [wedding.groom_name, wedding.bride_name].filter(Boolean).join(" & ") ||
-    "EverWed";
+    "EverWedding";
 
   // Unpublished site gate
   if (wedding.status === "draft") {
@@ -374,7 +374,7 @@ export default function PublicWeddingPage() {
         {/* Footer */}
         {visiblePages.length > 0 && (
           <div className="border-t border-black/10 px-6 py-6 text-center text-[11px] opacity-65">
-            Được tạo với tất cả yêu thương trên EverWeb · {coupleName}
+            Được tạo với tất cả yêu thương trên EverWedding · {coupleName}
           </div>
         )}
       </div>

@@ -172,7 +172,7 @@ export default function SeatingShowcase() {
           </h2>
 
           <p className="mt-5 text-sm sm:text-base text-[#403B35] leading-relaxed max-w-md font-normal">
-            Tự động xếp chỗ thông minh, EverWeb lấp đầy các bàn tiệc, giữ các nhóm bạn bè và gia đình ngồi cạnh nhau, đồng thời tổng hợp số lượng món ăn chuẩn xác cho nhà hàng.
+            Tự động xếp chỗ thông minh, EverWedding lấp đầy các bàn tiệc, giữ các nhóm bạn bè và gia đình ngồi cạnh nhau, đồng thời tổng hợp số lượng món ăn chuẩn xác cho nhà hàng.
           </p>
 
           <div className="mt-8 flex items-center gap-4">

@@ -531,7 +531,7 @@ export default function EventHubPage() {
                       type="button"
                       onClick={() => {
                         setIsMenuOpen(false);
-                        toast.info("Hỗ trợ trực tuyến: support@everweb.vn");
+                        toast.info("Hỗ trợ trực tuyến: support@everwedding.vn");
                       }}
                       className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-[#1F1A17] hover:bg-stone-50"
                     >
