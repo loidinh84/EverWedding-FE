@@ -19,12 +19,14 @@ import {
   Users,
 } from "lucide-react";
 import { CLOUD_ASSETS } from "../../constants/cloudAssets";
+import { useLanguage } from "../../hooks/useLanguage";
 
 const heroWedding = CLOUD_ASSETS.HERO_WEDDING;
 const galleryCeremony = CLOUD_ASSETS.GALLERY_CEREMONY;
 const weddingCouple = CLOUD_ASSETS.WEDDING_COUPLE;
 
 export default function ScrollHero({ onOpenDashboard }) {
+  const { t } = useLanguage();
   const containerRef = useRef(null);
   const videoRef = useRef(null);
   const [isHeroScrolled, setIsHeroScrolled] = useState(false);
@@ -139,13 +141,17 @@ export default function ScrollHero({ onOpenDashboard }) {
             }`}
           >
             <h1 className="font-display text-4xl sm:text-6xl md:text-7xl font-normal leading-[1.08] tracking-tight text-white max-w-4xl drop-shadow-md">
-              Lập kế hoạch cho ngày hạnh phúc, trọn vẹn hơn.
+              {t(
+                "Lập kế hoạch cho ngày hạnh phúc, trọn vẹn hơn.",
+                "Plan your happiest day, effortlessly."
+              )}
             </h1>
 
             <p className="mt-5 max-w-2xl text-base sm:text-lg leading-relaxed text-white/95 font-light drop-shadow-md">
-              Thiết kế website cưới mang dấu ấn riêng, tạo sổ mừng cưới đa năng
-              và tận hưởng trọn vẹn từng khoảnh khắc chuẩn bị theo cách nhẹ
-              nhàng nhất.
+              {t(
+                "Thiết kế website cưới mang dấu ấn riêng, tạo sổ mừng cưới đa năng và tận hưởng trọn vẹn từng khoảnh khắc chuẩn bị theo cách nhẹ nhàng nhất.",
+                "Craft a personalized wedding website, curate an all-in-one registry, and enjoy every moment of planning with ease."
+              )}
             </p>
 
             <div className="mt-8 flex flex-wrap items-center justify-center gap-4 sm:gap-6">
@@ -155,7 +161,7 @@ export default function ScrollHero({ onOpenDashboard }) {
                   onClick={onOpenDashboard}
                   className="inline-flex items-center gap-2 rounded-full bg-[#5239D8] hover:bg-[#432BC2] px-7 py-3 text-sm font-semibold text-white shadow-xl transition-all duration-200 hover:scale-[1.02] cursor-pointer"
                 >
-                  <span>Bắt đầu ngay</span>
+                  <span>{t("Bắt đầu ngay", "Get Started")}</span>
                   <ChevronRight className="h-4 w-4" />
                 </button>
               ) : (
@@ -163,7 +169,7 @@ export default function ScrollHero({ onOpenDashboard }) {
                   href="#pricing"
                   className="inline-flex items-center gap-2 rounded-full bg-[#5239D8] hover:bg-[#432BC2] px-7 py-3 text-sm font-semibold text-white shadow-xl transition-all duration-200 hover:scale-[1.02]"
                 >
-                  <span>Bắt đầu ngay</span>
+                  <span>{t("Bắt đầu ngay", "Get Started")}</span>
                   <ChevronRight className="h-4 w-4" />
                 </a>
               )}
@@ -173,7 +179,7 @@ export default function ScrollHero({ onOpenDashboard }) {
                 className="inline-flex items-center gap-2 text-sm font-medium text-white hover:text-white/80 transition drop-shadow-md"
               >
                 <Search className="h-4 w-4" />
-                <span>Tìm kiếm đám cưới</span>
+                <span>{t("Tìm kiếm đám cưới", "Find a wedding")}</span>
               </a>
             </div>
           </motion.div>
@@ -186,21 +192,26 @@ export default function ScrollHero({ onOpenDashboard }) {
             className="absolute top-[71%] sm:top-[73%] left-1/2 -translate-x-1/2 z-25 pointer-events-none text-center px-4 w-full max-w-2xl flex flex-col items-center will-change-transform"
           >
             <h2 className="font-display text-2xl sm:text-3xl lg:text-[34px] font-normal tracking-tight text-[#231F1C] leading-snug">
-              Tạo website cưới và kế hoạch hoàn mỹ mang đậm dấu ấn riêng.
+              {t(
+                "Tạo website cưới và kế hoạch hoàn mỹ mang đậm dấu ấn riêng.",
+                "Create a wedding website and celebration plan uniquely yours."
+              )}
             </h2>
 
             <div className="mt-3 flex items-center gap-2 sm:gap-3 rounded-full border border-[#EAE3DB] bg-white/95 px-4 py-2 shadow-[0_10px_28px_rgba(35,31,28,0.08)] backdrop-blur-md pointer-events-auto">
               <div className="flex items-center gap-1.5 text-xs text-[#70665D]">
                 <Search className="h-3.5 w-3.5 text-[#8C827A]" />
-                <span className="hidden sm:inline">Lọc khách:</span>
+                <span className="hidden sm:inline">
+                  {t("Lọc khách:", "Filter:")}
+                </span>
                 <span className="font-semibold text-[#231F1C]">
-                  Bạn đại học (4)
+                  {t("Bạn đại học (4)", "College Friends (4)")}
                 </span>
               </div>
               <span className="h-3 w-px bg-[#EAE3DB]" />
               <div className="flex items-center gap-2">
                 <span className="text-xs font-semibold text-[#3446EB]">
-                  Bàn 12
+                  {t("Bàn 12", "Table 12")}
                 </span>
                 <div className="flex -space-x-1.5 overflow-hidden">
                   <div className="flex h-6 w-6 items-center justify-center rounded-full bg-[#EBF0FF] text-[10px] font-bold text-[#3446EB] ring-2 ring-white">
@@ -235,20 +246,20 @@ export default function ScrollHero({ onOpenDashboard }) {
                 </div>
                 <div className="flex-1 min-w-0">
                   <p className="text-xs font-semibold text-[#231F1C] truncate">
-                    Gia đình anh Tuấn
+                    {t("Gia đình anh Tuấn", "Tuan's Family")}
                   </p>
                   <p className="text-[11px] text-[#16A34A] font-medium flex items-center gap-1">
                     <Check className="h-3 w-3" />
-                    <span>Sẽ tham dự</span>
+                    <span>{t("Sẽ tham dự", "Attending")}</span>
                   </p>
                 </div>
               </div>
               <div className="mt-2.5 flex items-center justify-between border-t border-[#F0EAE1] pt-2">
                 <span className="text-[11px] text-[#70665D]">
-                  Chị Lan (Đi cùng)
+                  {t("Chị Lan (Đi cùng)", "Lan (Plus One)")}
                 </span>
                 <span className="rounded-full bg-[#3446EB] px-2.5 py-0.5 text-[10px] font-semibold text-white">
-                  Xác nhận chung
+                  {t("Xác nhận chung", "Group RSVP")}
                 </span>
               </div>
             </motion.div>
@@ -265,27 +276,33 @@ export default function ScrollHero({ onOpenDashboard }) {
                   <span className="font-mono-num text-lg font-bold text-[#231F1C]">
                     76
                   </span>
-                  <span className="text-xs text-[#70665D]">Khách mời</span>
+                  <span className="text-xs text-[#70665D]">
+                    {t("Khách mời", "Guests")}
+                  </span>
                 </div>
                 <div className="flex items-baseline justify-between border-t border-[#F5F0E8] pt-1">
                   <span className="font-mono-num text-xs font-semibold text-[#231F1C]">
                     6
                   </span>
-                  <span className="text-[10px] text-[#70665D]">Cụm bàn</span>
+                  <span className="text-[10px] text-[#70665D]">
+                    {t("Cụm bàn", "Tables")}
+                  </span>
                 </div>
                 <div className="flex items-baseline justify-between border-t border-[#F5F0E8] pt-1">
                   <span className="font-mono-num text-xs font-semibold text-[#16A34A]">
                     45
                   </span>
                   <span className="text-[10px] text-[#16A34A]">
-                    Đã phản hồi
+                    {t("Đã phản hồi", "Responded")}
                   </span>
                 </div>
                 <div className="flex items-baseline justify-between border-t border-[#F5F0E8] pt-1">
                   <span className="font-mono-num text-xs font-semibold text-[#C5A059]">
                     31
                   </span>
-                  <span className="text-[10px] text-[#C5A059]">Đang đợi</span>
+                  <span className="text-[10px] text-[#C5A059]">
+                    {t("Đang đợi", "Pending")}
+                  </span>
                 </div>
               </div>
             </motion.div>
@@ -300,12 +317,14 @@ export default function ScrollHero({ onOpenDashboard }) {
             >
               <div className="flex items-center gap-1.5 text-xs font-semibold text-[#231F1C]">
                 <MapPin className="h-3.5 w-3.5 text-[#C5A059] shrink-0" />
-                <span className="truncate">Thảo Điền Garden Hall</span>
+                <span className="truncate">
+                  {t("Thảo Điền Garden Hall", "Thao Dien Garden Hall")}
+                </span>
               </div>
               <div className="mt-2 h-14 w-full rounded-xl bg-[#E8EEF5] border border-[#D5E0ED] flex items-center justify-center relative overflow-hidden">
                 <div className="absolute inset-0 opacity-40 bg-[radial-gradient(#3446EB_1px,transparent_1px)] [background-size:10px_10px]" />
                 <span className="relative z-10 text-[10px] font-medium text-[#3446EB] bg-white/90 px-2.5 py-0.5 rounded-full shadow-xs">
-                  Chỉ đường Google Maps
+                  {t("Chỉ đường Google Maps", "Google Maps Directions")}
                 </span>
               </div>
             </motion.div>
@@ -322,7 +341,7 @@ export default function ScrollHero({ onOpenDashboard }) {
                 <div className="flex items-center justify-between text-[#16A34A] pb-1 border-b border-[#F0EAE1]">
                   <span className="flex items-center gap-1.5">
                     <Check className="h-3 w-3" />
-                    <span>Đã mở thiệp mời</span>
+                    <span>{t("Đã mở thiệp mời", "Invites opened")}</span>
                   </span>
                   <span className="text-[10px] bg-[#F0FDF4] px-1.5 py-0.5 rounded">
                     92%
@@ -331,7 +350,7 @@ export default function ScrollHero({ onOpenDashboard }) {
                 <div className="flex items-center justify-between text-[#3446EB] pb-1 border-b border-[#F0EAE1]">
                   <span className="flex items-center gap-1.5">
                     <Check className="h-3 w-3" />
-                    <span>Save the Date đã gửi</span>
+                    <span>{t("Save the Date đã gửi", "Save the Dates sent")}</span>
                   </span>
                   <span className="text-[10px] bg-[#EBF0FF] px-1.5 py-0.5 rounded">
                     Zalo
@@ -340,7 +359,7 @@ export default function ScrollHero({ onOpenDashboard }) {
                 <div className="flex items-center justify-between text-[#70665D]">
                   <span className="flex items-center gap-1.5">
                     <Sparkles className="h-3 w-3 text-[#C5A059]" />
-                    <span>Xác nhận thực đơn tiệc</span>
+                    <span>{t("Xác nhận thực đơn tiệc", "Meal choices confirmed")}</span>
                   </span>
                   <span className="text-[10px] text-[#C5A059]">68/76</span>
                 </div>
@@ -355,31 +374,31 @@ export default function ScrollHero({ onOpenDashboard }) {
               className="absolute top-[39%] right-[3%] xl:right-[5%] w-52 xl:w-60 rounded-2xl border border-[#EAE3DB] bg-white/95 p-3 shadow-[0_12px_32px_rgba(35,31,28,0.08)] backdrop-blur-md will-change-transform"
             >
               <p className="text-[10px] font-semibold text-[#231F1C] mb-1.5">
-                Sổ mừng cưới & Quỹ đôi bạn
+                {t("Sổ mừng cưới & Quỹ đôi bạn", "Registry & Couple Funds")}
               </p>
               <div className="grid grid-cols-4 gap-1 text-center">
                 <div className="rounded-lg bg-[#FAF8F5] p-1.5 flex flex-col items-center gap-0.5">
                   <Gift className="h-3 w-3 text-[#C5A059]" />
                   <span className="text-[8px] font-medium text-[#574B40]">
-                    Quà mừng
+                    {t("Quà mừng", "Gifts")}
                   </span>
                 </div>
                 <div className="rounded-lg bg-[#FAF8F5] p-1.5 flex flex-col items-center gap-0.5">
                   <Heart className="h-3 w-3 text-[#E28B88]" />
                   <span className="text-[8px] font-medium text-[#574B40]">
-                    Quỹ mừng
+                    {t("Quỹ mừng", "Cash Fund")}
                   </span>
                 </div>
                 <div className="rounded-lg bg-[#FAF8F5] p-1.5 flex flex-col items-center gap-0.5">
                   <Plane className="h-3 w-3 text-[#3446EB]" />
                   <span className="text-[8px] font-medium text-[#574B40]">
-                    Trăng mật
+                    {t("Trăng mật", "Honeymoon")}
                   </span>
                 </div>
                 <div className="rounded-lg bg-[#FAF8F5] p-1.5 flex flex-col items-center gap-0.5">
                   <Music className="h-3 w-3 text-[#8B5CF6]" />
                   <span className="text-[8px] font-medium text-[#574B40]">
-                    Âm nhạc
+                    {t("Âm nhạc", "Music")}
                   </span>
                 </div>
               </div>
@@ -396,18 +415,21 @@ export default function ScrollHero({ onOpenDashboard }) {
               <div className="flex items-center justify-between text-xs pb-1.5 border-b border-[#F0EAE1]">
                 <div className="flex items-center gap-1.5 font-semibold text-[#231F1C]">
                   <Calendar className="h-3.5 w-3.5 text-[#C5A059]" />
-                  <span>Tiệc thân mật gia đình</span>
+                  <span>{t("Tiệc thân mật gia đình", "Family Welcome Dinner")}</span>
                 </div>
                 <span className="rounded-full bg-[#FAF5EE] px-1.5 py-0.5 text-[9px] font-bold text-[#C5A059]">
-                  28 THG 11
+                  {t("28 THG 11", "NOV 28")}
                 </span>
               </div>
               <div className="mt-2 flex items-center gap-1.5 text-xs font-semibold text-[#3446EB]">
                 <Music className="h-3 w-3" />
-                <span>Yêu cầu bài hát khiêu vũ</span>
+                <span>{t("Yêu cầu bài hát khiêu vũ", "Dance Floor Song Request")}</span>
               </div>
               <p className="mt-0.5 text-[10px] text-[#70665D]">
-                Giai điệu nào sẽ kéo bạn lên sàn khiêu vũ?
+                {t(
+                  "Giai điệu nào sẽ kéo bạn lên sàn khiêu vũ?",
+                  "Which song will get you on the dance floor?"
+                )}
               </p>
             </motion.div>
           </div>

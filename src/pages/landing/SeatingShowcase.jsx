@@ -7,27 +7,50 @@ import {
   Utensils,
   Plus,
 } from "lucide-react";
+import { useLanguage } from "../../hooks/useLanguage";
 
-const TEMPLATES = [
-  {
-    id: "garden",
-    title: "Tiệc Sân Vườn",
-    subtitle: "5 bàn tiệc",
-    type: "grid",
-  },
-  {
-    id: "classic",
-    title: "Tiệc Cưới Cổ Điển",
-    subtitle: "4 bàn tiệc",
-    type: "circles",
-  },
-  {
-    id: "family",
-    title: "Tiệc Kiểu Gia Đình",
-    subtitle: "4 bàn tiệc",
-    type: "long",
-  },
-];
+const TEMPLATES_BY_LANG = {
+  vi: [
+    {
+      id: "garden",
+      title: "Tiệc Sân Vườn",
+      subtitle: "5 bàn tiệc",
+      type: "grid",
+    },
+    {
+      id: "classic",
+      title: "Tiệc Cưới Cổ Điển",
+      subtitle: "4 bàn tiệc",
+      type: "circles",
+    },
+    {
+      id: "family",
+      title: "Tiệc Kiểu Gia Đình",
+      subtitle: "4 bàn tiệc",
+      type: "long",
+    },
+  ],
+  en: [
+    {
+      id: "garden",
+      title: "Garden Party",
+      subtitle: "5 tables",
+      type: "grid",
+    },
+    {
+      id: "classic",
+      title: "Classic Reception",
+      subtitle: "4 tables",
+      type: "circles",
+    },
+    {
+      id: "family",
+      title: "Family Style",
+      subtitle: "4 tables",
+      type: "long",
+    },
+  ],
+};
 
 const SEAT_POSITIONS = [
   { x: 72, y: 0 },
@@ -85,6 +108,8 @@ const COUSINS_SEATS = [
 ];
 
 export default function SeatingShowcase() {
+  const { language, t } = useLanguage();
+  const templates = TEMPLATES_BY_LANG[language] || TEMPLATES_BY_LANG.vi;
   const [cycle, setCycle] = useState(0);
   const [stage, setStage] = useState("templates");
   const [activeTemplate, setActiveTemplate] = useState(null);
@@ -160,19 +185,25 @@ export default function SeatingShowcase() {
         <div className="lg:col-span-5 flex flex-col items-start">
           <div className="flex items-center gap-2 mb-4">
             <span className="px-2.5 py-0.5 rounded-md bg-[#3B52DE] text-white text-[11px] font-bold tracking-wider uppercase">
-              Mới
+              {t("Mới", "New")}
             </span>
             <span className="text-xs sm:text-sm font-semibold text-[#3B52DE]">
-              Sơ Đồ Chỗ Ngồi · Seating Chart
+              {t("Sơ Đồ Chỗ Ngồi · Seating Chart", "Smart Seating Chart")}
             </span>
           </div>
 
           <h2 className="font-sans text-2xl sm:text-3xl lg:text-[2.35rem] font-semibold leading-[1.22] tracking-[-0.015em] text-[#231F1C]">
-            Khách mời của bạn đã sẵn sàng vào bàn tiệc.
+            {t(
+              "Khách mời của bạn đã sẵn sàng vào bàn tiệc.",
+              "Your guests are ready to take their seats."
+            )}
           </h2>
 
           <p className="mt-5 text-sm sm:text-base text-[#403B35] leading-relaxed max-w-md font-normal">
-            Tự động xếp chỗ thông minh, EverWedding lấp đầy các bàn tiệc, giữ các nhóm bạn bè và gia đình ngồi cạnh nhau, đồng thời tổng hợp số lượng món ăn chuẩn xác cho nhà hàng.
+            {t(
+              "Tự động xếp chỗ thông minh, EverWedding lấp đầy các bàn tiệc, giữ các nhóm bạn bè và gia đình ngồi cạnh nhau, đồng thời tổng hợp số lượng món ăn chuẩn xác cho nhà hàng.",
+              "With intelligent auto-seating, EverWedding fills every table, keeps friend and family circles together, and compiles accurate meal counts for your caterer."
+            )}
           </p>
 
           <div className="mt-8 flex items-center gap-4">
@@ -180,7 +211,7 @@ export default function SeatingShowcase() {
               href="#seating"
               className="inline-flex h-11 px-7 items-center justify-center rounded-full border border-[#231F1C] bg-transparent text-[#231F1C] font-semibold text-xs sm:text-sm transition-all duration-200 hover:bg-[#F3ECE2] hover:border-[#231F1C] hover:text-[#231F1C] shadow-sm"
             >
-              Trải nghiệm ngay
+              {t("Trải nghiệm ngay", "Try it now")}
             </a>
           </div>
         </div>
@@ -212,7 +243,7 @@ export default function SeatingShowcase() {
                     transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
                     className="w-full flex items-center justify-center gap-4 sm:gap-6 py-4"
                   >
-                    {TEMPLATES.map((tmpl) => {
+                    {templates.map((tmpl) => {
                       const isSelected = activeTemplate === tmpl.id;
                       return (
                         <div
@@ -231,7 +262,7 @@ export default function SeatingShowcase() {
                             {tmpl.type === "grid" && (
                               <div className="w-full space-y-3 flex flex-col items-center">
                                 <div className="px-3 py-1 bg-stone-700 text-[9px] font-medium text-white rounded">
-                                  Bàn Danh Dự
+                                  {t("Bàn Danh Dự", "Head Table")}
                                 </div>
                                 <div className="flex items-center gap-3">
                                   <div className="grid grid-cols-2 gap-2 w-16">
@@ -242,7 +273,7 @@ export default function SeatingShowcase() {
                                   </div>
                                   <div className="w-6 h-16 rounded border border-dashed border-stone-300 flex items-center justify-center">
                                     <span className="text-[8px] text-stone-400 font-medium rotate-90 whitespace-nowrap">
-                                      Sàn nhảy
+                                      {t("Sàn nhảy", "Dance floor")}
                                     </span>
                                   </div>
                                 </div>
@@ -252,7 +283,7 @@ export default function SeatingShowcase() {
                             {tmpl.type === "circles" && (
                               <div className="w-full space-y-3.5 flex flex-col items-center">
                                 <div className="px-3 py-1 bg-stone-700 text-[9px] font-medium text-white rounded">
-                                  Bàn Danh Dự · 0/8
+                                  {t("Bàn Danh Dự · 0/8", "Head Table · 0/8")}
                                 </div>
                                 <div className="flex items-center gap-2 sm:gap-2.5">
                                   <div className="w-10 h-10 rounded-full border border-dashed border-stone-400 bg-stone-50 flex items-center justify-center text-[9px] text-stone-400 font-medium">
@@ -271,7 +302,7 @@ export default function SeatingShowcase() {
                             {tmpl.type === "long" && (
                               <div className="w-full space-y-3 flex flex-col items-center">
                                 <div className="px-3 py-1 bg-stone-700 text-[9px] font-medium text-white rounded">
-                                  Bàn Danh Dự
+                                  {t("Bàn Danh Dự", "Head Table")}
                                 </div>
                                 <div className="flex items-center gap-2.5">
                                   <div className="w-4 h-16 bg-stone-100 border border-stone-300/80 rounded" />
@@ -299,7 +330,7 @@ export default function SeatingShowcase() {
                                 className="mt-2.5 py-1.5 px-3 rounded-full bg-[#4F46E5] text-white text-[11px] font-semibold flex items-center justify-center gap-1 shadow-xs"
                               >
                                 <Plus className="w-3 h-3" />
-                                Chọn sơ đồ này
+                                {t("Chọn sơ đồ này", "Use this layout")}
                               </motion.div>
                             )}
                           </div>
@@ -360,7 +391,7 @@ export default function SeatingShowcase() {
                         </div>
 
                         <div className="w-[360px] sm:w-[400px] h-10 rounded-xl bg-stone-50 border border-stone-200/90 flex items-center justify-between px-5 text-sm font-semibold text-stone-700 shadow-2xs">
-                          <span>Bàn Danh Dự</span>
+                          <span>{t("Bàn Danh Dự", "Head Table")}</span>
                           <span className="text-stone-400 font-normal">
                             {stage === "empty_chart" ? "0/8" : "8/8"}
                           </span>
@@ -371,7 +402,9 @@ export default function SeatingShowcase() {
                         
                         <div className="relative w-44 h-44 flex items-center justify-center">
                           <div className="w-28 h-28 rounded-full bg-stone-50/90 border border-stone-200/90 flex flex-col items-center justify-center text-center shadow-2xs z-10">
-                            <p className="text-xs sm:text-sm font-semibold text-[#231F1C]">Gia đình</p>
+                            <p className="text-xs sm:text-sm font-semibold text-[#231F1C]">
+                              {t("Gia đình", "Family")}
+                            </p>
                             <p className="text-[11px] text-stone-400 mt-0.5">
                               {stage === "empty_chart" ? "0/8" : "8/8"}
                             </p>
@@ -412,7 +445,9 @@ export default function SeatingShowcase() {
 
                         <div className="relative w-44 h-44 flex items-center justify-center">
                           <div className="w-28 h-28 rounded-full bg-stone-50/90 border border-stone-200/90 flex flex-col items-center justify-center text-center shadow-2xs z-10">
-                            <p className="text-xs sm:text-sm font-semibold text-[#231F1C]">Bạn thân</p>
+                            <p className="text-xs sm:text-sm font-semibold text-[#231F1C]">
+                              {t("Bạn thân", "Best Friends")}
+                            </p>
                             <p className="text-[11px] text-stone-400 mt-0.5">
                               {stage === "empty_chart" ? "0/8" : "8/8"}
                             </p>
@@ -453,7 +488,9 @@ export default function SeatingShowcase() {
 
                         <div className="relative w-44 h-44 flex items-center justify-center">
                           <div className="w-28 h-28 rounded-full bg-stone-50/90 border border-stone-200/90 flex flex-col items-center justify-center text-center shadow-2xs z-10">
-                            <p className="text-xs sm:text-sm font-semibold text-[#231F1C]">Họ hàng</p>
+                            <p className="text-xs sm:text-sm font-semibold text-[#231F1C]">
+                              {t("Họ hàng", "Cousins")}
+                            </p>
                             <p className="text-[11px] text-stone-400 mt-0.5">
                               {stage === "empty_chart" ? "0/8" : "8/8"}
                             </p>
@@ -508,39 +545,47 @@ export default function SeatingShowcase() {
                             <div className="flex items-center gap-2">
                               <Utensils className="w-4 h-4 text-stone-500" />
                               <span className="text-sm font-semibold text-[#231F1C]">
-                                Khẩu Phần Bàn Tiệc
+                                {t("Khẩu Phần Bàn Tiệc", "Banquet Meal Counts")}
                               </span>
                             </div>
                             <span className="text-[11px] text-emerald-600 font-semibold bg-emerald-50 px-2 py-0.5 rounded">
-                              Đã chốt
+                              {t("Đã chốt", "Confirmed")}
                             </span>
                           </div>
                           <div className="space-y-2.5 text-xs sm:text-sm">
                             <div className="flex items-center justify-between">
                               <div className="flex items-center gap-2">
                                 <span className="w-2.5 h-2.5 rounded-full bg-amber-400" />
-                                <span className="text-stone-600">Bò Úc sốt vang</span>
+                                <span className="text-stone-600">
+                                  {t("Bò Úc sốt vang", "Braised Beef Tenderloin")}
+                                </span>
                               </div>
                               <span className="font-semibold text-[#231F1C]">14</span>
                             </div>
                             <div className="flex items-center justify-between">
                               <div className="flex items-center gap-2">
                                 <span className="w-2.5 h-2.5 rounded-full bg-blue-500" />
-                                <span className="text-stone-600">Cá hồi Na Uy</span>
+                                <span className="text-stone-600">
+                                  {t("Cá hồi Na Uy", "Seared Norwegian Salmon")}
+                                </span>
                               </div>
                               <span className="font-semibold text-[#231F1C]">10</span>
                             </div>
                             <div className="flex items-center justify-between">
                               <div className="flex items-center gap-2">
                                 <span className="w-2.5 h-2.5 rounded-full bg-rose-400" />
-                                <span className="text-stone-600">Món chay cao cấp</span>
+                                <span className="text-stone-600">
+                                  {t("Món chay cao cấp", "Signature Vegetarian")}
+                                </span>
                               </div>
                               <span className="font-semibold text-[#231F1C]">8</span>
                             </div>
                           </div>
                           <div className="pt-2.5 border-t border-stone-100 flex items-center justify-between text-xs text-stone-400">
-                            <span>Tổng cộng</span>
-                            <span className="font-bold text-[#231F1C] text-sm">32 suất</span>
+                            <span>{t("Tổng cộng", "Total")}</span>
+                            <span className="font-bold text-[#231F1C] text-sm">
+                              {t("32 suất", "32 meals")}
+                            </span>
                           </div>
                         </motion.div>
                       )}
@@ -555,7 +600,7 @@ export default function SeatingShowcase() {
                           className="h-11 px-7 rounded-full bg-[#231F1C] text-white text-xs sm:text-sm font-semibold flex items-center gap-2 shadow-sm transition-all"
                         >
                           <Download className="w-4 h-4" />
-                          Xuất sơ đồ cho nhà hàng
+                          {t("Xuất sơ đồ cho nhà hàng", "Export chart for venue")}
                         </motion.button>
                       ) : (
                         <motion.button
@@ -565,7 +610,7 @@ export default function SeatingShowcase() {
                           className="h-11 px-7 rounded-full bg-[#4F46E5] text-white text-xs sm:text-sm font-semibold flex items-center gap-2 shadow-[0_10px_25px_-5px_rgba(79,70,229,0.4)] transition-all"
                         >
                           <Sparkles className="w-4 h-4" />
-                          Xếp chỗ tự động
+                          {t("Xếp chỗ tự động", "Auto-seat guests")}
                         </motion.button>
                       )}
                     </div>
