@@ -235,11 +235,11 @@ export default function AiChatShowcase() {
         
         <div className="lg:col-span-5 flex flex-col items-start">
           <h2 className="font-sans text-4xl sm:text-5xl lg:text-[2.75rem] font-bold leading-[1.15] tracking-[-0.02em] text-[#231F1C]">
-            EverWeb + AI Chatbox.
+            EverWedding + AI Chatbox.
           </h2>
 
           <p className="mt-5 text-sm sm:text-base text-[#403B35] leading-relaxed max-w-md font-normal">
-            Giới thiệu Trợ lý EverWeb AI. Thiết kế website cưới, tạo thiệp & chỉnh sửa ảnh, quản lý lịch trình, sắp xếp danh sách khách mời và giải đáp mọi thắc mắc. Chỉ cần đưa ra yêu cầu — đơn giản như một cuộc trò chuyện.
+            Giới thiệu Trợ lý EverWedding AI. Thiết kế website cưới, tạo thiệp & chỉnh sửa ảnh, quản lý lịch trình, sắp xếp danh sách khách mời và giải đáp mọi thắc mắc. Chỉ cần đưa ra yêu cầu — đơn giản như một cuộc trò chuyện.
           </p>
 
           <div className="mt-8 flex items-center gap-4">
@@ -296,7 +296,7 @@ export default function AiChatShowcase() {
                     <div className="w-6 h-6 rounded-lg overflow-hidden border border-stone-200/60 bg-white flex items-center justify-center shrink-0">
                       <img
                         src={everwebLogo}
-                        alt="EverWeb"
+                        alt="EverWedding"
                         className="w-full h-full object-cover"
                       />
                     </div>
@@ -318,7 +318,7 @@ export default function AiChatShowcase() {
                     <div className="w-6 h-6 rounded-lg overflow-hidden border border-stone-200/60 bg-white flex items-center justify-center shrink-0 mt-0.5">
                       <img
                         src={everwebLogo}
-                        alt="EverWeb"
+                        alt="EverWedding"
                         className="w-full h-full object-cover"
                       />
                     </div>

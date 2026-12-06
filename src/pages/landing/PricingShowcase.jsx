@@ -123,12 +123,12 @@ export default function PricingShowcase({ onOpenDashboard }) {
     const discountPercent = appliedPromo?.discountPercent || 0;
     const finalPrice = calculateDiscountedPrice(listPrice, discountPercent);
     const savedAmount = Math.max(0, listPrice - finalPrice);
-    const transferNote = `EVERWEB ${checkoutPlan.id.toUpperCase()} ${
+    const transferNote = `EVERWEDDING ${checkoutPlan.id.toUpperCase()} ${
       appliedPromo?.code || "STD"
     }`;
     const qrUrl = `https://img.vietqr.io/image/VCB-1028472918-compact2.png?amount=${finalPrice}&addInfo=${encodeURIComponent(
       transferNote
-    )}&accountName=${encodeURIComponent("EVERWEB VIETNAM")}`;
+    )}&accountName=${encodeURIComponent("EVERWEDDING VIETNAM")}`;
 
     return {
       listPrice,
@@ -511,7 +511,7 @@ export default function PricingShowcase({ onOpenDashboard }) {
                     <thead>
                       <tr className="border-b border-[#EAE3DB] bg-[#FAF8F5]">
                         <th className="py-4 px-5 font-bold text-[#231F1C] w-[46%]">
-                          Tính năng hệ thống EverWeb
+                          Tính năng hệ thống EverWedding
                         </th>
                         <th className="py-4 px-4 text-center font-bold text-[#6B5E52]">
                           Cơ Bản
@@ -541,7 +541,7 @@ export default function PricingShowcase({ onOpenDashboard }) {
           <div className="lg:col-span-5 rounded-3xl bg-white border border-[#EAE3DB] p-6 sm:p-8 space-y-4">
             <div className="inline-flex items-center gap-2 rounded-full bg-emerald-50 text-emerald-700 px-3 py-1 text-xs font-bold">
               <ShieldCheck className="w-4 h-4" />
-              <span>Cam kết minh bạch từ EverWeb</span>
+              <span>Cam kết minh bạch từ EverWedding</span>
             </div>
             <h3 className="font-display text-3xl text-[#231F1C] leading-snug">
               Câu hỏi thường gặp về Bảng giá
@@ -685,7 +685,7 @@ export default function PricingShowcase({ onOpenDashboard }) {
               <div className="inline-block p-3 rounded-2xl bg-[#FAF8F5] border border-[#EAE3DB]">
                 <img
                   src={checkoutPricing.qrUrl}
-                  alt="Mã VietQR thanh toán EverWeb"
+                  alt="Mã VietQR thanh toán EverWedding"
                   className="w-44 h-44 object-contain mx-auto rounded-lg bg-white p-1.5"
                 />
               </div>

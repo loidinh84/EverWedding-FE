@@ -621,11 +621,11 @@ export default function WebsiteDesignPage({ previewOnly = false }) {
           >
             <img
               src={everwebLogo}
-              alt="EverWeb Logo"
+              alt="EverWedding Logo"
               className="h-7 w-7 rounded-lg object-cover shadow-2xs"
             />
             <span className="font-display text-lg font-bold italic text-[#1F1A17]">
-              EverWeb
+              EverWedding
             </span>
           </button>
         </div>
@@ -1149,7 +1149,7 @@ export default function WebsiteDesignPage({ previewOnly = false }) {
                       />
                       <div className="p-3">
                         <p className="text-[10px] text-stone-400 uppercase">
-                          everwed.vn · Zalo / Facebook Card
+                          everwedding.vn · Zalo / Facebook Card
                         </p>
                         <p className="mt-0.5 font-bold text-[#1F1A17]">
                           {linkPreviewTitle || coupleName}
@@ -1496,7 +1496,7 @@ export default function WebsiteDesignPage({ previewOnly = false }) {
               )}
 
               <footer className="border-t border-black/10 py-8 text-center text-[10px] opacity-65">
-                Được tạo với tất cả yêu thương trên EverWeb
+                Được tạo với tất cả yêu thương trên EverWedding
               </footer>
             </div>
           </div>

@@ -60,7 +60,7 @@ export function GeneralTab({
 
       {/* Event URL */}
       <SectionCard
-        title="Đường dẫn sự kiện EverWeb"
+        title="Đường dẫn sự kiện EverWedding"
         description="Chia sẻ đường dẫn này cho khách mời để truy cập Website cưới & RSVP."
       >
         <div className="space-y-3">
@@ -588,11 +588,11 @@ export function WebsiteTab({
       {/* Search Privacy */}
       <SectionCard
         title="Quyền riêng tư tìm kiếm"
-        description="Kiểm soát khả năng tìm thấy sự kiện trên EverWeb và công cụ tìm kiếm."
+        description="Kiểm soát khả năng tìm thấy sự kiện trên EverWedding và công cụ tìm kiếm."
       >
         <div className="divide-y divide-stone-100">
           <ToggleRow
-            title="Cho phép khách tìm sự kiện trên EverWeb"
+            title="Cho phép khách tìm sự kiện trên EverWedding"
             description="Khách có thể tra cứu sự kiện theo tên cặp đôi trên hệ thống."
             checked={webCfg.allowJoySearch !== false}
             onChange={(val) => onChangeWeb({ allowJoySearch: val })}

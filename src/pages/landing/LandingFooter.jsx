@@ -13,7 +13,7 @@ export default function LandingFooter({ onOpenDashboard }) {
               </span>
             </div>
             <span className="font-serif italic text-2xl sm:text-3xl text-white font-normal tracking-tight">
-              EverWeb<span className="text-xs not-italic align-super ml-0.5 text-stone-400">™</span>
+              EverWedding<span className="text-xs not-italic align-super ml-0.5 text-stone-400">™</span>
             </span>
           </div>
         </div>
@@ -27,7 +27,7 @@ export default function LandingFooter({ onOpenDashboard }) {
                 href="#wedding"
                 className="px-4 py-1.5 rounded-full bg-stone-700/90 text-white text-xs font-semibold shadow-xs transition-colors hover:bg-stone-600"
               >
-                EverWeb Cưới
+                EverWedding Cưới
               </a>
               <a
                 href="#invites"
@@ -45,7 +45,7 @@ export default function LandingFooter({ onOpenDashboard }) {
                 href="#pro"
                 className="px-3.5 py-1.5 rounded-full text-stone-300 hover:text-white text-xs font-medium transition-colors"
               >
-                EverWeb Pro
+                EverWedding Pro
               </a>
             </div>
 
@@ -63,7 +63,7 @@ export default function LandingFooter({ onOpenDashboard }) {
                 Tuyển dụng
               </a>
               <a href="#about" className="hover:text-white transition-colors">
-                Về EverWeb
+                Về EverWedding
               </a>
               <a href="#contact" className="hover:text-white transition-colors">
                 Liên hệ
@@ -157,17 +157,17 @@ export default function LandingFooter({ onOpenDashboard }) {
               </a>
 
               <span className="text-white font-bold text-xs sm:text-sm tracking-wide ml-1">
-                #everweb
+                #everwedding
               </span>
 
               <span className="font-serif italic text-2xl sm:text-3xl text-white font-normal tracking-tight ml-2">
-                EverWeb
+                EverWedding
               </span>
             </div>
           </div>
 
           <div className="pt-6 border-t border-stone-600/50 flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-xs text-stone-400">
-            <p>© 2026 EverWeb. All rights reserved.</p>
+            <p>© 2026 EverWedding. All rights reserved.</p>
 
             <div className="flex items-center gap-5 sm:gap-6 flex-wrap">
               <a href="#terms" className="hover:text-stone-200 transition-colors">

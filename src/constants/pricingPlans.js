@@ -53,8 +53,8 @@ export const PRICING_PLANS = [
       "1 Website cưới & 1 Thiệp số cơ bản",
       "Quản lý tối đa 50 khách mời & RSVP",
       "1 tài khoản VietQR Hộp mừng cưới",
-      "Trợ lý AI EverWeb (10 lượt hỏi/ngày)",
-      "Hiển thị chữ ký EverWeb ở chân trang",
+      "Trợ lý AI EverWedding (10 lượt hỏi/ngày)",
+      "Hiển thị chữ ký EverWedding ở chân trang",
     ],
   },
   {
@@ -79,7 +79,7 @@ export const PRICING_PLANS = [
       "Tạo không giới hạn link thiệp cá nhân hóa theo tên khách",
       "Hộp mừng cưới VietQR đủ 2 họ Nhà Trai & Nhà Gái",
       "AI tự động xếp bàn tiệc & lập ngân sách cưới",
-      "Ẩn hoàn toàn logo EverWeb trên thiệp của bạn",
+      "Ẩn hoàn toàn logo EverWedding trên thiệp của bạn",
     ],
   },
   {
@@ -126,7 +126,7 @@ export const COMPARISON_GROUPS = [
         vip: true,
       },
       {
-        label: "Ẩn logo & chữ ký EverWeb ở chân thiệp",
+        label: "Ẩn logo & chữ ký EverWedding ở chân thiệp",
         free: false,
         pro: true,
         vip: true,
@@ -194,7 +194,7 @@ export const PRICING_FAQS = [
   },
   {
     q: "Thanh toán một lần hay phải trả phí hàng tháng?",
-    a: "EverWeb thiết kế gói thanh toán 1 lần duy nhất cho toàn bộ mùa cưới của bạn (không tự động gia hạn ẩn). Bạn có thể chọn gói Theo 1 Sự kiện (lưu trữ 6 tháng) hoặc gói Lưu trữ Vĩnh viễn để giữ kỷ niệm trọn đời.",
+    a: "EverWedding thiết kế gói thanh toán 1 lần duy nhất cho toàn bộ mùa cưới của bạn (không tự động gia hạn ẩn). Bạn có thể chọn gói Theo 1 Sự kiện (lưu trữ 6 tháng) hoặc gói Lưu trữ Vĩnh viễn để giữ kỷ niệm trọn đời.",
   },
   {
     q: "Mã giảm giá 25% mùa cưới áp dụng như thế nào?",

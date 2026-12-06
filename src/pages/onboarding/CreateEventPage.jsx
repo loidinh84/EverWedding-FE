@@ -139,11 +139,11 @@ export default function CreateEventPage() {
         >
           <img
             src={everwebLogo}
-            alt="EverWeb Logo"
+            alt="EverWedding Logo"
             className="h-8 w-8 rounded-lg object-cover shadow-2xs"
           />
           <span className="text-base font-bold tracking-tight text-[#1F1A17]">
-            EverWeb
+            EverWedding
           </span>
         </button>
 
@@ -232,7 +232,7 @@ export default function CreateEventPage() {
                 ? new Date(w.wedding_date).toLocaleDateString("vi-VN")
                 : "Chưa chọn ngày";
               const venueText = w.venue_name || "Địa điểm đang cập nhật";
-              const slugText = w.slug ? `everweb.vn/${w.slug}` : "";
+              const slugText = w.slug ? `everwedding.vn/${w.slug}` : "";
 
               return (
                 <div

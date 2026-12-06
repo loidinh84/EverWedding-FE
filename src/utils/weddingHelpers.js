@@ -211,7 +211,7 @@ export function getCoupleMonogram(groomName, brideName, title) {
 
 export function buildPublicWeddingPath(slug) {
   const clean = String(slug || "").trim();
-  return clean ? `everweb.vn/w/${clean}` : "everweb.vn/w/...";
+  return clean ? `everwedding.vn/w/${clean}` : "everwedding.vn/w/...";
 }
 
 export function buildPublicWeddingUrl(slug) {
@@ -219,7 +219,7 @@ export function buildPublicWeddingUrl(slug) {
   const origin =
     typeof window !== "undefined" && window.location?.origin
       ? window.location.origin
-      : "https://everweb.vn";
+      : "https://everwedding.vn";
   return clean ? `${origin}/w/${clean}` : origin;
 }
 

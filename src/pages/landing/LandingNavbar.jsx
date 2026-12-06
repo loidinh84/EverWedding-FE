@@ -20,6 +20,7 @@ import {
 } from "../../constants/pricingPlans";
 import { useAuth } from "../../hooks/useAuth";
 import { UserProfileModal } from "../../components/common";
+import everwebLogo from "../../assets/image/everweb-logo.jpg";
 
 export default function LandingNavbar({ onOpenDashboard }) {
   const { user, isAuthenticated, logout } = useAuth();
@@ -69,7 +70,7 @@ export default function LandingNavbar({ onOpenDashboard }) {
         <div className="w-full flex h-10 items-center justify-between px-4 sm:px-8 lg:px-12">
           <div className="flex items-center gap-1.5 overflow-x-auto ew-no-scrollbar">
             <span className="rounded-full bg-white/20 px-3 py-1 font-semibold text-white whitespace-nowrap">
-              EverWeb Cưới
+              EverWedding Cưới
             </span>
             <a
               href="#pillars"
@@ -128,7 +129,12 @@ export default function LandingNavbar({ onOpenDashboard }) {
         }`}
       >
         <div className="w-full flex h-18 items-center justify-between px-4 sm:px-8 lg:px-12">
-          <a href="#cover" className="flex items-center gap-2 group">
+          <a href="#cover" className="flex items-center gap-2.5 group">
+            <img
+              src={everwebLogo}
+              alt="EverWedding Logo"
+              className="h-9 w-9 rounded-xl object-cover border border-white/30 shadow-sm shrink-0"
+            />
             <span
               className={`font-display text-3xl sm:text-4xl font-normal tracking-tight transition-colors duration-300 ${
                 isScrolled
@@ -142,7 +148,7 @@ export default function LandingNavbar({ onOpenDashboard }) {
                   isScrolled ? "text-[#C5A059]" : "text-[#F5E6D3]"
                 }`}
               >
-                Web
+                Wedding
               </span>
             </span>
           </a>
