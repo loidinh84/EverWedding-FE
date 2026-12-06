@@ -403,7 +403,7 @@ export default function PricingShowcase({ onOpenDashboard }) {
                       {plan.basePrice === 0 ? (
                         <div className="flex items-baseline gap-2">
                           <span className="font-mono-num text-4xl font-extrabold tracking-tight">
-                            0đ
+                            {t("0đ", "$0")}
                           </span>
                           <span
                             className={`text-xs ${

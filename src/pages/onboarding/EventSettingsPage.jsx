@@ -13,8 +13,9 @@ import {
   Settings,
   Users,
 } from "lucide-react";
-import { Modal, useToast } from "../../components/common";
+import { LanguageSwitcher, Modal, useToast } from "../../components/common";
 import { ROUTE_PATHS } from "../../constants/roles";
+import { useLanguage } from "../../hooks/useLanguage";
 import { extractApiError } from "../../services/api";
 import weddingApi from "../../services/weddingApi";
 import {
@@ -30,16 +31,17 @@ import {
 } from "./settings/SettingsTabsB";
 
 const SETTINGS_MENU = [
-  { key: "general", label: "Cài đặt chung", icon: Settings },
-  { key: "language", label: "Ngôn ngữ & Tiền tệ", icon: Languages },
-  { key: "website", label: "Website", icon: Globe },
-  { key: "registry", label: "Quà mừng", icon: Gift },
-  { key: "rsvp", label: "Phản hồi RSVP", icon: CheckSquare },
-  { key: "where-to-stay", label: "Lưu trú", icon: BedDouble },
-  { key: "admins", label: "Cộng tác viên", icon: Users },
+  { key: "general", label: "Cài đặt chung", labelEn: "General", icon: Settings },
+  { key: "language", label: "Ngôn ngữ & Tiền tệ", labelEn: "Language & Currency", icon: Languages },
+  { key: "website", label: "Website", labelEn: "Website", icon: Globe },
+  { key: "registry", label: "Quà mừng", labelEn: "Registry", icon: Gift },
+  { key: "rsvp", label: "Phản hồi RSVP", labelEn: "RSVP", icon: CheckSquare },
+  { key: "where-to-stay", label: "Lưu trú", labelEn: "Where to Stay", icon: BedDouble },
+  { key: "admins", label: "Cộng tác viên", labelEn: "Collaborators", icon: Users },
 ];
 
 export default function EventSettingsPage() {
+  const { isEnglish, t } = useLanguage();
   const navigate = useNavigate();
   const location = useLocation();
   const toast = useToast();
@@ -160,7 +162,12 @@ export default function EventSettingsPage() {
   const handleSave = async (e) => {
     e?.preventDefault();
     if (!wedding?.id || String(wedding.id).startsWith("local-")) {
-      toast.error("Chưa có hồ sơ đám cưới trên máy chủ để lưu");
+      toast.error(
+        t(
+          "Chưa có hồ sơ đám cưới trên máy chủ để lưu",
+          "No wedding profile on the server to save yet"
+        )
+      );
       return;
     }
 
@@ -207,9 +214,19 @@ export default function EventSettingsPage() {
         JSON.stringify(updatedWedding)
       );
       setIsDirty(false);
-      toast.success("Đã lưu toàn bộ cài đặt sự kiện vào hệ thống!");
+      toast.success(
+        t(
+          "Đã lưu toàn bộ cài đặt sự kiện vào hệ thống!",
+          "All event settings saved successfully!"
+        )
+      );
     } catch (error) {
-      toast.error(extractApiError(error, "Không thể lưu thay đổi").message);
+      toast.error(
+        extractApiError(
+          error,
+          t("Không thể lưu thay đổi", "Unable to save changes")
+        ).message
+      );
     } finally {
       setIsSaving(false);
     }
@@ -222,23 +239,34 @@ export default function EventSettingsPage() {
       await weddingApi.remove(wedding.id);
       sessionStorage.removeItem("everweb_pending_wedding");
       localStorage.removeItem("everweb_recent_wedding");
-      toast.success("Đã xóa sự kiện đám cưới.");
+      toast.success(
+        t("Đã xóa sự kiện đám cưới.", "Wedding event deleted.")
+      );
       setIsDeleteOpen(false);
       navigate(ROUTE_PATHS.CREATE_EVENT, { replace: true });
     } catch (error) {
-      toast.error(extractApiError(error, "Không thể xóa sự kiện").message);
+      toast.error(
+        extractApiError(
+          error,
+          t("Không thể xóa sự kiện", "Unable to delete event")
+        ).message
+      );
     } finally {
       setIsDeleting(false);
     }
   };
 
-  const handleCopyText = (text, msg = "Đã sao chép!") => {
+  const handleCopyText = (text, msg) => {
     if (!text) return;
     navigator.clipboard?.writeText(text);
-    toast.success(msg);
+    toast.success(msg || t("Đã sao chép!", "Copied!"));
   };
 
-  const expectedDeleteName = (wedding?.title || wedding?.slug || "XOA").trim();
+  const expectedDeleteName = (
+    wedding?.title ||
+    wedding?.slug ||
+    t("XOA", "DELETE")
+  ).trim();
 
   return (
     <div className="flex min-h-screen flex-col bg-[#FAF8F5] text-[#1F1A17]">
@@ -253,14 +281,15 @@ export default function EventSettingsPage() {
             className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-semibold text-stone-700 hover:bg-stone-50 hover:text-[#1F1A17] cursor-pointer"
           >
             <ArrowLeft size={15} />
-            Quay lại Hub
+            {t("Quay lại Hub", "Back to Hub")}
           </button>
           <span className="text-sm font-bold text-[#1F1A17]">
-            Cài đặt sự kiện
+            {t("Cài đặt sự kiện", "Event Settings")}
           </span>
         </div>
 
         <div className="flex items-center gap-2.5">
+          <LanguageSwitcher compact />
           <button
             type="button"
             onClick={() =>
@@ -269,7 +298,7 @@ export default function EventSettingsPage() {
             className="inline-flex items-center gap-1.5 rounded-full border border-stone-200 px-3.5 py-1.5 text-xs font-medium text-[#1F1A17] hover:border-[#3B52DE] cursor-pointer"
           >
             <ExternalLink size={13} />
-            Xem Website
+            {t("Xem Website", "View Website")}
           </button>
           {activeTab !== "admins" && (
             <button
@@ -278,7 +307,7 @@ export default function EventSettingsPage() {
               onClick={handleSave}
               className="rounded-full bg-[#3B52DE] px-5 py-1.5 text-xs font-semibold text-white transition hover:bg-[#2F43C2] disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
             >
-              {isSaving ? "Đang lưu..." : "Lưu thay đổi"}
+              {isSaving ? t("Đang lưu...", "Saving...") : t("Lưu thay đổi", "Save Changes")}
             </button>
           )}
         </div>
@@ -288,7 +317,7 @@ export default function EventSettingsPage() {
         {/* Left Settings Sidebar */}
         <aside className="border-b border-stone-200 bg-white p-4 md:col-span-3 md:border-b-0 md:border-r lg:col-span-2">
           <p className="mb-3 px-2 text-xs text-stone-500">
-            Website / <b className="text-[#1F1A17]">Cài đặt</b>
+            Website / <b className="text-[#1F1A17]">{t("Cài đặt", "Settings")}</b>
           </p>
           <nav className="flex gap-1 overflow-x-auto md:flex-col">
             {SETTINGS_MENU.map((item) => {
@@ -306,7 +335,7 @@ export default function EventSettingsPage() {
                   }`}
                 >
                   <Icon size={15} />
-                  {item.label}
+                  {isEnglish ? item.labelEn : item.label}
                 </button>
               );
             })}
@@ -318,7 +347,7 @@ export default function EventSettingsPage() {
           {isLoading ? (
             <div className="flex items-center justify-center py-20 text-xs text-stone-500">
               <Loader2 size={18} className="mr-2 animate-spin" />
-              Đang tải cấu hình sự kiện...
+              {t("Đang tải cấu hình sự kiện...", "Loading event settings...")}
             </div>
           ) : (
             <form
@@ -332,7 +361,10 @@ export default function EventSettingsPage() {
                   onChangeForm={patchForm}
                   onChangeWeb={patchWeb}
                   onCopyUrl={(url) =>
-                    handleCopyText(url, "Đã sao chép đường dẫn sự kiện!")
+                    handleCopyText(
+                      url,
+                      t("Đã sao chép đường dẫn sự kiện!", "Event URL copied!")
+                    )
                   }
                   onOpenDelete={() => {
                     setDeleteConfirmText("");
@@ -400,15 +432,17 @@ export default function EventSettingsPage() {
                   <span className="inline-flex items-center gap-1.5 text-xs text-stone-500">
                     <Check size={14} className="text-emerald-600" />
                     {isDirty
-                      ? "Bạn có thay đổi chưa lưu"
-                      : "Đã đồng bộ với Neon PostgreSQL"}
+                      ? t("Bạn có thay đổi chưa lưu", "You have unsaved changes")
+                      : t("Đã đồng bộ với máy chủ", "Synced with server")}
                   </span>
                   <button
                     type="submit"
                     disabled={isSaving || !isDirty}
                     className="rounded-full bg-[#3B52DE] px-6 py-2 text-xs font-semibold text-white transition hover:bg-[#2F43C2] disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
                   >
-                    {isSaving ? "Đang lưu..." : "Lưu thay đổi"}
+                    {isSaving
+                      ? t("Đang lưu...", "Saving...")
+                      : t("Lưu thay đổi", "Save Changes")}
                   </button>
                 </div>
               )}
@@ -421,14 +455,20 @@ export default function EventSettingsPage() {
       <Modal
         isOpen={isDeleteOpen}
         onClose={() => setIsDeleteOpen(false)}
-        title="Xác nhận xóa sự kiện"
+        title={t("Xác nhận xóa sự kiện", "Confirm Event Deletion")}
         size="sm"
       >
         <div className="space-y-4">
           <p className="text-xs leading-relaxed text-stone-600">
-            Hành động này không thể hoàn tác. Nhập chính xác{" "}
+            {t(
+              "Hành động này không thể hoàn tác. Nhập chính xác ",
+              "This action cannot be undone. Type "
+            )}
             <span className="font-bold text-[#1F1A17]">{expectedDeleteName}</span>{" "}
-            để xác nhận xóa vĩnh viễn sự kiện này.
+            {t(
+              "để xác nhận xóa vĩnh viễn sự kiện này.",
+              "to permanently delete this event."
+            )}
           </p>
           <input
             type="text"
@@ -443,7 +483,7 @@ export default function EventSettingsPage() {
               onClick={() => setIsDeleteOpen(false)}
               className="rounded-xl border border-stone-200 px-4 py-2 text-xs font-medium text-stone-700"
             >
-              Huỷ
+              {t("Huỷ", "Cancel")}
             </button>
             <button
               type="button"
@@ -453,7 +493,9 @@ export default function EventSettingsPage() {
               onClick={handleDeleteEvent}
               className="rounded-xl bg-rose-600 px-4 py-2 text-xs font-semibold text-white hover:bg-rose-700 disabled:opacity-50"
             >
-              {isDeleting ? "Đang xóa..." : "Xóa vĩnh viễn"}
+              {isDeleting
+                ? t("Đang xóa...", "Deleting...")
+                : t("Xóa vĩnh viễn", "Delete Permanently")}
             </button>
           </div>
         </div>

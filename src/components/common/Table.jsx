@@ -1,4 +1,5 @@
 import { Inbox, Loader2 } from "lucide-react";
+import { useLanguage } from "../../hooks/useLanguage";
 
 const ALIGN_CLASSES = {
   left: "text-left",
@@ -22,10 +23,12 @@ export default function Table({
   data = [],
   rowKey = "id",
   loading = false,
-  emptyText = "Không có dữ liệu",
+  emptyText,
   onRowClick,
   className = "",
 }) {
+  const { t } = useLanguage();
+  const resolvedEmptyText = emptyText ?? t("Không có dữ liệu", "No data available");
   const getRowKey = (row, index) =>
     typeof rowKey === "function" ? rowKey(row) : row?.[rowKey] ?? index;
 
@@ -60,7 +63,7 @@ export default function Table({
                 <td colSpan={columns.length || 1} className="px-4 py-12">
                   <div className="flex flex-col items-center gap-2 text-gray-400">
                     <Inbox size={36} strokeWidth={1.5} />
-                    <span>{emptyText}</span>
+                    <span>{resolvedEmptyText}</span>
                   </div>
                 </td>
               </tr>

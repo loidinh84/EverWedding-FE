@@ -20,9 +20,10 @@ import {
   Trash2,
   Upload,
 } from "lucide-react";
-import { Modal, useToast } from "../../components/common";
+import { LanguageSwitcher, Modal, useToast } from "../../components/common";
 import PublicRsvpModal from "../../components/common/PublicRsvpModal";
 import { ROUTE_PATHS } from "../../constants/roles";
+import { useLanguage } from "../../hooks/useLanguage";
 import weddingApi from "../../services/weddingApi";
 import uploadApi from "../../services/uploadApi";
 import { extractApiError } from "../../services/api";
@@ -30,21 +31,42 @@ import everwebLogo from "../../assets/image/everweb-logo.jpg";
 import { useCurrentWedding, useWeddingFeature } from "./useCurrentWedding";
 import {
   ART_COLORS,
-  ART_STYLES,
-  CHECKLIST,
-  COLOR_THEMES,
-  COVER_IMAGES,
-  CSS_SNIPPETS,
-  DESIGN_TABS,
-  FONT_OPTIONS,
+  DEFAULT_WEBSITE_CONFIG,
   INITIAL_PAGES,
+  getLocalizedCssSnippets,
+  getLocalizedDesignTabs,
+  getLocalizedWebsiteThemes,
 } from "./website-design/constants";
 import CornerArtwork from "./website-design/CornerArtwork";
+
+const BUILTIN_PAGE_LABELS_EN = {
+  welcome: "Home",
+  home: "Home",
+  story: "Our Story",
+  schedule: "Schedule",
+  stay: "Travel & Stay",
+  travel: "Getting There",
+  party: "Wedding Party",
+  qa: "Q & A",
+  registry: "Registry",
+  gallery: "Photo Gallery",
+  dresscode: "Dress Code",
+};
 
 export default function WebsiteDesignPage({ previewOnly = false }) {
   const toast = useToast();
   const navigate = useNavigate();
+  const { language, isEnglish, t } = useLanguage();
   const { wedding, setWedding } = useCurrentWedding();
+
+  const localizedThemes = getLocalizedWebsiteThemes(language);
+  const localizedDesignTabs = getLocalizedDesignTabs(language);
+  const localizedCssSnippets = getLocalizedCssSnippets(language);
+  const colorThemes = localizedThemes.colorThemes;
+  const fontOptions = localizedThemes.fontOptions;
+  const coverImages = localizedThemes.coverImages;
+  const artStyles = localizedThemes.artStyles;
+  const checklistItems = localizedThemes.checklist;
 
   const { data: webConfig, saveSection } = useWeddingFeature(
     wedding,
@@ -64,8 +86,7 @@ export default function WebsiteDesignPage({ previewOnly = false }) {
       artId: "lace",
       artColor: "#FFFFFF",
       artOpacity: 80,
-      storyText:
-        "Từ những buổi chiều cà phê tình cờ đến lời hẹn ước trăm năm, tụi mình rất hạnh phúc được chia sẻ khoảnh khắc đặc biệt này cùng gia đình và những người bạn thân thương nhất.",
+      storyText: DEFAULT_WEBSITE_CONFIG.storyText,
       pages: INITIAL_PAGES,
       doneSteps: [0, 1],
     }
@@ -86,14 +107,23 @@ export default function WebsiteDesignPage({ previewOnly = false }) {
   const artColor = webConfig.artColor || "#FFFFFF";
   const artOpacity = webConfig.artOpacity ?? 80;
   const storyText =
-    webConfig.storyText ||
-    "Từ những buổi chiều cà phê tình cờ đến lời hẹn ước trăm năm, tụi mình rất hạnh phúc được chia sẻ khoảnh khắc đặc biệt này cùng gia đình và những người bạn thân thương nhất.";
+    !webConfig.storyText ||
+    (isEnglish && webConfig.storyText === DEFAULT_WEBSITE_CONFIG.storyText)
+      ? localizedThemes.storyText
+      : webConfig.storyText;
   const pages = webConfig.pages || INITIAL_PAGES;
   const doneSteps = webConfig.doneSteps || [0, 1];
   const customCss = webConfig.customCss || "";
   const linkPreviewTitle = webConfig.linkPreviewTitle || "";
   const linkPreviewDesc = webConfig.linkPreviewDesc || "";
   const linkPreviewImage = webConfig.linkPreviewImage || "";
+
+  const getPageLabel = (page) => {
+    if (!page) return "";
+    if (page.isCustom || !isEnglish) return page.label;
+    const key = page.key || page.id;
+    return BUILTIN_PAGE_LABELS_EN[key] || page.label;
+  };
 
   const [activeTab, setActiveTab] = useState(null);
   const [sidebarOpen, setSidebarOpen] = useState(true);
@@ -106,7 +136,7 @@ export default function WebsiteDesignPage({ previewOnly = false }) {
   const [isRsvpModalOpen, setIsRsvpModalOpen] = useState(false);
 
   const baseTheme =
-    COLOR_THEMES.find((t) => t.id === themeId) || COLOR_THEMES[0];
+    colorThemes.find((item) => item.id === themeId) || colorThemes[0];
   const activeBg =
     colorMode === "dark"
       ? "#1F1A17"
@@ -118,19 +148,24 @@ export default function WebsiteDesignPage({ previewOnly = false }) {
     : baseTheme.outerPattern;
 
   const activeFont =
-    FONT_OPTIONS.find((f) => f.id === fontId) || FONT_OPTIONS[0];
+    fontOptions.find((f) => f.id === fontId) || fontOptions[0];
   const presetCover =
-    COVER_IMAGES.find((c) => c.id === coverId) || COVER_IMAGES[1];
+    coverImages.find((c) => c.id === coverId) || coverImages[1];
   const coverSrc = customCoverUrl || presetCover.src;
 
   const coupleName = (
     wedding?.title || "Trần Thanh Khang & Trần Ngọc An"
   ).normalize("NFC");
   const displayDate = wedding?.wedding_date
-    ? new Date(wedding.wedding_date).toLocaleDateString("vi-VN")
-    : "23/08/2027";
+    ? new Date(wedding.wedding_date).toLocaleDateString(
+        isEnglish ? "en-US" : "vi-VN"
+      )
+    : isEnglish
+      ? "August 23, 2027"
+      : "23/08/2027";
   const displayVenue = (
-    wedding?.venue_name || "Sảnh Hoa Mai - TP. Hồ Chí Minh"
+    wedding?.venue_name ||
+    t("Sảnh Hoa Mai - TP. Hồ Chí Minh", "Hoa Mai Hall - Ho Chi Minh City")
   ).normalize("NFC");
   const publicUrl = `${window.location.origin}${ROUTE_PATHS.WEBSITE_PREVIEW}`;
   const isPublished =
@@ -139,11 +174,18 @@ export default function WebsiteDesignPage({ previewOnly = false }) {
   const handleImageUpload = async (file, fieldName) => {
     if (!file) return;
     try {
-      toast.info("Đang tải ảnh lên Cloudinary...");
+      toast.info(
+        t("Đang tải ảnh lên Cloudinary...", "Uploading image to Cloudinary...")
+      );
       const uploaded = await uploadApi.uploadImage(file, "everweb/images");
       if (uploaded?.url) {
         saveSection({ [fieldName]: uploaded.url });
-        toast.success("Đã tải ảnh lên Cloudinary & lưu vào hệ thống!");
+        toast.success(
+          t(
+            "Đã tải ảnh lên Cloudinary & lưu vào hệ thống!",
+            "Image uploaded to Cloudinary & saved!"
+          )
+        );
         return;
       }
     } catch {
@@ -153,7 +195,7 @@ export default function WebsiteDesignPage({ previewOnly = false }) {
     reader.onload = () => {
       if (typeof reader.result === "string") {
         saveSection({ [fieldName]: reader.result });
-        toast.success("Đã cập nhật ảnh mới");
+        toast.success(t("Đã cập nhật ảnh mới", "Updated image"));
       }
     };
     reader.readAsDataURL(file);
@@ -185,7 +227,10 @@ export default function WebsiteDesignPage({ previewOnly = false }) {
       label: newPageTitle.trim(),
       content:
         newPageContent.trim() ||
-        "Nội dung đang được cô dâu & chú rể cập nhật.",
+        t(
+          "Nội dung đang được cô dâu & chú rể cập nhật.",
+          "Content is being updated by the couple."
+        ),
       visible: true,
       isCustom: true,
     };
@@ -193,7 +238,12 @@ export default function WebsiteDesignPage({ previewOnly = false }) {
       ...prev,
       pages: [...(prev.pages || INITIAL_PAGES), newPage],
     }));
-    toast.success(`Đã thêm trang "${newPage.label}" & lưu Neon DB`);
+    toast.success(
+      t(
+        `Đã thêm trang "${newPage.label}" & lưu vào hệ thống`,
+        `Added page "${newPage.label}" & saved`
+      )
+    );
     setNewPageTitle("");
     setNewPageContent("");
     setIsAddPageOpen(false);
@@ -208,7 +258,7 @@ export default function WebsiteDesignPage({ previewOnly = false }) {
       ),
     }));
     if (editingPageKey === key) setEditingPageKey(null);
-    toast.info("Đã xoá trang tuỳ chỉnh");
+    toast.info(t("Đã xoá trang tuỳ chỉnh", "Custom page deleted"));
   };
 
   const handleUpdatePage = (key, patch) => {
@@ -234,7 +284,12 @@ export default function WebsiteDesignPage({ previewOnly = false }) {
 
   const handleTogglePublish = async () => {
     if (!wedding?.id || String(wedding.id).startsWith("local-")) {
-      toast.info("Cần lưu hồ sơ đám cưới trên máy chủ để xuất bản");
+      toast.info(
+        t(
+          "Cần lưu hồ sơ đám cưới trên máy chủ để xuất bản",
+          "Please save your wedding profile to the server before publishing"
+        )
+      );
       return;
     }
     const nextStatus = isPublished ? "draft" : "active";
@@ -245,11 +300,16 @@ export default function WebsiteDesignPage({ previewOnly = false }) {
       sessionStorage.setItem("everweb_pending_wedding", JSON.stringify(updated));
       toast.success(
         nextStatus === "active"
-          ? "Đã xuất bản Website cưới!"
-          : "Đã chuyển Website về chế độ nháp"
+          ? t("Đã xuất bản Website cưới!", "Wedding website published!")
+          : t("Đã chuyển Website về chế độ nháp", "Website switched back to draft")
       );
     } catch (error) {
-      toast.error(extractApiError(error, "Không thể cập nhật trạng thái").message);
+      toast.error(
+        extractApiError(
+          error,
+          t("Không thể cập nhật trạng thái", "Unable to update status")
+        ).message
+      );
     } finally {
       setIsPublishing(false);
     }
@@ -279,6 +339,7 @@ export default function WebsiteDesignPage({ previewOnly = false }) {
   const renderPageSection = (p) => {
     if (!p.visible) return null;
     const pageKey = p.key || p.id;
+    const sectionLabel = getPageLabel(p);
 
     if (p.isCustom) {
       return (
@@ -287,9 +348,15 @@ export default function WebsiteDesignPage({ previewOnly = false }) {
           id={`preview-sec-${pageKey}`}
           className="border-t border-black/10 px-6 py-10 text-center"
         >
-          <h4 className={`text-xl font-semibold ${trackingClass}`}>{p.label}</h4>
+          <h4 className={`text-xl font-semibold ${trackingClass}`}>
+            {sectionLabel}
+          </h4>
           <p className="mt-3 whitespace-pre-line text-xs leading-relaxed opacity-80">
-            {p.content || "Sắp ra mắt · Nội dung đang được cập nhật."}
+            {p.content ||
+              t(
+                "Sắp ra mắt · Nội dung đang được cập nhật.",
+                "Coming soon · Content is being updated."
+              )}
           </p>
         </div>
       );
@@ -302,7 +369,7 @@ export default function WebsiteDesignPage({ previewOnly = false }) {
             <div className="relative aspect-[16/10] w-full overflow-hidden">
               <img
                 src={coverSrc}
-                alt="Ảnh bìa đám cưới"
+                alt={t("Ảnh bìa đám cưới", "Wedding cover photo")}
                 className="h-full w-full object-cover"
               />
               <div
@@ -312,7 +379,10 @@ export default function WebsiteDesignPage({ previewOnly = false }) {
               {titlePosition === "overlay" && (
                 <div className="absolute inset-0 flex flex-col items-center justify-center p-6 text-center text-white">
                   <p className="text-[10px] tracking-[0.25em] uppercase opacity-90">
-                    Trân trọng báo tin lễ thành hôn
+                    {t(
+                      "Trân trọng báo tin lễ thành hôn",
+                      "Together with our families, we joyfully invite you"
+                    )}
                   </p>
                   <h3 className={`mt-2 font-semibold ${titleSizeClass} ${trackingClass}`}>
                     {coupleName}
@@ -327,7 +397,10 @@ export default function WebsiteDesignPage({ previewOnly = false }) {
               {titlePosition !== "overlay" && (
                 <>
                   <p className="text-[10px] tracking-[0.25em] uppercase opacity-70">
-                    Trân trọng báo tin lễ thành hôn
+                    {t(
+                      "Trân trọng báo tin lễ thành hôn",
+                      "Together with our families, we joyfully invite you"
+                    )}
                   </p>
                   <h3 className={`mt-2 font-semibold ${titleSizeClass} ${trackingClass}`}>
                     {coupleName}
@@ -339,7 +412,10 @@ export default function WebsiteDesignPage({ previewOnly = false }) {
               )}
               <div className="mt-4 inline-flex items-center gap-2 rounded-full bg-white/80 px-3.5 py-1 text-[11px] font-semibold text-[#1F1A17]">
                 <Heart size={12} style={{ color: activeAccent }} />
-                Cùng đếm ngược tới ngày chung đôi
+                {t(
+                  "Cùng đếm ngược tới ngày chung đôi",
+                  "Counting down to our wedding day"
+                )}
               </div>
               <div className="mt-5">
                 <button
@@ -348,7 +424,7 @@ export default function WebsiteDesignPage({ previewOnly = false }) {
                   className="rsvp-cta-btn rounded-full px-6 py-2.5 text-xs font-semibold text-white shadow-sm transition hover:scale-105 active:scale-95 cursor-pointer"
                   style={{ backgroundColor: activeAccent }}
                 >
-                  Xác nhận tham dự (RSVP)
+                  {t("Xác nhận tham dự (RSVP)", "RSVP Now")}
                 </button>
               </div>
             </div>
@@ -363,7 +439,7 @@ export default function WebsiteDesignPage({ previewOnly = false }) {
             className="border-t border-black/10 px-6 py-8 text-center"
           >
             <h4 className={`text-xl font-semibold ${trackingClass}`}>
-              {p.label}
+              {sectionLabel}
             </h4>
             <p className="mt-3 text-xs leading-relaxed opacity-85">
               {storyText}
@@ -379,18 +455,33 @@ export default function WebsiteDesignPage({ previewOnly = false }) {
             className="border-t border-black/10 px-6 py-8"
           >
             <h4 className={`text-center text-xl font-semibold ${trackingClass}`}>
-              {p.label}
+              {sectionLabel}
             </h4>
             <p className="mt-4 text-[10px] font-bold tracking-widest uppercase opacity-65">
-              Ngày {displayDate}
+              {t(`Ngày ${displayDate}`, displayDate)}
             </p>
             <div className="mt-3 space-y-4 border-l border-current/20 pl-4">
               {[
-                { time: "17:30 - 18:30", name: "Đón khách & Chụp ảnh lưu niệm" },
-                { time: "18:30 - 19:15", name: "Nghi thức Lễ Thành Hôn" },
-                { time: "19:15 - 21:30", name: "Tiệc tối & Giao lưu âm nhạc" },
+                {
+                  time: "17:30 - 18:30",
+                  name: t(
+                    "Đón khách & Chụp ảnh lưu niệm",
+                    "Guest Welcome & Photo Session"
+                  ),
+                },
+                {
+                  time: "18:30 - 19:15",
+                  name: t("Nghi thức Lễ Thành Hôn", "Wedding Ceremony"),
+                },
+                {
+                  time: "19:15 - 21:30",
+                  name: t(
+                    "Tiệc tối & Giao lưu âm nhạc",
+                    "Dinner Reception & Live Music"
+                  ),
+                },
               ].map((ev) => (
-                <div key={ev.name} className="relative">
+                <div key={ev.time} className="relative">
                   <span
                     className="absolute top-1.5 -left-[21px] h-2.5 w-2.5 rounded-full border-2 border-white"
                     style={{ backgroundColor: activeAccent }}
@@ -401,7 +492,8 @@ export default function WebsiteDesignPage({ previewOnly = false }) {
                     <MapPin size={10} /> {displayVenue}
                   </p>
                   <p className="mt-1 flex items-center gap-2 text-[10px] font-semibold uppercase opacity-70">
-                    <Calendar size={10} /> Thêm vào lịch · Chỉ đường
+                    <Calendar size={10} />{" "}
+                    {t("Thêm vào lịch · Chỉ đường", "Add to Calendar · Directions")}
                   </p>
                 </div>
               ))}
@@ -417,12 +509,18 @@ export default function WebsiteDesignPage({ previewOnly = false }) {
             className="border-t border-black/10 px-6 py-8"
           >
             <h4 className={`text-center text-xl font-semibold ${trackingClass}`}>
-              {p.label}
+              {sectionLabel}
             </h4>
             <div className="mt-4 space-y-2.5 text-[#1F1A17]">
               {[
-                { name: "Lotte Hotel Saigon", dist: "Cách sảnh 0.8 km" },
-                { name: "Fusion Original Saigon", dist: "Cách sảnh 1.4 km" },
+                {
+                  name: "Lotte Hotel Saigon",
+                  dist: t("Cách sảnh 0.8 km", "0.8 km from venue"),
+                },
+                {
+                  name: "Fusion Original Saigon",
+                  dist: t("Cách sảnh 1.4 km", "1.4 km from venue"),
+                },
               ].map((h) => (
                 <div
                   key={h.name}
@@ -436,7 +534,7 @@ export default function WebsiteDesignPage({ previewOnly = false }) {
                     className="rounded-full px-3 py-1 text-[10px] font-semibold text-white"
                     style={{ backgroundColor: activeAccent }}
                   >
-                    Đặt phòng
+                    {t("Đặt phòng", "Book Room")}
                   </span>
                 </div>
               ))}
@@ -452,12 +550,12 @@ export default function WebsiteDesignPage({ previewOnly = false }) {
             className="border-t border-black/10 px-6 py-8 text-center"
           >
             <h4 className={`text-xl font-semibold ${trackingClass}`}>
-              {p.label}
+              {sectionLabel}
             </h4>
             <div className="mt-4 grid grid-cols-2 gap-3 text-[#1F1A17]">
               {[
-                { name: "Minh Thư", role: "Phù dâu chính" },
-                { name: "Hoàng Nam", role: "Phù rể chính" },
+                { name: "Minh Thư", role: t("Phù dâu chính", "Maid of Honor") },
+                { name: "Hoàng Nam", role: t("Phù rể chính", "Best Man") },
               ].map((m) => (
                 <div key={m.name} className="rounded-xl bg-white/85 p-3">
                   <div
@@ -482,19 +580,29 @@ export default function WebsiteDesignPage({ previewOnly = false }) {
             className="border-t border-black/10 px-6 py-8"
           >
             <h4 className={`text-center text-xl font-semibold ${trackingClass}`}>
-              {p.label}
+              {sectionLabel}
             </h4>
             <div className="mt-4 space-y-2.5 text-xs text-[#1F1A17]">
               <div className="rounded-xl bg-white/85 p-3">
-                <p className="font-bold">Trang phục tham dự (Dresscode)?</p>
+                <p className="font-bold">
+                  {t("Trang phục tham dự (Dresscode)?", "What is the dress code?")}
+                </p>
                 <p className="mt-1 opacity-80">
-                  Lịch sự, ưu tiên tông trắng, be, nâu hoặc pastel nhẹ.
+                  {t(
+                    "Lịch sự, ưu tiên tông trắng, be, nâu hoặc pastel nhẹ.",
+                    "Formal or cocktail attire in white, beige, earth tones, or soft pastels."
+                  )}
                 </p>
               </div>
               <div className="rounded-xl bg-white/85 p-3">
-                <p className="font-bold">Có chỗ gửi xe ô tô & xe máy không?</p>
+                <p className="font-bold">
+                  {t("Có chỗ gửi xe ô tô & xe máy không?", "Is parking available at the venue?")}
+                </p>
                 <p className="mt-1 opacity-80">
-                  Sảnh tiệc có hầm gửi xe miễn phí cho toàn bộ khách mời.
+                  {t(
+                    "Sảnh tiệc có hầm gửi xe miễn phí cho toàn bộ khách mời.",
+                    "Complimentary basement parking is available for all wedding guests."
+                  )}
                 </p>
               </div>
             </div>
@@ -509,10 +617,13 @@ export default function WebsiteDesignPage({ previewOnly = false }) {
             className="border-t border-black/10 px-6 py-8 text-center"
           >
             <h4 className={`text-xl font-semibold ${trackingClass}`}>
-              {p.label}
+              {sectionLabel}
             </h4>
             <p className="mt-2 text-xs opacity-80">
-              Sự hiện diện của bạn là món quà quý giá nhất đối với tụi mình.
+              {t(
+                "Sự hiện diện của bạn là món quà quý giá nhất đối với tụi mình.",
+                "Your presence at our celebration is the greatest gift of all."
+              )}
             </p>
             <button
               type="button"
@@ -522,7 +633,7 @@ export default function WebsiteDesignPage({ previewOnly = false }) {
               className="mt-4 rounded-full border px-5 py-1.5 text-xs font-semibold"
               style={{ borderColor: activeAccent, color: activeAccent }}
             >
-              Xem danh sách Quà mừng
+              {t("Xem danh sách Quà mừng", "View Gift Registry")}
             </button>
           </div>
         );
@@ -535,10 +646,10 @@ export default function WebsiteDesignPage({ previewOnly = false }) {
             className="border-t border-black/10 px-6 py-8"
           >
             <h4 className={`text-center text-xl font-semibold ${trackingClass}`}>
-              {p.label}
+              {sectionLabel}
             </h4>
             <div className="mt-4 grid grid-cols-2 gap-2.5">
-              {COVER_IMAGES.map((img) => (
+              {coverImages.map((img) => (
                 <img
                   key={img.id}
                   src={img.src}
@@ -558,11 +669,13 @@ export default function WebsiteDesignPage({ previewOnly = false }) {
             className="border-t border-black/10 px-6 py-8 text-center"
           >
             <h4 className={`text-xl font-semibold ${trackingClass}`}>
-              {p.label}
+              {sectionLabel}
             </h4>
             <p className="mt-3 text-xs leading-relaxed opacity-80">
-              Sảnh tiệc cách trung tâm Quận 1 khoảng 15 phút di chuyển và có bãi
-              đỗ xe ô tô miễn phí cho toàn bộ khách mời.
+              {t(
+                "Sảnh tiệc cách trung tâm Quận 1 khoảng 15 phút di chuyển và có bãi đỗ xe ô tô miễn phí cho toàn bộ khách mời.",
+                "The venue is about 15 minutes from downtown District 1, with complimentary parking for all guests."
+              )}
             </p>
           </div>
         );
@@ -575,10 +688,13 @@ export default function WebsiteDesignPage({ previewOnly = false }) {
             className="border-t border-black/10 px-6 py-8 text-center"
           >
             <h4 className={`text-xl font-semibold ${trackingClass}`}>
-              {p.label}
+              {sectionLabel}
             </h4>
             <p className="mt-3 text-xs opacity-80">
-              Trang phục lịch sự, ưu tiên tông trắng, kem, be hoặc pastel nhẹ.
+              {t(
+                "Trang phục lịch sự, ưu tiên tông trắng, kem, be hoặc pastel nhẹ.",
+                "Formal attire in shades of white, ivory, beige, or soft pastels."
+              )}
             </p>
           </div>
         );
@@ -602,13 +718,19 @@ export default function WebsiteDesignPage({ previewOnly = false }) {
             className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-xs font-semibold text-stone-600 transition hover:bg-stone-100 hover:text-[#1F1A17]"
           >
             <ArrowLeft size={15} />
-            <span className="hidden sm:inline">Trung tâm sự kiện</span>
+            <span className="hidden sm:inline">
+              {t("Trung tâm sự kiện", "Event Hub")}
+            </span>
           </button>
           <span className="hidden h-4 w-px bg-stone-200 sm:block" />
           <button
             type="button"
             onClick={() => setSidebarOpen((p) => !p)}
-            title={sidebarOpen ? "Thu gọn thanh bên" : "Mở thanh bên"}
+            title={
+              sidebarOpen
+                ? t("Thu gọn thanh bên", "Collapse sidebar")
+                : t("Mở thanh bên", "Expand sidebar")
+            }
             className="cursor-pointer text-stone-700 transition hover:text-black"
           >
             <PanelLeft size={18} />
@@ -616,7 +738,7 @@ export default function WebsiteDesignPage({ previewOnly = false }) {
           <button
             type="button"
             onClick={() => navigate(-1)}
-            title="Quay lại trang trước"
+            title={t("Quay lại trang trước", "Go back")}
             className="flex cursor-pointer items-center gap-2 transition hover:opacity-80"
           >
             <img
@@ -635,7 +757,7 @@ export default function WebsiteDesignPage({ previewOnly = false }) {
           <button
             type="button"
             onClick={() => setDevice("desktop")}
-            aria-label="Xem Desktop"
+            aria-label={t("Xem Desktop", "Desktop view")}
             className={`rounded-md px-2.5 py-1 ${
               device === "desktop"
                 ? "bg-white text-[#3B52DE] shadow-2xs"
@@ -647,7 +769,7 @@ export default function WebsiteDesignPage({ previewOnly = false }) {
           <button
             type="button"
             onClick={() => setDevice("mobile")}
-            aria-label="Xem Mobile"
+            aria-label={t("Xem Mobile", "Mobile view")}
             className={`rounded-md px-2.5 py-1 ${
               device === "mobile"
                 ? "bg-white text-[#3B52DE] shadow-2xs"
@@ -659,11 +781,12 @@ export default function WebsiteDesignPage({ previewOnly = false }) {
         </div>
 
         <div className="flex items-center gap-2">
+          <LanguageSwitcher compact />
           <button
             type="button"
             onClick={() => {
               navigator.clipboard?.writeText(publicUrl);
-              toast.success(`Đã sao chép: ${publicUrl}`);
+              toast.success(t(`Đã sao chép: ${publicUrl}`, `Copied: ${publicUrl}`));
             }}
             className="hidden items-center gap-1.5 rounded-full border border-stone-200 bg-white px-3 py-1.5 text-[11px] font-medium text-stone-600 hover:border-[#3B52DE] lg:inline-flex"
           >
@@ -676,7 +799,7 @@ export default function WebsiteDesignPage({ previewOnly = false }) {
             }
             className="hidden items-center gap-1.5 rounded-full border border-stone-200 bg-white px-3 py-1.5 text-xs font-medium text-[#1F1A17] hover:border-[#3B52DE] sm:inline-flex"
           >
-            <ExternalLink size={13} /> Xem trang
+            <ExternalLink size={13} /> {t("Xem trang", "Preview")}
           </button>
           <button
             type="button"
@@ -684,7 +807,9 @@ export default function WebsiteDesignPage({ previewOnly = false }) {
             onClick={handleTogglePublish}
             className="rounded-full bg-[#3B52DE] px-4 py-1.5 text-xs font-semibold text-white transition hover:bg-[#2F43C2] disabled:opacity-60"
           >
-            {isPublished ? "Ẩn Website" : "Xuất bản Website"}
+            {isPublished
+              ? t("Ẩn Website", "Unpublish")
+              : t("Xuất bản Website", "Publish Website")}
           </button>
         </div>
       </header>
@@ -712,13 +837,13 @@ export default function WebsiteDesignPage({ previewOnly = false }) {
                     !activeTab ? "font-semibold text-[#1F1A17]" : ""
                   }`}
                 >
-                  Thiết kế
+                  {t("Thiết kế", "Design")}
                 </button>
                 {activeTab && (
                   <>
                     <span>/</span>
                     <span className="font-semibold text-[#1F1A17]">
-                      {DESIGN_TABS.find((t) => t.key === activeTab)?.label}
+                      {localizedDesignTabs.find((tab) => tab.key === activeTab)?.label}
                     </span>
                   </>
                 )}
@@ -728,14 +853,14 @@ export default function WebsiteDesignPage({ previewOnly = false }) {
             {!activeTab ? (
               <nav className="ew-fade-in px-4 py-4">
                 <ul className="space-y-1">
-                  {DESIGN_TABS.map((t) => (
-                    <li key={t.key}>
+                  {localizedDesignTabs.map((tab) => (
+                    <li key={tab.key}>
                       <button
                         type="button"
-                        onClick={() => setActiveTab(t.key)}
+                        onClick={() => setActiveTab(tab.key)}
                         className="flex w-full items-center justify-between rounded-xl px-3 py-3 text-left text-[15px] font-medium text-[#1F1A17] transition hover:bg-stone-50 hover:text-[#3B52DE]"
                       >
-                        <span>{t.label}</span>
+                        <span>{tab.label}</span>
                         <span className="text-xs text-stone-400">›</span>
                       </button>
                     </li>
@@ -749,7 +874,7 @@ export default function WebsiteDesignPage({ previewOnly = false }) {
                   onClick={() => setActiveTab(null)}
                   className="mb-4 inline-flex items-center gap-1 text-xs font-semibold text-[#3B52DE] hover:underline"
                 >
-                  ‹ Quay lại menu Thiết kế
+                  {t("‹ Quay lại menu Thiết kế", "‹ Back to Design Menu")}
                 </button>
 
                 {/* 1. LAYOUT & COVER */}
@@ -757,13 +882,13 @@ export default function WebsiteDesignPage({ previewOnly = false }) {
                   <div className="space-y-4">
                     <div>
                       <p className="text-xs font-bold text-[#1F1A17]">
-                        Kiểu bố cục Website
+                        {t("Kiểu bố cục Website", "Website Layout")}
                       </p>
                       <div className="mt-2 grid grid-cols-3 gap-1.5 text-[11px] font-semibold">
                         {[
-                          { key: "scroll", label: "Cuộn 1 trang" },
-                          { key: "split", label: "Chia đôi" },
-                          { key: "classic", label: "Cổ điển" },
+                          { key: "scroll", label: t("Cuộn 1 trang", "Single Scroll") },
+                          { key: "split", label: t("Chia đôi", "Split Screen") },
+                          { key: "classic", label: t("Cổ điển", "Classic") },
                         ].map((m) => (
                           <button
                             key={m.key}
@@ -783,12 +908,12 @@ export default function WebsiteDesignPage({ previewOnly = false }) {
 
                     <div>
                       <p className="text-xs font-bold text-[#1F1A17]">
-                        Vị trí tiêu đề
+                        {t("Vị trí tiêu đề", "Title Placement")}
                       </p>
                       <div className="mt-2 grid grid-cols-2 gap-2 text-xs font-semibold">
                         {[
-                          { key: "below", label: "Dưới ảnh bìa" },
-                          { key: "overlay", label: "Trên ảnh bìa" },
+                          { key: "below", label: t("Dưới ảnh bìa", "Below Cover") },
+                          { key: "overlay", label: t("Trên ảnh bìa", "Over Cover") },
                         ].map((pos) => (
                           <button
                             key={pos.key}
@@ -811,7 +936,7 @@ export default function WebsiteDesignPage({ previewOnly = false }) {
                     <div>
                       <div className="flex justify-between text-xs">
                         <span className="font-bold text-[#1F1A17]">
-                          Độ tối lớp phủ ảnh
+                          {t("Độ tối lớp phủ ảnh", "Cover Overlay Darkness")}
                         </span>
                         <span className="text-stone-500 tabular-nums">
                           {overlayOpacity}%
@@ -833,10 +958,10 @@ export default function WebsiteDesignPage({ previewOnly = false }) {
 
                     <div>
                       <p className="mb-2 text-xs font-bold text-[#1F1A17]">
-                        Ảnh bìa đầu trang
+                        {t("Ảnh bìa đầu trang", "Header Cover Photo")}
                       </p>
                       <label className="mb-2.5 flex cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-dashed border-[#3B52DE]/50 bg-[#EEF2FF]/40 py-2 text-xs font-semibold text-[#3B52DE] hover:bg-[#EEF2FF]">
-                        <Upload size={13} /> Tải ảnh từ máy
+                        <Upload size={13} /> {t("Tải ảnh từ máy", "Upload Photo")}
                         <input
                           type="file"
                           accept="image/*"
@@ -850,7 +975,7 @@ export default function WebsiteDesignPage({ previewOnly = false }) {
                         />
                       </label>
                       <div className="grid grid-cols-2 gap-2">
-                        {COVER_IMAGES.map((img) => (
+                        {coverImages.map((img) => (
                           <button
                             key={img.id}
                             type="button"
@@ -886,8 +1011,8 @@ export default function WebsiteDesignPage({ previewOnly = false }) {
                   <div className="space-y-4">
                     <div className="grid grid-cols-2 gap-2 text-xs font-semibold">
                       {[
-                        { key: "light", label: "Chế độ Sáng" },
-                        { key: "dark", label: "Chế độ Tối" },
+                        { key: "light", label: t("Chế độ Sáng", "Light Mode") },
+                        { key: "dark", label: t("Chế độ Tối", "Dark Mode") },
                       ].map((m) => (
                         <button
                           key={m.key}
@@ -905,15 +1030,15 @@ export default function WebsiteDesignPage({ previewOnly = false }) {
                     </div>
 
                     <div className="space-y-2">
-                      {COLOR_THEMES.map((t) => (
+                      {colorThemes.map((themeItem) => (
                         <button
-                          key={t.id}
+                          key={themeItem.id}
                           type="button"
                           onClick={() =>
-                            saveSection({ themeId: t.id, customColors: null })
+                            saveSection({ themeId: themeItem.id, customColors: null })
                           }
                           className={`flex w-full items-center justify-between rounded-xl border p-2.5 text-left text-xs transition ${
-                            !customColors && themeId === t.id
+                            !customColors && themeId === themeItem.id
                               ? "border-[#3B52DE] bg-[#EEF2FF]/50 font-semibold"
                               : "border-stone-200 hover:bg-stone-50"
                           }`}
@@ -921,13 +1046,13 @@ export default function WebsiteDesignPage({ previewOnly = false }) {
                           <span className="flex items-center gap-2.5">
                             <span
                               className="h-6 w-6 rounded-full border border-black/15"
-                              style={{ background: t.outerPattern }}
+                              style={{ background: themeItem.outerPattern }}
                             />
-                            {t.name}
+                            {themeItem.name}
                           </span>
                           <span
                             className="h-3.5 w-3.5 rounded-full"
-                            style={{ backgroundColor: t.accent }}
+                            style={{ backgroundColor: themeItem.accent }}
                           />
                         </button>
                       ))}
@@ -936,21 +1061,21 @@ export default function WebsiteDesignPage({ previewOnly = false }) {
                     <div className="border-t border-stone-100 pt-3">
                       <div className="mb-2 flex items-center justify-between">
                         <span className="text-xs font-bold text-[#1F1A17]">
-                          Tự pha màu (Custom)
+                          {t("Tự pha màu (Custom)", "Custom Palette")}
                         </span>
                         <button
                           type="button"
                           onClick={() => saveSection({ customColors: null })}
                           className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#3B52DE]"
                         >
-                          <RotateCcw size={11} /> Đặt lại
+                          <RotateCcw size={11} /> {t("Đặt lại", "Reset")}
                         </button>
                       </div>
                       <div className="grid grid-cols-3 gap-2 text-center text-[10px]">
                         {[
-                          { key: "outerBg", label: "Nền ngoài", def: baseTheme.outerBg },
-                          { key: "bg", label: "Nền nội dung", def: baseTheme.bg },
-                          { key: "accent", label: "Màu nhấn", def: baseTheme.accent },
+                          { key: "outerBg", label: t("Nền ngoài", "Outer BG"), def: baseTheme.outerBg },
+                          { key: "bg", label: t("Nền nội dung", "Page BG"), def: baseTheme.bg },
+                          { key: "accent", label: t("Màu nhấn", "Accent"), def: baseTheme.accent },
                         ].map((c) => (
                           <label
                             key={c.key}
@@ -989,7 +1114,7 @@ export default function WebsiteDesignPage({ previewOnly = false }) {
                       style={{ fontFamily: activeFont.style }}
                     >
                       <p className="text-[10px] text-stone-400 uppercase">
-                        Xem thử phông chữ
+                        {t("Xem thử phông chữ", "Font Preview")}
                       </p>
                       <p className="mt-1 text-xl font-semibold text-[#1F1A17]">
                         {coupleName}
@@ -997,7 +1122,7 @@ export default function WebsiteDesignPage({ previewOnly = false }) {
                     </div>
 
                     <div className="space-y-1.5">
-                      {FONT_OPTIONS.map((f) => (
+                      {fontOptions.map((f) => (
                         <button
                           key={f.id}
                           type="button"
@@ -1019,7 +1144,7 @@ export default function WebsiteDesignPage({ previewOnly = false }) {
                     <div className="grid grid-cols-2 gap-3">
                       <div>
                         <p className="mb-1.5 text-[11px] font-semibold text-stone-600">
-                          Cỡ chữ
+                          {t("Cỡ chữ", "Font Size")}
                         </p>
                         <div className="grid grid-cols-3 gap-1">
                           {[
@@ -1044,13 +1169,13 @@ export default function WebsiteDesignPage({ previewOnly = false }) {
                       </div>
                       <div>
                         <p className="mb-1.5 text-[11px] font-semibold text-stone-600">
-                          Giãn chữ
+                          {t("Giãn chữ", "Letter Spacing")}
                         </p>
                         <div className="grid grid-cols-3 gap-1">
                           {[
-                            { key: "tight", label: "Hẹp" },
-                            { key: "normal", label: "Vừa" },
-                            { key: "wide", label: "Rộng" },
+                            { key: "tight", label: t("Hẹp", "Tight") },
+                            { key: "normal", label: t("Vừa", "Normal") },
+                            { key: "wide", label: t("Rộng", "Wide") },
                           ].map((s) => (
                             <button
                               key={s.key}
@@ -1077,7 +1202,7 @@ export default function WebsiteDesignPage({ previewOnly = false }) {
                 {activeTab === "art" && (
                   <div className="space-y-4">
                     <div className="space-y-1.5">
-                      {ART_STYLES.map((a) => (
+                      {artStyles.map((a) => (
                         <button
                           key={a.id}
                           type="button"
@@ -1095,14 +1220,14 @@ export default function WebsiteDesignPage({ previewOnly = false }) {
 
                     <div>
                       <p className="mb-2 text-xs font-bold text-[#1F1A17]">
-                        Màu hoạ tiết
+                        {t("Màu hoạ tiết", "Artwork Color")}
                       </p>
                       <div className="flex gap-2">
                         {ART_COLORS.map((c) => (
                           <button
                             key={c}
                             type="button"
-                            aria-label={`Chọn màu ${c}`}
+                            aria-label={t(`Chọn màu ${c}`, `Select color ${c}`)}
                             onClick={() => saveSection({ artColor: c })}
                             className={`h-7 w-7 rounded-full border transition ${
                               artColor === c
@@ -1118,7 +1243,7 @@ export default function WebsiteDesignPage({ previewOnly = false }) {
                     <div>
                       <div className="flex justify-between text-xs">
                         <span className="font-bold text-[#1F1A17]">
-                          Độ rõ hoạ tiết
+                          {t("Độ rõ hoạ tiết", "Artwork Opacity")}
                         </span>
                         <span className="text-stone-500 tabular-nums">
                           {artOpacity}%
@@ -1161,7 +1286,8 @@ export default function WebsiteDesignPage({ previewOnly = false }) {
                     </div>
 
                     <label className="flex cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-dashed border-[#3B52DE]/50 bg-[#EEF2FF]/40 py-2 font-semibold text-[#3B52DE]">
-                      <Upload size={13} /> Đổi ảnh khi gửi link
+                      <Upload size={13} />{" "}
+                      {t("Đổi ảnh khi gửi link", "Change Link Preview Image")}
                       <input
                         type="file"
                         accept="image/*"
@@ -1181,7 +1307,10 @@ export default function WebsiteDesignPage({ previewOnly = false }) {
                       onChange={(e) =>
                         saveSection({ linkPreviewTitle: e.target.value })
                       }
-                      placeholder="Tiêu đề khi chia sẻ link..."
+                      placeholder={t(
+                        "Tiêu đề khi chia sẻ link...",
+                        "Title shown when sharing link..."
+                      )}
                       className="w-full rounded-xl border border-stone-200 px-3 py-2 outline-none focus:border-[#3B52DE]"
                     />
                     <textarea
@@ -1190,7 +1319,10 @@ export default function WebsiteDesignPage({ previewOnly = false }) {
                       onChange={(e) =>
                         saveSection({ linkPreviewDesc: e.target.value })
                       }
-                      placeholder="Mô tả ngắn hiển thị bên dưới link..."
+                      placeholder={t(
+                        "Mô tả ngắn hiển thị bên dưới link...",
+                        "Short description shown below the link..."
+                      )}
                       className="w-full rounded-xl border border-stone-200 p-2.5 outline-none focus:border-[#3B52DE]"
                     />
                   </div>
@@ -1201,10 +1333,11 @@ export default function WebsiteDesignPage({ previewOnly = false }) {
                   <div>
                     <div className="flex items-center justify-between">
                       <h2 className="text-sm font-bold text-[#1F1A17]">
-                        Các mục trên Website
+                        {t("Các mục trên Website", "Website Sections")}
                       </h2>
                       <span className="text-xs text-stone-500">
-                        {pages.filter((p) => p.visible).length}/{pages.length} bật
+                        {pages.filter((p) => p.visible).length}/{pages.length}{" "}
+                        {t("bật", "visible")}
                       </span>
                     </div>
                     <div className="mt-3 divide-y divide-stone-100">
@@ -1229,14 +1362,14 @@ export default function WebsiteDesignPage({ previewOnly = false }) {
                                   : "text-stone-400 line-through"
                               }`}
                             >
-                              {p.label}
+                              {getPageLabel(p)}
                             </button>
                             <div className="flex items-center gap-0.5">
                               <button
                                 type="button"
                                 onClick={() => movePage(idx, -1)}
                                 disabled={idx === 0}
-                                title="Lên"
+                                title={t("Lên", "Move up")}
                                 className="rounded p-1 text-stone-400 hover:bg-stone-100 disabled:opacity-30"
                               >
                                 <ArrowUp size={11} />
@@ -1245,7 +1378,7 @@ export default function WebsiteDesignPage({ previewOnly = false }) {
                                 type="button"
                                 onClick={() => movePage(idx, 1)}
                                 disabled={idx === pages.length - 1}
-                                title="Xuống"
+                                title={t("Xuống", "Move down")}
                                 className="rounded p-1 text-stone-400 hover:bg-stone-100 disabled:opacity-30"
                               >
                                 <ArrowDown size={11} />
@@ -1269,7 +1402,7 @@ export default function WebsiteDesignPage({ previewOnly = false }) {
                                 <button
                                   type="button"
                                   onClick={() => handleDeleteCustomPage(pageKey)}
-                                  aria-label="Xoá trang"
+                                  aria-label={t("Xoá trang", "Delete page")}
                                   className="rounded-lg p-1 text-stone-400 hover:bg-rose-50 hover:text-rose-600"
                                 >
                                   <Trash2 size={12} />
@@ -1326,7 +1459,7 @@ export default function WebsiteDesignPage({ previewOnly = false }) {
                       onClick={() => setIsAddPageOpen(true)}
                       className="mt-4 inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-dashed border-[#3B52DE]/40 bg-[#EEF2FF]/40 py-2 text-xs font-semibold text-[#3B52DE] transition hover:border-[#3B52DE] hover:bg-[#EEF2FF]"
                     >
-                      <Plus size={14} /> Thêm trang mới
+                      <Plus size={14} /> {t("Thêm trang mới", "Add New Page")}
                     </button>
                   </div>
                 )}
@@ -1336,20 +1469,20 @@ export default function WebsiteDesignPage({ previewOnly = false }) {
                   <div className="space-y-3 text-xs">
                     <div className="flex items-center justify-between">
                       <h2 className="font-bold text-[#1F1A17]">
-                        Tuỳ chỉnh CSS (Cô lập)
+                        {t("Tuỳ chỉnh CSS (Cô lập)", "Custom CSS (Scoped)")}
                       </h2>
                       <button
                         type="button"
                         onClick={() => saveSection({ customCss: "" })}
                         className="text-[11px] font-semibold text-rose-600 hover:underline"
                       >
-                        Xoá CSS
+                        {t("Xoá CSS", "Clear CSS")}
                       </button>
                     </div>
                     <div className="flex flex-wrap gap-1.5">
-                      {CSS_SNIPPETS.map((sn) => (
+                      {localizedCssSnippets.map((sn) => (
                         <button
-                          key={sn.label}
+                          key={sn.code}
                           type="button"
                           onClick={() =>
                             saveSection({
@@ -1378,25 +1511,25 @@ export default function WebsiteDesignPage({ previewOnly = false }) {
             <div className="p-5">
               <div className="flex items-center justify-between">
                 <h2 className="text-xs font-bold tracking-wide text-[#1F1A17] uppercase">
-                  Hoàn thiện Website
+                  {t("Hoàn thiện Website", "Launch Checklist")}
                 </h2>
                 <span className="text-xs font-semibold text-[#3B52DE] tabular-nums">
-                  {doneSteps.length}/{CHECKLIST.length}
+                  {doneSteps.length}/{checklistItems.length}
                 </span>
               </div>
               <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-[#F5F5F4]">
                 <div
                   className="h-full rounded-full bg-[#3B52DE] transition-all"
                   style={{
-                    width: `${(doneSteps.length / CHECKLIST.length) * 100}%`,
+                    width: `${(doneSteps.length / checklistItems.length) * 100}%`,
                   }}
                 />
               </div>
               <ul className="mt-3 space-y-2">
-                {CHECKLIST.map((step, idx) => {
+                {checklistItems.map((step, idx) => {
                   const done = doneSteps.includes(idx);
                   return (
-                    <li key={step}>
+                    <li key={idx}>
                       <button
                         type="button"
                         onClick={() => toggleChecklist(idx)}
@@ -1472,7 +1605,7 @@ export default function WebsiteDesignPage({ previewOnly = false }) {
                         onClick={() => scrollToSection(pageKey)}
                         className="transition hover:underline"
                       >
-                        {p.label}
+                        {getPageLabel(p)}
                       </button>
                     );
                   })}
@@ -1496,7 +1629,10 @@ export default function WebsiteDesignPage({ previewOnly = false }) {
               )}
 
               <footer className="border-t border-black/10 py-8 text-center text-[10px] opacity-65">
-                Được tạo với tất cả yêu thương trên EverWedding
+                {t(
+                  "Được tạo với tất cả yêu thương trên EverWedding",
+                  "Crafted with love on EverWedding"
+                )}
               </footer>
             </div>
           </div>
@@ -1507,33 +1643,42 @@ export default function WebsiteDesignPage({ previewOnly = false }) {
       <Modal
         isOpen={isAddPageOpen}
         onClose={() => setIsAddPageOpen(false)}
-        title="Thêm trang mới vào Website"
+        title={t("Thêm trang mới vào Website", "Add New Website Page")}
         size="sm"
       >
         <form onSubmit={handleAddCustomPage} className="space-y-3 text-xs">
           <div>
             <label className="font-semibold text-stone-700">
-              Tên trang (hiển thị trên thanh menu)
+              {t(
+                "Tên trang (hiển thị trên thanh menu)",
+                "Page Name (shown in navigation bar)"
+              )}
             </label>
             <input
               type="text"
               required
               value={newPageTitle}
               onChange={(e) => setNewPageTitle(e.target.value)}
-              placeholder="VD: Thực đơn tiệc, Dresscode, Ghi chú..."
+              placeholder={t(
+                "VD: Thực đơn tiệc, Dresscode, Ghi chú...",
+                "e.g., Menu, Dress Code, Travel Notes..."
+              )}
               className="mt-1 w-full rounded-xl border border-stone-200 px-3 py-2 outline-none focus:border-[#3B52DE]"
               autoFocus
             />
           </div>
           <div>
             <label className="font-semibold text-stone-700">
-              Nội dung hiển thị
+              {t("Nội dung hiển thị", "Page Content")}
             </label>
             <textarea
               rows={4}
               value={newPageContent}
               onChange={(e) => setNewPageContent(e.target.value)}
-              placeholder="Nhập thông tin bạn muốn gửi tới khách mời..."
+              placeholder={t(
+                "Nhập thông tin bạn muốn gửi tới khách mời...",
+                "Write the information you want to share with guests..."
+              )}
               className="mt-1 w-full rounded-xl border border-stone-200 p-3 outline-none focus:border-[#3B52DE]"
             />
           </div>
@@ -1543,13 +1688,13 @@ export default function WebsiteDesignPage({ previewOnly = false }) {
               onClick={() => setIsAddPageOpen(false)}
               className="rounded-lg border border-stone-200 px-4 py-2 font-medium"
             >
-              Huỷ
+              {t("Huỷ", "Cancel")}
             </button>
             <button
               type="submit"
               className="rounded-lg bg-[#3B52DE] px-4 py-2 font-semibold text-white hover:bg-[#2F43C2]"
             >
-              Thêm trang
+              {t("Thêm trang", "Add Page")}
             </button>
           </div>
         </form>
@@ -1572,7 +1717,7 @@ export default function WebsiteDesignPage({ previewOnly = false }) {
             style={{ backgroundColor: activeAccent }}
           >
             <Heart size={14} className="fill-white" />
-            <span>Xác nhận tham dự</span>
+            <span>{t("Xác nhận tham dự", "RSVP Now")}</span>
           </button>
         </div>
       )}

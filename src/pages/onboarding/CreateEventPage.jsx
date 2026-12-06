@@ -15,9 +15,15 @@ import {
   Trash2,
   User,
 } from "lucide-react";
-import { Modal, useToast, UserProfileModal } from "../../components/common";
+import {
+  LanguageSwitcher,
+  Modal,
+  useToast,
+  UserProfileModal,
+} from "../../components/common";
 import { ROUTE_PATHS } from "../../constants/roles";
 import { useAuth } from "../../hooks/useAuth";
+import { useLanguage } from "../../hooks/useLanguage";
 import weddingApi from "../../services/weddingApi";
 import everwebLogo from "../../assets/image/everweb-logo.jpg";
 import { CLOUD_ASSETS } from "../../constants/cloudAssets";
@@ -26,6 +32,7 @@ const heroWedding = CLOUD_ASSETS.HERO_WEDDING;
 
 export default function CreateEventPage() {
   const { user, logout } = useAuth();
+  const { language, t } = useLanguage();
   const navigate = useNavigate();
   const toast = useToast();
   const [isTypeModalOpen, setIsTypeModalOpen] = useState(false);
@@ -71,10 +78,17 @@ export default function CreateEventPage() {
       } catch (err) {
         void err;
       }
-      toast.success("Đã xoá sự kiện thành công");
+      toast.success(
+        t("Đã xoá sự kiện thành công", "Event deleted successfully")
+      );
       setDeleteTarget(null);
     } catch {
-      toast.error("Không thể xoá sự kiện, vui lòng thử lại.");
+      toast.error(
+        t(
+          "Không thể xoá sự kiện, vui lòng thử lại.",
+          "Could not delete event. Please try again."
+        )
+      );
     } finally {
       setIsDeleting(false);
     }
@@ -134,7 +148,7 @@ export default function CreateEventPage() {
         <button
           type="button"
           onClick={() => navigate(-1)}
-          title="Quay lại trang trước"
+          title={t("Quay lại trang trước", "Go back")}
           className="flex cursor-pointer items-center gap-2.5 transition hover:opacity-80"
         >
           <img
@@ -155,9 +169,11 @@ export default function CreateEventPage() {
               className="inline-flex items-center gap-1.5 rounded-full border border-stone-200 bg-stone-50 px-3.5 py-1.5 text-xs font-semibold text-stone-700 transition hover:border-[#3B52DE] hover:text-[#3B52DE]"
             >
               <Search size={13} />
-              Vào sự kiện gần nhất
+              {t("Vào sự kiện gần nhất", "Open latest event")}
             </button>
           )}
+
+          <LanguageSwitcher />
 
           <button
             type="button"
@@ -165,13 +181,13 @@ export default function CreateEventPage() {
             className="inline-flex items-center gap-1.5 rounded-full border border-stone-200 bg-white px-3 py-1.5 text-xs font-semibold text-[#1F1A17] transition hover:border-[#3B52DE] hover:text-[#3B52DE] cursor-pointer"
           >
             <User size={13} className="text-[#3B52DE]" />
-            <span>Xem hồ sơ</span>
+            <span>{t("Xem hồ sơ", "Profile")}</span>
           </button>
 
           <button
             type="button"
             onClick={() => setIsProfileModalOpen(true)}
-            title="Xem hồ sơ tài khoản"
+            title={t("Xem hồ sơ tài khoản", "View account profile")}
             className="flex h-8 w-8 items-center justify-center rounded-full bg-[#3B52DE] text-xs font-bold text-white shadow-xs transition hover:ring-2 hover:ring-[#3B52DE]/30 cursor-pointer"
           >
             {initials}
@@ -180,8 +196,8 @@ export default function CreateEventPage() {
           <button
             type="button"
             onClick={handleLogout}
-            title="Đăng xuất"
-            aria-label="Đăng xuất"
+            title={t("Đăng xuất", "Sign out")}
+            aria-label={t("Đăng xuất", "Sign out")}
             className="rounded-lg p-1.5 text-stone-500 hover:bg-stone-50 hover:text-[#1F1A17] transition"
           >
             <LogOut size={16} />
@@ -194,7 +210,10 @@ export default function CreateEventPage() {
         <div className="flex flex-1 flex-col items-center justify-center py-20 text-center">
           <Loader2 className="h-8 w-8 animate-spin text-[#3B52DE]" />
           <p className="mt-3 text-xs font-medium text-stone-500">
-            Đang tải danh sách sự kiện của bạn...
+            {t(
+              "Đang tải danh sách sự kiện của bạn...",
+              "Loading your events..."
+            )}
           </p>
         </div>
       ) : weddings.length > 0 ? (
@@ -203,10 +222,13 @@ export default function CreateEventPage() {
           <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#EAE3DB] pb-6">
             <div>
               <h1 className="text-2xl font-bold tracking-tight text-[#1F1A17] sm:text-3xl">
-                Dự án sự kiện của bạn
+                {t("Dự án sự kiện của bạn", "Your Wedding Events")}
               </h1>
               <p className="mt-1 text-xs sm:text-sm text-stone-500">
-                Chọn sự kiện bên dưới để tiếp tục chỉnh sửa kế hoạch cưới hoặc tạo thêm sự kiện mới.
+                {t(
+                  "Chọn sự kiện bên dưới để tiếp tục chỉnh sửa kế hoạch cưới hoặc tạo thêm sự kiện mới.",
+                  "Select an event below to continue planning or create a new wedding."
+                )}
               </p>
             </div>
 
@@ -216,7 +238,7 @@ export default function CreateEventPage() {
               className="inline-flex items-center gap-2 rounded-full bg-[#3B52DE] px-5 py-2.5 text-xs sm:text-sm font-semibold text-white shadow-sm transition hover:bg-[#2F43C2] active:scale-95"
             >
               <Plus size={16} />
-              Tạo sự kiện mới
+              {t("Tạo sự kiện mới", "Create New Event")}
             </button>
           </div>
 
@@ -227,11 +249,14 @@ export default function CreateEventPage() {
                 w.title ||
                 (w.groom_name && w.bride_name
                   ? `${w.groom_name} & ${w.bride_name}`
-                  : "Hồ sơ sự kiện cưới");
+                  : t("Hồ sơ sự kiện cưới", "Wedding Event"));
               const dateText = w.wedding_date
-                ? new Date(w.wedding_date).toLocaleDateString("vi-VN")
-                : "Chưa chọn ngày";
-              const venueText = w.venue_name || "Địa điểm đang cập nhật";
+                ? new Date(w.wedding_date).toLocaleDateString(
+                    language === "en" ? "en-US" : "vi-VN"
+                  )
+                : t("Chưa chọn ngày", "Date undecided");
+              const venueText =
+                w.venue_name || t("Địa điểm đang cập nhật", "Venue TBD");
               const slugText = w.slug ? `everwedding.vn/${w.slug}` : "";
 
               return (
@@ -248,11 +273,13 @@ export default function CreateEventPage() {
                     />
                     <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/20 to-transparent" />
                     <span className="absolute top-3 right-3 rounded-full bg-white/90 px-2.5 py-0.5 text-[10px] font-bold text-[#1F1A17] shadow-xs backdrop-blur-xs">
-                      {w.status === "published" ? "Đã công bố" : "Đang chuẩn bị"}
+                      {w.status === "published" || w.status === "active"
+                        ? t("Đã công bố", "Published")
+                        : t("Đang chuẩn bị", "Planning")}
                     </span>
                     <div className="absolute bottom-3 left-3 right-3 text-white">
                       <p className="text-[10px] uppercase tracking-wider text-white/80">
-                        Đám cưới
+                        {t("Đám cưới", "Wedding")}
                       </p>
                       <h2 className="font-display text-lg font-bold leading-tight truncate text-white drop-shadow-xs">
                         {weddingTitle}
@@ -288,16 +315,16 @@ export default function CreateEventPage() {
                           className="inline-flex items-center gap-1 text-xs font-medium text-stone-500 hover:text-[#3B52DE] transition cursor-pointer"
                         >
                           <User size={12} />
-                          <span>Hồ sơ</span>
+                          <span>{t("Hồ sơ", "Settings")}</span>
                         </button>
                         <button
                           type="button"
                           onClick={() => setDeleteTarget(w)}
-                          title="Xoá sự kiện"
+                          title={t("Xoá sự kiện", "Delete event")}
                           className="inline-flex items-center gap-1 text-xs font-medium text-rose-500 hover:text-rose-700 transition cursor-pointer"
                         >
                           <Trash2 size={12} />
-                          <span>Xoá</span>
+                          <span>{t("Xoá", "Delete")}</span>
                         </button>
                       </div>
                       <button
@@ -305,7 +332,7 @@ export default function CreateEventPage() {
                         onClick={() => handleOpenWedding(w)}
                         className="inline-flex items-center gap-1.5 rounded-xl bg-[#3B52DE] px-4 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-[#2F43C2] active:scale-95 cursor-pointer"
                       >
-                        <span>Mở sự kiện</span>
+                        <span>{t("Mở sự kiện", "Open Event")}</span>
                         <ArrowRight size={13} />
                       </button>
                     </div>
@@ -321,17 +348,19 @@ export default function CreateEventPage() {
           <div className="relative mb-6 w-72 overflow-hidden rounded-2xl border border-stone-200 bg-stone-50 p-2 shadow-sm">
             <img
               src={heroWedding}
-              alt="Mẫu trang sự kiện cưới"
+              alt={t("Mẫu trang sự kiện cưới", "Wedding event preview")}
               className="aspect-[16/10] w-full rounded-xl object-cover"
             />
           </div>
 
           <h1 className="text-2xl font-bold tracking-tight text-[#1F1A17] sm:text-3xl">
-            Tạo sự kiện đầu tiên của bạn
+            {t("Tạo sự kiện đầu tiên của bạn", "Create your first event")}
           </h1>
           <p className="mt-2 max-w-md text-sm text-stone-500">
-            Bắt đầu lên kế hoạch đám cưới trọn vẹn hoặc tạo không gian lưu giữ
-            kỷ niệm cho ngày trọng đại.
+            {t(
+              "Bắt đầu lên kế hoạch đám cưới trọn vẹn hoặc tạo không gian lưu giữ kỷ niệm cho ngày trọng đại.",
+              "Start planning your dream wedding or build a lasting home for your celebration memories."
+            )}
           </p>
 
           <button
@@ -340,7 +369,7 @@ export default function CreateEventPage() {
             className="mt-6 inline-flex items-center gap-2 rounded-full bg-[#3B52DE] px-6 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#2F43C2]"
           >
             <Plus size={16} />
-            Create Event
+            {t("Tạo sự kiện", "Create Event")}
           </button>
         </main>
       )}
@@ -357,7 +386,10 @@ export default function CreateEventPage() {
             <Flower2 size={20} />
           </div>
           <h2 className="text-lg font-bold text-[#1F1A17]">
-            Bạn muốn tạo loại sự kiện nào?
+            {t(
+              "Bạn muốn tạo loại sự kiện nào?",
+              "What kind of event are you planning?"
+            )}
           </h2>
 
           <div className="space-y-3 pt-2">
@@ -371,14 +403,19 @@ export default function CreateEventPage() {
             >
               <HeartHandshake size={28} className="text-[#3B52DE]" />
               <span className="text-sm font-semibold text-[#1F1A17]">
-                Wedding
+                {t("Đám cưới (Wedding)", "Wedding")}
               </span>
             </button>
 
             <button
               type="button"
               onClick={() =>
-                toast.info("Mục Baby Registry đang được phát triển, hãy chọn Wedding!")
+                toast.info(
+                  t(
+                    "Mục Baby Registry đang được phát triển, hãy chọn Wedding!",
+                    "Baby Registry is coming soon—please choose Wedding!"
+                  )
+                )
               }
               className="flex w-full flex-col items-center gap-2 rounded-xl border border-stone-200 bg-white px-4 py-6 transition hover:border-[#3B52DE] hover:bg-[#FCF9F3]"
             >
@@ -401,14 +438,19 @@ export default function CreateEventPage() {
       <Modal
         isOpen={Boolean(deleteTarget)}
         onClose={() => !isDeleting && setDeleteTarget(null)}
-        title="Xác nhận xoá sự kiện"
+        title={t("Xác nhận xoá sự kiện", "Confirm Event Deletion")}
         size="sm"
       >
         <div className="space-y-4 text-xs">
           <p className="leading-relaxed text-stone-600">
-            Bạn có chắc chắn muốn xoá sự kiện{" "}
-            <b className="text-[#1F1A17]">{deleteTarget?.title || "này"}</b>{" "}
-            không? Toàn bộ dữ liệu cấu hình liên quan sẽ bị xoá khỏi hệ thống.
+            {t("Bạn có chắc chắn muốn xoá sự kiện ", "Are you sure you want to delete ")}
+            <b className="text-[#1F1A17]">
+              {deleteTarget?.title || t("này", "this event")}
+            </b>
+            {t(
+              " không? Toàn bộ dữ liệu cấu hình liên quan sẽ bị xoá khỏi hệ thống.",
+              "? All associated event settings will be permanently removed."
+            )}
           </p>
           <div className="flex justify-end gap-2">
             <button
@@ -417,7 +459,7 @@ export default function CreateEventPage() {
               onClick={() => setDeleteTarget(null)}
               className="rounded-lg border border-stone-200 px-4 py-2 font-medium text-stone-600 hover:bg-stone-50"
             >
-              Huỷ
+              {t("Huỷ", "Cancel")}
             </button>
             <button
               type="button"
@@ -425,7 +467,9 @@ export default function CreateEventPage() {
               onClick={handleConfirmDelete}
               className="rounded-lg bg-rose-600 px-4 py-2 font-semibold text-white hover:bg-rose-700 disabled:opacity-60"
             >
-              {isDeleting ? "Đang xoá..." : "Xoá vĩnh viễn"}
+              {isDeleting
+                ? t("Đang xoá...", "Deleting...")
+                : t("Xoá vĩnh viễn", "Delete Permanently")}
             </button>
           </div>
         </div>

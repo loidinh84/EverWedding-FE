@@ -1,14 +1,16 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Eye, EyeOff } from "lucide-react";
-import { useToast } from "../../components/common";
+import { LanguageSwitcher, useToast } from "../../components/common";
 import { getDefaultRouteByRole, ROUTE_PATHS } from "../../constants/roles";
 import { useAuth } from "../../hooks/useAuth";
+import { useLanguage } from "../../hooks/useLanguage";
 import { extractApiError } from "../../services/api";
 import AuthVisualShowcase from "./AuthVisualShowcase";
 
 export default function RegisterPage() {
   const { register } = useAuth();
+  const { t } = useLanguage();
   const toast = useToast();
   const navigate = useNavigate();
 
@@ -28,21 +30,33 @@ export default function RegisterPage() {
     const trimmedEmail = email.trim();
 
     if (trimmedName.length < 2) {
-      nextErrors.full_name = "Họ và tên phải có ít nhất 2 ký tự.";
+      nextErrors.full_name = t(
+        "Họ và tên phải có ít nhất 2 ký tự.",
+        "Full name must be at least 2 characters."
+      );
     }
 
     if (!trimmedEmail) {
-      nextErrors.email = "Vui lòng nhập email.";
+      nextErrors.email = t("Vui lòng nhập email.", "Please enter your email.");
     } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
-      nextErrors.email = "Email không đúng định dạng.";
+      nextErrors.email = t(
+        "Email không đúng định dạng.",
+        "Invalid email format."
+      );
     }
 
     if (password.length < 6) {
-      nextErrors.password = "Mật khẩu phải có ít nhất 6 ký tự.";
+      nextErrors.password = t(
+        "Mật khẩu phải có ít nhất 6 ký tự.",
+        "Password must be at least 6 characters."
+      );
     }
 
     if (confirmPassword !== password) {
-      nextErrors.confirmPassword = "Mật khẩu xác nhận không khớp.";
+      nextErrors.confirmPassword = t(
+        "Mật khẩu xác nhận không khớp.",
+        "Passwords do not match."
+      );
     }
 
     return nextErrors;
@@ -66,12 +80,20 @@ export default function RegisterPage() {
         email: email.trim(),
         password,
       });
-      toast.success(result.message || "Đăng ký tài khoản thành công!");
+      toast.success(
+        t(
+          result.message || "Đăng ký tài khoản thành công!",
+          "Account created successfully!"
+        )
+      );
       navigate(getDefaultRouteByRole(result.user.role), { replace: true });
     } catch (error) {
       const parsed = extractApiError(
         error,
-        "Đăng ký tài khoản thất bại. Vui lòng thử lại."
+        t(
+          "Đăng ký tài khoản thất bại. Vui lòng thử lại.",
+          "Registration failed. Please try again."
+        )
       );
       if (Object.keys(parsed.fieldErrors).length > 0) {
         setErrors(parsed.fieldErrors);
@@ -88,7 +110,10 @@ export default function RegisterPage() {
       <AuthVisualShowcase />
 
       {/* RIGHT: Register Form */}
-      <div className="flex lg:col-span-5 flex-col items-center justify-center px-6 py-10 sm:px-10">
+      <div className="relative flex lg:col-span-5 flex-col items-center justify-center px-6 py-10 sm:px-10">
+        <div className="absolute top-5 right-5">
+          <LanguageSwitcher />
+        </div>
         <div className="w-full max-w-[380px]">
           {/* Logo */}
           <div className="text-center">
@@ -105,15 +130,15 @@ export default function RegisterPage() {
           {/* Heading & Subtitle */}
           <div className="mt-6 text-center">
             <h1 className="text-2xl font-bold tracking-tight text-[#1F1A17]">
-              Đăng ký tài khoản
+              {t("Đăng ký tài khoản", "Create Account")}
             </h1>
             <p className="mt-2 text-xs text-stone-500">
-              Đã có tài khoản?{" "}
+              {t("Đã có tài khoản?", "Already have an account?")}{" "}
               <Link
                 to={ROUTE_PATHS.LOGIN}
                 className="underline decoration-dotted underline-offset-4 font-semibold text-stone-900 hover:text-[#3B52DE] transition"
               >
-                Đăng nhập
+                {t("Đăng nhập", "Sign in")}
               </Link>
             </p>
           </div>
@@ -132,7 +157,7 @@ export default function RegisterPage() {
                 type="text"
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
-                placeholder="Họ và tên"
+                placeholder={t("Họ và tên", "Full name")}
                 className="w-full rounded-xl border border-stone-200 bg-white px-4 py-3 text-sm text-[#1F1A17] placeholder:text-stone-400 outline-none transition focus:border-[#3B52DE] focus:ring-1 focus:ring-[#3B52DE]"
               />
               {errors.full_name && (
@@ -145,7 +170,7 @@ export default function RegisterPage() {
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="Địa chỉ email"
+                placeholder={t("Địa chỉ email", "Email address")}
                 className="w-full rounded-xl border border-stone-200 bg-white px-4 py-3 text-sm text-[#1F1A17] placeholder:text-stone-400 outline-none transition focus:border-[#3B52DE] focus:ring-1 focus:ring-[#3B52DE]"
               />
               {errors.email && (
@@ -159,13 +184,20 @@ export default function RegisterPage() {
                   type={showPassword ? "text" : "password"}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Mật khẩu (tối thiểu 6 ký tự)"
+                  placeholder={t(
+                    "Mật khẩu (tối thiểu 6 ký tự)",
+                    "Password (min. 6 characters)"
+                  )}
                   className="w-full rounded-xl border border-stone-200 bg-white px-4 py-3 pr-11 text-sm text-[#1F1A17] placeholder:text-stone-400 outline-none transition focus:border-[#3B52DE] focus:ring-1 focus:ring-[#3B52DE]"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword((prev) => !prev)}
-                  aria-label={showPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
+                  aria-label={
+                    showPassword
+                      ? t("Ẩn mật khẩu", "Hide password")
+                      : t("Hiện mật khẩu", "Show password")
+                  }
                   className="absolute top-1/2 right-3.5 -translate-y-1/2 text-stone-400 hover:text-stone-600 cursor-pointer transition"
                 >
                   {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
@@ -182,7 +214,7 @@ export default function RegisterPage() {
                   type={showConfirmPassword ? "text" : "password"}
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
-                  placeholder="Xác nhận mật khẩu"
+                  placeholder={t("Xác nhận mật khẩu", "Confirm password")}
                   className="w-full rounded-xl border border-stone-200 bg-white px-4 py-3 pr-11 text-sm text-[#1F1A17] placeholder:text-stone-400 outline-none transition focus:border-[#3B52DE] focus:ring-1 focus:ring-[#3B52DE]"
                 />
                 <button
@@ -190,8 +222,8 @@ export default function RegisterPage() {
                   onClick={() => setShowConfirmPassword((prev) => !prev)}
                   aria-label={
                     showConfirmPassword
-                      ? "Ẩn mật khẩu xác nhận"
-                      : "Hiện mật khẩu xác nhận"
+                      ? t("Ẩn mật khẩu xác nhận", "Hide confirm password")
+                      : t("Hiện mật khẩu xác nhận", "Show confirm password")
                   }
                   className="absolute top-1/2 right-3.5 -translate-y-1/2 text-stone-400 hover:text-stone-600 cursor-pointer transition"
                 >
@@ -212,7 +244,9 @@ export default function RegisterPage() {
                 disabled={isSubmitting}
                 className="w-full rounded-full bg-[#3B52DE] py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#2F43C2] active:scale-[0.99] disabled:opacity-60 cursor-pointer"
               >
-                {isSubmitting ? "Đang tạo tài khoản..." : "Đăng ký tài khoản"}
+                {isSubmitting
+                  ? t("Đang tạo tài khoản...", "Creating account...")
+                  : t("Đăng ký tài khoản", "Create Account")}
               </button>
             </div>
           </form>
@@ -220,11 +254,18 @@ export default function RegisterPage() {
           {/* Policy footer */}
           <div className="mt-5 text-center">
             <p className="text-[11px] leading-relaxed text-stone-400">
-              Bằng việc đăng ký tài khoản, bạn đồng ý với{" "}
-              <span className="text-stone-600 underline">Điều khoản dịch vụ</span>{" "}
-              và{" "}
-              <span className="text-stone-600 underline">Chính sách bảo mật</span>{" "}
-              của .EverWedding.
+              {t(
+                "Bằng việc đăng ký tài khoản, bạn đồng ý với ",
+                "By signing up, you agree to EverWedding's "
+              )}
+              <span className="text-stone-600 underline">
+                {t("Điều khoản dịch vụ", "Terms of Service")}
+              </span>{" "}
+              {t("và ", "and ")}
+              <span className="text-stone-600 underline">
+                {t("Chính sách bảo mật", "Privacy Policy")}
+              </span>
+              {t(" của .EverWedding.", ".")}
             </p>
           </div>
         </div>

@@ -2,9 +2,11 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { Compass, Home, LayoutDashboard } from "lucide-react";
 import { getDefaultRouteByRole, ROUTE_PATHS } from "../../constants/roles";
 import { useAuth } from "../../hooks/useAuth";
+import { useLanguage } from "../../hooks/useLanguage";
 
 export default function NotFoundPage() {
   const { user, isAuthenticated } = useAuth();
+  const { t } = useLanguage();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -19,14 +21,17 @@ export default function NotFoundPage() {
           404 · Not Found
         </p>
         <h1 className="font-display mt-2 text-3xl font-semibold text-[#2C2117] sm:text-4xl">
-          Không tìm thấy trang
+          {t("Không tìm thấy trang", "Page not found")}
         </h1>
         <p className="mt-2.5 text-sm leading-relaxed text-[#7D6D5E]">
-          Đường dẫn{" "}
+          {t("Đường dẫn ", "The path ")}
           <code className="font-mono-num rounded bg-[#F3ECE1] px-1.5 py-0.5 text-xs text-[#2C2117]">
             {location.pathname}
           </code>{" "}
-          không tồn tại hoặc đã được chuyển đi.
+          {t(
+            "không tồn tại hoặc đã được chuyển đi.",
+            "does not exist or has been moved."
+          )}
         </p>
 
         <div className="mt-7 flex flex-wrap items-center justify-center gap-2.5">
@@ -36,7 +41,7 @@ export default function NotFoundPage() {
             className="inline-flex items-center gap-1.5 rounded-xl bg-[#2F241D] px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-[#44352B]"
           >
             <Home size={14} />
-            <span>Về trang chủ</span>
+            <span>{t("Về trang chủ", "Back to Home")}</span>
           </button>
 
           {isAuthenticated && (
@@ -46,7 +51,7 @@ export default function NotFoundPage() {
               className="inline-flex items-center gap-1.5 rounded-xl border border-[#DFD5C5] bg-white px-4 py-2.5 text-xs font-semibold text-[#2C2117] transition hover:border-[#C5A059]"
             >
               <LayoutDashboard size={14} />
-              <span>Về trang quản trị</span>
+              <span>{t("Về trang quản trị", "Go to Workspace")}</span>
             </button>
           )}
         </div>

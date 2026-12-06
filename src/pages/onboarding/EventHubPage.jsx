@@ -29,9 +29,15 @@ import {
   UserPlus,
   Users,
 } from "lucide-react";
-import { Modal, useToast, UserProfileModal } from "../../components/common";
+import {
+  LanguageSwitcher,
+  Modal,
+  useToast,
+  UserProfileModal,
+} from "../../components/common";
 import { ROUTE_PATHS } from "../../constants/roles";
 import { useAuth } from "../../hooks/useAuth";
+import { useLanguage } from "../../hooks/useLanguage";
 import weddingApi from "../../services/weddingApi";
 import CollaboratorsModal from "./CollaboratorsModal";
 import FeedbackModal from "./FeedbackModal";
@@ -48,43 +54,48 @@ const FEATURE_TILES = [
   {
     key: "website-design",
     label: "Website",
+    labelEn: "Website",
     icon: Globe,
     bg: "bg-gradient-to-br from-blue-500 to-blue-600 text-white",
     route: ROUTE_PATHS.WEBSITE_DESIGN,
     subItems: [
-      { label: "Tổng quan & Thiết kế", route: ROUTE_PATHS.WEBSITE_DESIGN },
-      { label: "Xem trước Website", route: ROUTE_PATHS.WEBSITE_PREVIEW },
-      { label: "Ảnh cưới & Album", route: ROUTE_PATHS.PHOTO_MOMENTS },
-      { label: "Cài đặt đường dẫn", route: ROUTE_PATHS.EVENT_SETTINGS },
+      { label: "Tổng quan & Thiết kế", labelEn: "Overview & Design", route: ROUTE_PATHS.WEBSITE_DESIGN },
+      { label: "Xem trước Website", labelEn: "Preview Website", route: ROUTE_PATHS.WEBSITE_PREVIEW },
+      { label: "Ảnh cưới & Album", labelEn: "Photos & Album", route: ROUTE_PATHS.PHOTO_MOMENTS },
+      { label: "Cài đặt đường dẫn", labelEn: "URL Settings", route: ROUTE_PATHS.EVENT_SETTINGS },
     ],
   },
   {
     key: "registry",
     label: "Quà mừng",
+    labelEn: "Registry",
     icon: Gift,
     bg: "bg-gradient-to-br from-rose-500 to-pink-600 text-white",
     route: ROUTE_PATHS.REGISTRY,
     subItems: [
-      { label: "Quản lý Quà mừng", route: ROUTE_PATHS.REGISTRY },
-      { label: "Quỹ mừng cưới & VietQR", route: ROUTE_PATHS.REGISTRY },
-      { label: "Quỹ cưới & Ngân sách", route: ROUTE_PATHS.REGISTRY },
+      { label: "Quản lý Quà mừng", labelEn: "Manage Registry", route: ROUTE_PATHS.REGISTRY },
+      { label: "Quỹ mừng cưới & VietQR", labelEn: "Cash Funds & VietQR", route: ROUTE_PATHS.REGISTRY },
+      { label: "Quỹ cưới & Ngân sách", labelEn: "Wedding Fund & Budget", route: ROUTE_PATHS.REGISTRY },
     ],
   },
   {
     key: "travel",
     label: "Lưu trú & Đi lại",
+    labelEn: "Travel & Stay",
     badge: "Mới",
+    badgeEn: "New",
     icon: Plane,
     bg: "bg-gradient-to-br from-pink-400 to-rose-500 text-white",
     route: ROUTE_PATHS.TRAVEL,
     subItems: [
-      { label: "Khách sạn đề xuất", route: ROUTE_PATHS.TRAVEL },
-      { label: "Hướng dẫn di chuyển", route: ROUTE_PATHS.TRAVEL },
+      { label: "Khách sạn đề xuất", labelEn: "Recommended Hotels", route: ROUTE_PATHS.TRAVEL },
+      { label: "Hướng dẫn di chuyển", labelEn: "Travel Guide", route: ROUTE_PATHS.TRAVEL },
     ],
   },
   {
     key: "collect-contacts",
     label: "Thu thập liên hệ",
+    labelEn: "Collect Contacts",
     icon: Contact,
     bg: "bg-gradient-to-br from-amber-400 to-orange-400 text-white",
     route: ROUTE_PATHS.COLLECT_CONTACTS,
@@ -92,6 +103,7 @@ const FEATURE_TILES = [
   {
     key: "schedule",
     label: "Lịch trình",
+    labelEn: "Schedule",
     icon: CalendarDays,
     bg: "bg-gradient-to-br from-yellow-400 to-amber-500 text-white",
     route: ROUTE_PATHS.SCHEDULE_EDITOR,
@@ -99,18 +111,21 @@ const FEATURE_TILES = [
   {
     key: "guests",
     label: "Khách mời",
+    labelEn: "Guest List",
     badge: "Mới",
+    badgeEn: "New",
     icon: Users,
     bg: "bg-gradient-to-br from-indigo-500 to-violet-600 text-white",
     subItems: [
-      { label: "Danh sách khách mời", route: ROUTE_PATHS.GUEST_LIST },
-      { label: "Sơ đồ bàn tiệc (Seating)", route: ROUTE_PATHS.SEATING_CHART },
-      { label: "Theo dõi RSVP", route: ROUTE_PATHS.RSVP_BUILDER },
+      { label: "Danh sách khách mời", labelEn: "Guest List", route: ROUTE_PATHS.GUEST_LIST },
+      { label: "Sơ đồ bàn tiệc (Seating)", labelEn: "Seating Chart", route: ROUTE_PATHS.SEATING_CHART },
+      { label: "Theo dõi RSVP", labelEn: "Track RSVPs", route: ROUTE_PATHS.RSVP_BUILDER },
     ],
   },
   {
     key: "save-the-dates",
     label: "Save the Dates",
+    labelEn: "Save the Dates",
     icon: Bookmark,
     bg: "bg-gradient-to-br from-sky-400 to-blue-500 text-white",
     route: ROUTE_PATHS.INVITATIONS_STUDIO,
@@ -119,43 +134,47 @@ const FEATURE_TILES = [
   {
     key: "invitations-studio",
     label: "Thiệp mời",
+    labelEn: "Invitations",
     icon: Mail,
     bg: "bg-gradient-to-br from-teal-400 to-cyan-500 text-white",
     route: ROUTE_PATHS.INVITATIONS_STUDIO,
     state: { category: "Thiệp mời" },
     subItems: [
-      { label: "Mẫu thiệp cưới (Studio)", route: ROUTE_PATHS.INVITATIONS_STUDIO, state: { category: "Thiệp mời" } },
-      { label: "Thiệp mời điện tử (Lễ Thành Hôn)", route: ROUTE_PATHS.INVITATION },
+      { label: "Mẫu thiệp cưới (Studio)", labelEn: "Invitation Templates (Studio)", route: ROUTE_PATHS.INVITATIONS_STUDIO, state: { category: "Thiệp mời" } },
+      { label: "Thiệp mời điện tử (Lễ Thành Hôn)", labelEn: "Digital Invitation Card", route: ROUTE_PATHS.INVITATION },
     ],
   },
   {
     key: "stationery",
     label: "Thiệp & Menu",
+    labelEn: "Cards & Menus",
     icon: FileText,
     bg: "bg-gradient-to-br from-emerald-400 to-teal-500 text-white",
     route: ROUTE_PATHS.INVITATIONS_STUDIO,
     subItems: [
-      { label: "Save the Dates", route: ROUTE_PATHS.INVITATIONS_STUDIO, state: { category: "Save the Dates" } },
-      { label: "Thiệp mời", route: ROUTE_PATHS.INVITATIONS_STUDIO, state: { category: "Thiệp mời" } },
-      { label: "Thiệp cảm ơn", route: ROUTE_PATHS.INVITATIONS_STUDIO, state: { category: "Thiệp cảm ơn" } },
-      { label: "Thực đơn & Bảng tên", route: ROUTE_PATHS.INVITATIONS_STUDIO, state: { category: "Thực đơn & Bảng tên" } },
+      { label: "Save the Dates", labelEn: "Save the Dates", route: ROUTE_PATHS.INVITATIONS_STUDIO, state: { category: "Save the Dates" } },
+      { label: "Thiệp mời", labelEn: "Invitations", route: ROUTE_PATHS.INVITATIONS_STUDIO, state: { category: "Thiệp mời" } },
+      { label: "Thiệp cảm ơn", labelEn: "Thank You Cards", route: ROUTE_PATHS.INVITATIONS_STUDIO, state: { category: "Thiệp cảm ơn" } },
+      { label: "Thực đơn & Bảng tên", labelEn: "Menus & Place Cards", route: ROUTE_PATHS.INVITATIONS_STUDIO, state: { category: "Thực đơn & Bảng tên" } },
     ],
   },
   {
     key: "rsvp-builder",
     label: "RSVP",
+    labelEn: "RSVP",
     icon: CheckSquare,
     bg: "bg-gradient-to-br from-orange-400 to-amber-500 text-white",
     route: ROUTE_PATHS.RSVP_BUILDER,
     subItems: [
-      { label: "Câu hỏi RSVP", route: ROUTE_PATHS.RSVP_BUILDER },
-      { label: "Phản hồi khách mời", route: ROUTE_PATHS.RSVP_BUILDER },
-      { label: "Gửi nhắc RSVP", route: ROUTE_PATHS.MESSAGING },
+      { label: "Câu hỏi RSVP", labelEn: "RSVP Questions", route: ROUTE_PATHS.RSVP_BUILDER },
+      { label: "Phản hồi khách mời", labelEn: "Guest Responses", route: ROUTE_PATHS.RSVP_BUILDER },
+      { label: "Gửi nhắc RSVP", labelEn: "Send RSVP Reminders", route: ROUTE_PATHS.MESSAGING },
     ],
   },
   {
     key: "album",
     label: "Album & QR",
+    labelEn: "Album & QR",
     icon: ImageIcon,
     bg: "bg-gradient-to-br from-pink-500 to-rose-600 text-white",
     route: ROUTE_PATHS.PHOTO_MOMENTS,
@@ -163,14 +182,31 @@ const FEATURE_TILES = [
   {
     key: "messaging",
     label: "Nhắn tin",
+    labelEn: "Messaging",
     icon: MessageSquare,
     bg: "bg-gradient-to-br from-emerald-500 to-green-600 text-white",
     route: ROUTE_PATHS.MESSAGING,
   },
 ];
 
+const SHORT_MONTHS_EN = [
+  "JAN",
+  "FEB",
+  "MAR",
+  "APR",
+  "MAY",
+  "JUN",
+  "JUL",
+  "AUG",
+  "SEP",
+  "OCT",
+  "NOV",
+  "DEC",
+];
+
 export default function EventHubPage() {
   const { user, logout } = useAuth();
+  const { isEnglish, t } = useLanguage();
   const navigate = useNavigate();
   const location = useLocation();
   const toast = useToast();
@@ -277,20 +313,26 @@ export default function EventHubPage() {
   const coupleName = rawCoupleName.normalize("NFC");
 
   const displayDate = wedding?.wedding_date
-    ? new Date(wedding.wedding_date).toLocaleDateString("vi-VN")
-    : "Chưa chốt ngày";
+    ? new Date(wedding.wedding_date).toLocaleDateString(isEnglish ? "en-US" : "vi-VN")
+    : t("Chưa chốt ngày", "Date TBD");
   const weddingDateObj = wedding?.wedding_date
     ? new Date(wedding.wedding_date)
     : null;
   const scheduleMonthLabel = weddingDateObj
-    ? `TH${weddingDateObj.getMonth() + 1}`
-    : "TH8";
+    ? isEnglish
+      ? SHORT_MONTHS_EN[weddingDateObj.getMonth()]
+      : `TH${weddingDateObj.getMonth() + 1}`
+    : isEnglish
+      ? "AUG"
+      : "TH8";
   const scheduleDayLabel = weddingDateObj ? weddingDateObj.getDate() : "23";
 
-  const rawVenue = (wedding?.venue_name || "Đang cân nhắc địa điểm").normalize("NFC");
+  const rawVenue = (
+    wedding?.venue_name || t("Đang cân nhắc địa điểm", "Venue TBD")
+  ).normalize("NFC");
   const venueParts = rawVenue.includes(" - ") ? rawVenue.split(" - ") : [rawVenue];
   const displayVenue = venueParts[0];
-  const displayCity = venueParts[1] || "TP. Hồ Chí Minh";
+  const displayCity = venueParts[1] || t("TP. Hồ Chí Minh", "Ho Chi Minh City");
   const publicUrl = `${window.location.origin}/w/${wedding?.slug || "khang-an"}`;
   const isWebsitePublished =
     wedding?.status === "published" || wedding?.status === "active";
@@ -382,9 +424,13 @@ export default function EventHubPage() {
   };
 
   const filteredTiles = searchQuery.trim()
-    ? FEATURE_TILES.filter((t) =>
-        t.label.toLowerCase().includes(searchQuery.trim().toLowerCase())
-      )
+    ? FEATURE_TILES.filter((tile) => {
+        const q = searchQuery.trim().toLowerCase();
+        return (
+          tile.label.toLowerCase().includes(q) ||
+          (tile.labelEn || "").toLowerCase().includes(q)
+        );
+      })
     : FEATURE_TILES;
 
   return (
@@ -395,11 +441,11 @@ export default function EventHubPage() {
           <button
             type="button"
             onClick={() => navigate(ROUTE_PATHS.CREATE_EVENT)}
-            title="Quay lại trang sự kiện"
+            title={t("Quay lại trang sự kiện", "Back to events")}
             className="mb-3 inline-flex w-fit items-center gap-1.5 rounded-full border border-stone-200 bg-stone-50 px-3 py-1 text-[11px] font-semibold text-stone-700 transition hover:border-[#3B52DE] hover:text-[#3B52DE] cursor-pointer"
           >
             <ArrowLeft size={12} />
-            Quay lại
+            {t("Quay lại", "Back")}
           </button>
 
           <div className="flex items-start justify-between gap-4">
@@ -423,11 +469,13 @@ export default function EventHubPage() {
                 <button
                   type="button"
                   onClick={() => {
-                    navigator.clipboard?.writeText(`https://${publicUrl}`);
-                    toast.success(`Đã sao chép link: ${publicUrl}`);
+                    navigator.clipboard?.writeText(publicUrl);
+                    toast.success(
+                      t(`Đã sao chép link: ${publicUrl}`, `Copied link: ${publicUrl}`)
+                    );
                   }}
-                  title="Chia sẻ / Sao chép link"
-                  aria-label="Chia sẻ link"
+                  title={t("Chia sẻ / Sao chép link", "Share / Copy link")}
+                  aria-label={t("Chia sẻ link", "Share link")}
                   className="rounded-full border border-stone-200 p-1.5 text-stone-700 hover:bg-stone-50"
                 >
                   <Share2 size={13} />
@@ -437,8 +485,8 @@ export default function EventHubPage() {
                   onClick={() =>
                     navigate(ROUTE_PATHS.WEBSITE_PREVIEW, { state: { wedding } })
                   }
-                  title="Xem trước Website"
-                  aria-label="Xem trước Website"
+                  title={t("Xem trước Website", "Preview Website")}
+                  aria-label={t("Xem trước Website", "Preview Website")}
                   className="rounded-full border border-stone-200 p-1.5 text-stone-700 hover:bg-stone-50"
                 >
                   <ExternalLink size={13} />
@@ -446,13 +494,14 @@ export default function EventHubPage() {
               </div>
             </div>
 
-            {/* Search + Profile + Settings Gear Dropdown */}
+            {/* Search + Language + Profile + Settings Gear Dropdown */}
             <div ref={menuRef} className="relative flex items-center gap-2">
+              <LanguageSwitcher compact />
               <button
                 type="button"
                 onClick={() => setIsSearchOpen((prev) => !prev)}
-                aria-label="Tìm chức năng (Ctrl+K)"
-                title="Tìm nhanh (Ctrl+K)"
+                aria-label={t("Tìm chức năng (Ctrl+K)", "Search tools (Ctrl+K)")}
+                title={t("Tìm nhanh (Ctrl+K)", "Quick search (Ctrl+K)")}
                 className="inline-flex h-9 items-center gap-1.5 rounded-full px-2.5 text-stone-700 transition hover:bg-stone-50"
               >
                 <Search size={16} />
@@ -492,7 +541,7 @@ export default function EventHubPage() {
                       className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-[#1F1A17] hover:bg-stone-50"
                     >
                       <ExternalLink size={15} className="text-stone-500" />
-                      Xem trước Website
+                      {t("Xem trước Website", "Preview Website")}
                     </button>
                     <button
                       type="button"
@@ -503,7 +552,7 @@ export default function EventHubPage() {
                       className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-[#1F1A17] hover:bg-stone-50"
                     >
                       <Settings size={15} className="text-stone-500" />
-                      Cài đặt sự kiện
+                      {t("Cài đặt sự kiện", "Event Settings")}
                     </button>
                     <button
                       type="button"
@@ -514,7 +563,7 @@ export default function EventHubPage() {
                       className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-[#1F1A17] hover:bg-stone-50"
                     >
                       <UserPlus size={15} className="text-stone-500" />
-                      Mời cộng tác viên
+                      {t("Mời cộng tác viên", "Invite Collaborators")}
                     </button>
                     <button
                       type="button"
@@ -525,29 +574,39 @@ export default function EventHubPage() {
                       className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-[#1F1A17] hover:bg-stone-50"
                     >
                       <Lightbulb size={15} className="text-stone-500" />
-                      Gửi góp ý
+                      {t("Gửi góp ý", "Send Feedback")}
                     </button>
                     <button
                       type="button"
                       onClick={() => {
                         setIsMenuOpen(false);
-                        toast.info("Hỗ trợ trực tuyến: support@everwedding.vn");
+                        toast.info(
+                          t(
+                            "Hỗ trợ trực tuyến: support@everwedding.vn",
+                            "Live support: support@everwedding.vn"
+                          )
+                        );
                       }}
                       className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-[#1F1A17] hover:bg-stone-50"
                     >
                       <MessageSquare size={15} className="text-stone-500" />
-                      Liên hệ hỗ trợ
+                      {t("Liên hệ hỗ trợ", "Contact Support")}
                     </button>
                     <button
                       type="button"
                       onClick={() => {
                         setIsMenuOpen(false);
-                        toast.info("Hướng dẫn sử dụng đang được cập nhật");
+                        toast.info(
+                          t(
+                            "Hướng dẫn sử dụng đang được cập nhật",
+                            "User guide is currently being updated"
+                          )
+                        );
                       }}
                       className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-[#1F1A17] hover:bg-stone-50"
                     >
                       <HelpCircle size={15} className="text-stone-500" />
-                      Trợ giúp
+                      {t("Trợ giúp", "Help Center")}
                     </button>
                   </div>
 
@@ -558,7 +617,7 @@ export default function EventHubPage() {
                       className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-[#1F1A17] hover:bg-stone-50"
                     >
                       <CalendarDays size={15} className="text-stone-500" />
-                      Quản lý sự kiện
+                      {t("Quản lý sự kiện", "Manage Events")}
                     </button>
                     <button
                       type="button"
@@ -569,7 +628,7 @@ export default function EventHubPage() {
                       className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-[#1F1A17] hover:bg-stone-50"
                     >
                       <User size={15} className="text-stone-500" />
-                      Thông tin tài khoản
+                      {t("Thông tin tài khoản", "Account Info")}
                     </button>
                     <button
                       type="button"
@@ -577,7 +636,7 @@ export default function EventHubPage() {
                       className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-rose-600 hover:bg-rose-50"
                     >
                       <LogOut size={15} />
-                      Đăng xuất
+                      {t("Đăng xuất", "Log Out")}
                     </button>
                   </div>
                 </div>
@@ -592,7 +651,10 @@ export default function EventHubPage() {
                 autoFocus
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Tìm nhanh chức năng (ví dụ: Thiệp mời, RSVP, Quà mừng)..."
+                placeholder={t(
+                  "Tìm nhanh chức năng (ví dụ: Thiệp mời, RSVP, Quà mừng)...",
+                  "Quick search tools (e.g., Invitations, RSVP, Registry)..."
+                )}
                 className="w-full rounded-full border border-stone-200 bg-stone-50 px-4 py-2.5 text-xs text-[#1F1A17] outline-none focus:border-[#3B52DE]"
               />
             </div>
@@ -604,7 +666,9 @@ export default function EventHubPage() {
             className="mx-auto my-auto grid w-full max-w-xl grid-cols-3 gap-x-8 gap-y-11 py-8"
           >
             {filteredTiles.map((tile, index) => {
-              const { key, label, icon: Icon, bg, badge, subItems } = tile;
+              const { key, icon: Icon, bg, subItems } = tile;
+              const tileLabel = isEnglish ? tile.labelEn || tile.label : tile.label;
+              const tileBadge = isEnglish ? tile.badgeEn || tile.badge : tile.badge;
               const isDropdownOpen = openTileKey === key;
               return (
                 <div key={key} className="relative flex flex-col items-center">
@@ -614,9 +678,9 @@ export default function EventHubPage() {
                     style={{ animationDelay: `${index * 35}ms` }}
                     className="ew-pop-in group relative flex flex-col items-center gap-3 text-center"
                   >
-                    {badge && (
+                    {tileBadge && (
                       <span className="absolute -top-1.5 right-0 z-10 rounded-full bg-[#3B52DE] px-1.5 py-0.5 text-[9px] font-bold text-white shadow-xs">
-                        {badge}
+                        {tileBadge}
                       </span>
                     )}
                     <div
@@ -636,7 +700,7 @@ export default function EventHubPage() {
                       )}
                     </div>
                     <span className="inline-flex items-center gap-0.5 text-[13px] font-medium text-[#3B2A1A] transition-colors group-hover:text-[#3B52DE]">
-                      {label}
+                      {tileLabel}
                       {subItems && (
                         <ChevronDown
                           size={12}
@@ -651,7 +715,7 @@ export default function EventHubPage() {
                   {isDropdownOpen && subItems && (
                     <div className="ew-zoom-in absolute top-full z-30 mt-2 w-52 rounded-2xl border border-stone-200 bg-white p-1.5 shadow-xl">
                       <p className="px-3 py-1 text-[10px] font-bold tracking-wider text-stone-400 uppercase">
-                        {label}
+                        {tileLabel}
                       </p>
                       <div className="my-1 h-px bg-[#F5F5F4]" />
                       {subItems.map((sub) => (
@@ -662,7 +726,7 @@ export default function EventHubPage() {
                           className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-xs font-medium text-[#1F1A17] transition hover:bg-stone-50 hover:text-[#3B52DE]"
                         >
                           <span className="h-1.5 w-1.5 rounded-full bg-[#3B52DE]/60" />
-                          {sub.label}
+                          {isEnglish ? sub.labelEn || sub.label : sub.label}
                         </button>
                       ))}
                     </div>
@@ -682,7 +746,7 @@ export default function EventHubPage() {
             }
             className="inline-flex items-center gap-2 rounded-full border border-stone-200 bg-stone-50 px-4 py-2 text-xs font-semibold text-stone-700 transition hover:border-[#3B52DE] hover:text-[#3B52DE]"
           >
-            Cài đặt & Quản lý sự kiện →
+            {t("Cài đặt & Quản lý sự kiện →", "Event Settings & Management →")}
           </button>
         </div>
       </div>
@@ -715,7 +779,7 @@ export default function EventHubPage() {
             >
               <img
                 src={hubCoverSrc}
-                alt="Website cưới"
+                alt={t("Website cưới", "Wedding website")}
                 className="ew-ken-burns h-full w-full object-cover"
               />
               <div
@@ -741,7 +805,7 @@ export default function EventHubPage() {
                     }
                     className="pr-2.5 text-xs font-semibold transition hover:text-[#3B52DE]"
                   >
-                    Thêm ảnh
+                    {t("Thêm ảnh", "Add Photos")}
                   </button>
                   <span className="h-3.5 w-px bg-[#E7E5E4]" />
                   <button
@@ -751,7 +815,7 @@ export default function EventHubPage() {
                     }
                     className="pl-2.5 text-xs font-semibold transition hover:text-[#3B52DE]"
                   >
-                    Sửa Website
+                    {t("Sửa Website", "Edit Website")}
                   </button>
                 </div>
                 <button
@@ -759,7 +823,7 @@ export default function EventHubPage() {
                   onClick={() =>
                     navigate(ROUTE_PATHS.WEBSITE_DESIGN, { state: { wedding } })
                   }
-                  title="Chỉnh sửa Website"
+                  title={t("Chỉnh sửa Website", "Edit Website")}
                   className="flex h-8 w-8 shrink-0 items-center justify-center transition-transform duration-200 group-hover/plus:rotate-45"
                 >
                   <Plus size={16} />
@@ -783,7 +847,7 @@ export default function EventHubPage() {
             >
               <img
                 src={hubInvitationSrc}
-                alt={`Thiệp mời ${coupleName}`}
+                alt={t(`Thiệp mời ${coupleName}`, `${coupleName} Invitation`)}
                 className="h-full w-full object-contain"
               />
               <div className="group/cardplus absolute right-2.5 bottom-2.5 flex items-center overflow-hidden rounded-full border border-stone-200 bg-white text-[#1F1A17] shadow-sm transition-all duration-300 hover:shadow-md">
@@ -796,7 +860,7 @@ export default function EventHubPage() {
                   }
                   className="max-w-0 overflow-hidden whitespace-nowrap text-[11px] font-semibold opacity-0 transition-all duration-300 hover:text-[#3B52DE] group-hover/cardplus:max-w-[130px] group-hover/cardplus:pl-3 group-hover/cardplus:pr-1 group-hover/cardplus:opacity-100"
                 >
-                  Chọn mẫu thiệp
+                  {t("Chọn mẫu thiệp", "Choose Template")}
                 </button>
                 <button
                   type="button"
@@ -805,7 +869,7 @@ export default function EventHubPage() {
                       state: { wedding, category: "Thiệp mời" },
                     })
                   }
-                  title="Chọn mẫu Thiệp mời"
+                  title={t("Chọn mẫu Thiệp mời", "Choose Invitation Template")}
                   className="flex h-7 w-7 shrink-0 items-center justify-center transition-transform duration-200 group-hover/cardplus:rotate-45"
                 >
                   <Plus size={14} />
@@ -824,7 +888,7 @@ export default function EventHubPage() {
             <div className="relative" style={{ fontFamily: hubFont.style }}>
               <img
                 src={hubRsvpCoverSrc}
-                alt="Thiệp trên điện thoại"
+                alt={t("Thiệp trên điện thoại", "Mobile RSVP preview")}
                 className="h-32 w-full object-cover object-top"
               />
               <div className="p-2.5 text-center" style={{ backgroundColor: hubTheme.bg }}>
@@ -852,14 +916,14 @@ export default function EventHubPage() {
                   }
                   className="max-w-0 overflow-hidden whitespace-nowrap text-[10px] font-semibold opacity-0 transition-all duration-300 hover:text-[#3B52DE] group-hover/phoneplus:max-w-[100px] group-hover/phoneplus:pl-2.5 group-hover/phoneplus:pr-1 group-hover/phoneplus:opacity-100"
                 >
-                  Cài đặt RSVP
+                  {t("Cài đặt RSVP", "RSVP Settings")}
                 </button>
                 <button
                   type="button"
                   onClick={() =>
                     navigate(ROUTE_PATHS.RSVP_BUILDER, { state: { wedding } })
                   }
-                  title="Cài đặt RSVP"
+                  title={t("Cài đặt RSVP", "RSVP Settings")}
                   className="flex h-6 w-6 shrink-0 items-center justify-center transition-transform duration-200 group-hover/phoneplus:rotate-45"
                 >
                   <Plus size={12} />
@@ -877,7 +941,9 @@ export default function EventHubPage() {
             }`}
           />
           <span>
-            {isWebsitePublished ? "Đã xuất bản" : "Chưa xuất bản"}
+            {isWebsitePublished
+              ? t("Đã xuất bản", "Published")
+              : t("Chưa xuất bản", "Unpublished")}
           </span>
           <span className="font-semibold text-[#1F1A17]">{publicUrl}</span>
           <div className="ml-1 flex items-center gap-1.5 border-l border-stone-200 pl-2.5 text-stone-600">
@@ -886,8 +952,8 @@ export default function EventHubPage() {
               onClick={() =>
                 navigate(ROUTE_PATHS.EVENT_SETTINGS, { state: { wedding } })
               }
-              title="Chỉnh sửa đường dẫn"
-              aria-label="Chỉnh sửa đường dẫn"
+              title={t("Chỉnh sửa đường dẫn", "Edit URL")}
+              aria-label={t("Chỉnh sửa đường dẫn", "Edit URL")}
               className="hover:text-[#3B52DE]"
             >
               <Pencil size={13} />
@@ -896,10 +962,10 @@ export default function EventHubPage() {
               type="button"
               onClick={() => {
                 navigator.clipboard?.writeText(publicUrl);
-                toast.success(`Đã sao chép: ${publicUrl}`);
+                toast.success(t(`Đã sao chép: ${publicUrl}`, `Copied: ${publicUrl}`));
               }}
-              title="Sao chép đường dẫn"
-              aria-label="Sao chép đường dẫn"
+              title={t("Sao chép đường dẫn", "Copy URL")}
+              aria-label={t("Sao chép đường dẫn", "Copy URL")}
               className="hover:text-[#3B52DE]"
             >
               <Copy size={13} />
@@ -909,8 +975,8 @@ export default function EventHubPage() {
               onClick={() =>
                 navigate(ROUTE_PATHS.WEBSITE_PREVIEW, { state: { wedding } })
               }
-              title="Xem trước Website"
-              aria-label="Xem trước Website"
+              title={t("Xem trước Website", "Preview Website")}
+              aria-label={t("Xem trước Website", "Preview Website")}
               className="hover:text-[#3B52DE]"
             >
               <ExternalLink size={13} />
@@ -934,7 +1000,7 @@ export default function EventHubPage() {
       <Modal
         isOpen={isEventsModalOpen}
         onClose={() => setIsEventsModalOpen(false)}
-        title="Quản lý sự kiện của bạn"
+        title={t("Quản lý sự kiện của bạn", "Manage Your Events")}
         size="md"
       >
         <div className="space-y-3">
@@ -952,26 +1018,28 @@ export default function EventHubPage() {
                 <div>
                   <div className="flex items-center gap-2">
                     <span className="rounded-full bg-[#EEF2FF] px-2 py-0.5 text-[10px] font-semibold text-[#3B52DE]">
-                      Đám cưới
+                      {t("Đám cưới", "Wedding")}
                     </span>
                     <span className="rounded-full bg-white px-2 py-0.5 text-[10px] font-medium text-stone-700">
-                      Chủ sở hữu
+                      {t("Chủ sở hữu", "Owner")}
                     </span>
                   </div>
                   <p className="font-display mt-1.5 text-lg font-semibold text-[#1F1A17]">
-                    {(item.title || "Đám cưới chưa đặt tên").normalize("NFC")}
+                    {(item.title || t("Đám cưới chưa đặt tên", "Untitled Wedding")).normalize("NFC")}
                   </p>
                   <p className="text-xs text-stone-500">
                     {item.wedding_date
-                      ? new Date(item.wedding_date).toLocaleDateString("vi-VN")
-                      : "Chưa chốt ngày"}{" "}
-                    · {item.venue_name || "Chưa chọn địa điểm"}
+                      ? new Date(item.wedding_date).toLocaleDateString(
+                          isEnglish ? "en-US" : "vi-VN"
+                        )
+                      : t("Chưa chốt ngày", "Date TBD")}{" "}
+                    · {item.venue_name || t("Chưa chọn địa điểm", "Venue TBD")}
                   </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-1.5">
                   {isActive ? (
                     <span className="rounded-full bg-[#3B52DE] px-3 py-1 text-[11px] font-semibold text-white">
-                      Đang mở
+                      {t("Đang mở", "Active")}
                     </span>
                   ) : (
                     <button
@@ -983,16 +1051,18 @@ export default function EventHubPage() {
                           JSON.stringify(item)
                         );
                         setIsEventsModalOpen(false);
-                        toast.success("Đã chuyển sang sự kiện đã chọn");
+                        toast.success(
+                          t("Đã chuyển sang sự kiện đã chọn", "Switched to selected event")
+                        );
                       }}
                       className="rounded-full border border-stone-200 bg-white px-3 py-1 text-xs font-semibold text-[#1F1A17] hover:border-[#3B52DE]"
                     >
-                      Mở
+                      {t("Mở", "Open")}
                     </button>
                   )}
                   <button
                     type="button"
-                    title="Cài đặt sự kiện"
+                    title={t("Cài đặt sự kiện", "Event Settings")}
                     onClick={() => {
                       setIsEventsModalOpen(false);
                       navigate(ROUTE_PATHS.EVENT_SETTINGS, {
@@ -1005,11 +1075,11 @@ export default function EventHubPage() {
                   </button>
                   <button
                     type="button"
-                    title="Sao chép link chia sẻ"
+                    title={t("Sao chép link chia sẻ", "Copy share link")}
                     onClick={() => {
                       const url = `${window.location.origin}/w/${item.slug || "khang-an"}`;
                       navigator.clipboard?.writeText(url);
-                      toast.success(`Đã sao chép: ${url}`);
+                      toast.success(t(`Đã sao chép: ${url}`, `Copied: ${url}`));
                     }}
                     className="rounded-full border border-stone-200 bg-white p-1.5 text-stone-600 hover:border-[#3B52DE] hover:text-[#3B52DE]"
                   >
@@ -1017,7 +1087,7 @@ export default function EventHubPage() {
                   </button>
                   <button
                     type="button"
-                    title="Xem trước Website"
+                    title={t("Xem trước Website", "Preview Website")}
                     onClick={() => {
                       setIsEventsModalOpen(false);
                       navigate(ROUTE_PATHS.WEBSITE_PREVIEW, {
@@ -1041,7 +1111,7 @@ export default function EventHubPage() {
               }}
               className="rounded-xl bg-[#3B52DE] px-4 py-2 text-xs font-semibold text-white hover:bg-[#2F43C2]"
             >
-              + Tạo sự kiện mới
+              {t("+ Tạo sự kiện mới", "+ Create New Event")}
             </button>
           </div>
         </div>

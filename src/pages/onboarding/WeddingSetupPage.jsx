@@ -1,9 +1,10 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Flower2 } from "lucide-react";
-import { useToast } from "../../components/common";
+import { LanguageSwitcher, useToast } from "../../components/common";
 import { ROUTE_PATHS } from "../../constants/roles";
 import { useAuth } from "../../hooks/useAuth";
+import { useLanguage } from "../../hooks/useLanguage";
 import { extractApiError } from "../../services/api";
 import weddingApi from "../../services/weddingApi";
 import { slugifyVietnamese } from "../../utils/weddingHelpers";
@@ -15,6 +16,7 @@ const heroWedding = CLOUD_ASSETS.HERO_WEDDING;
 
 export default function WeddingSetupPage() {
   const { user, logout } = useAuth();
+  const { t } = useLanguage();
   const navigate = useNavigate();
   const toast = useToast();
 
@@ -29,7 +31,12 @@ export default function WeddingSetupPage() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!yourName.trim() || !partnerName.trim()) {
-      toast.error("Vui lòng nhập tên của bạn và người thương");
+      toast.error(
+        t(
+          "Vui lòng nhập tên của bạn và người thương",
+          "Please enter both your name and your partner's name"
+        )
+      );
       return;
     }
 
@@ -63,7 +70,7 @@ export default function WeddingSetupPage() {
       });
       sessionStorage.setItem("everweb_pending_wedding", JSON.stringify(created));
       localStorage.setItem("everweb_recent_wedding", JSON.stringify(created));
-      toast.success(`Đã tạo đám cưới ${title}!`);
+      toast.success(t(`Đã tạo đám cưới ${title}!`, `Created wedding ${title}!`));
       navigate(ROUTE_PATHS.EVENT_HUB, {
         replace: true,
         state: { wedding: created },
@@ -78,13 +85,16 @@ export default function WeddingSetupPage() {
           "everweb_recent_wedding",
           JSON.stringify(draftWedding)
         );
-        toast.success(`Đã tạo đám cưới ${title}!`);
+        toast.success(t(`Đã tạo đám cưới ${title}!`, `Created wedding ${title}!`));
         navigate(ROUTE_PATHS.EVENT_HUB, {
           replace: true,
           state: { wedding: draftWedding },
         });
       } else {
-        const msg = extractApiError(error, "Không thể tạo đám cưới.").message;
+        const msg = extractApiError(
+          error,
+          t("Không thể tạo đám cưới.", "Could not create wedding.")
+        ).message;
         toast.error(msg);
       }
     } finally {
@@ -106,19 +116,23 @@ export default function WeddingSetupPage() {
             <div className="flex items-baseline gap-4">
               <div>
                 <p className="text-2xl font-bold text-[#1F1A17]">95</p>
-                <p className="text-[11px] text-stone-500">Khách mời</p>
+                <p className="text-[11px] text-stone-500">
+                  {t("Khách mời", "Guests")}
+                </p>
               </div>
               <div>
                 <p className="text-2xl font-bold text-[#3B52DE]">80</p>
-                <p className="text-[11px] text-stone-500">Đã xác nhận</p>
+                <p className="text-[11px] text-stone-500">
+                  {t("Đã xác nhận", "Confirmed")}
+                </p>
               </div>
             </div>
             <div className="mt-3 space-y-1.5 text-xs">
               <div className="rounded-lg bg-stone-50 px-2.5 py-1.5 font-medium text-stone-700">
-                60 Tham dự
+                {t("60 Tham dự", "60 Attending")}
               </div>
               <div className="rounded-lg bg-stone-50 px-2.5 py-1.5 text-stone-500">
-                15 Chờ phản hồi
+                {t("15 Chờ phản hồi", "15 Pending")}
               </div>
             </div>
           </div>
@@ -126,7 +140,7 @@ export default function WeddingSetupPage() {
           <div className="overflow-hidden rounded-2xl border border-stone-200 bg-white p-2 shadow-2xs">
             <img
               src={galleryBouquet}
-              alt="Thiệp cưới mẫu"
+              alt={t("Thiệp cưới mẫu", "Sample invitation")}
               className="h-full w-full rounded-xl object-cover"
             />
           </div>
@@ -135,15 +149,16 @@ export default function WeddingSetupPage() {
         <div className="relative overflow-hidden rounded-2xl border border-stone-200 bg-white p-3 shadow-xs">
           <img
             src={heroWedding}
-            alt="Trang web cưới"
+            alt={t("Trang web cưới", "Wedding website")}
             className="aspect-[16/9] w-full rounded-xl object-cover"
           />
           <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/25 p-4 text-center text-white">
             <p className="text-xs tracking-widest uppercase opacity-90">
-              Xem trước trực tiếp
+              {t("Xem trước trực tiếp", "Live Preview")}
             </p>
             <p className="mt-1 text-2xl font-bold">
-              {yourName || "Chú rể"} & {partnerName || "Cô dâu"}
+              {yourName || t("Chú rể", "Groom")} &{" "}
+              {partnerName || t("Cô dâu", "Bride")}
             </p>
           </div>
         </div>
@@ -151,24 +166,30 @@ export default function WeddingSetupPage() {
         <div className="hidden overflow-hidden rounded-2xl border border-stone-200 bg-white p-2 xl:block">
           <img
             src={galleryCeremony}
-            alt="Lễ cưới"
+            alt={t("Lễ cưới", "Ceremony")}
             className="h-28 w-full rounded-xl object-cover"
           />
         </div>
       </div>
 
       {/* Right: Registration Form */}
-      <div className="flex flex-col justify-center px-6 py-10 sm:px-12 lg:col-span-6">
+      <div className="relative flex flex-col justify-center px-6 py-10 sm:px-12 lg:col-span-6">
+        <div className="absolute top-5 right-5">
+          <LanguageSwitcher />
+        </div>
         <div className="mx-auto w-full max-w-md">
           <div className="flex flex-col items-center text-center">
             <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#3B52DE] text-white">
               <Flower2 size={20} />
             </div>
             <h1 className="mt-4 text-2xl font-bold tracking-tight text-[#1F1A17]">
-              Hãy sẵn sàng lên kế hoạch.
+              {t("Hãy sẵn sàng lên kế hoạch.", "Let's start planning your day.")}
             </h1>
             <p className="mt-1 text-xs text-stone-500">
-              Nhập thông tin cơ bản để tạo thiệp mời & không gian quản trị riêng
+              {t(
+                "Nhập thông tin cơ bản để tạo thiệp mời & không gian quản trị riêng",
+                "Enter a few details to create your wedding website & planning workspace"
+              )}
             </p>
           </div>
 
@@ -177,7 +198,7 @@ export default function WeddingSetupPage() {
               type="text"
               value={yourName}
               onChange={(e) => setYourName(e.target.value)}
-              placeholder="Tên của bạn"
+              placeholder={t("Tên của bạn", "Your name")}
               className="w-full rounded-xl border border-stone-200 bg-white px-4 py-3 text-sm text-[#1F1A17] placeholder-[#A8A29E] outline-none focus:border-[#3B52DE]"
             />
 
@@ -185,7 +206,7 @@ export default function WeddingSetupPage() {
               type="text"
               value={partnerName}
               onChange={(e) => setPartnerName(e.target.value)}
-              placeholder="Tên người thương"
+              placeholder={t("Tên người thương", "Partner's name")}
               className="w-full rounded-xl border border-stone-200 bg-white px-4 py-3 text-sm text-[#1F1A17] placeholder-[#A8A29E] outline-none focus:border-[#3B52DE]"
             />
 
@@ -195,7 +216,7 @@ export default function WeddingSetupPage() {
                 value={venue}
                 disabled={venueUndecided}
                 onChange={(e) => setVenue(e.target.value)}
-                placeholder="Địa điểm tổ chức"
+                placeholder={t("Địa điểm tổ chức", "Wedding venue")}
                 className="w-full rounded-xl border border-stone-200 bg-white px-4 py-3 text-sm text-[#1F1A17] placeholder-[#A8A29E] outline-none focus:border-[#3B52DE] disabled:bg-stone-50 disabled:text-stone-400"
               />
               <label className="mt-2 inline-flex cursor-pointer items-center gap-2 text-xs text-stone-500">
@@ -205,13 +226,13 @@ export default function WeddingSetupPage() {
                   onChange={(e) => setVenueUndecided(e.target.checked)}
                   className="h-4 w-4 rounded border-stone-200 accent-[#1F1A17]"
                 />
-                Chúng tôi vẫn đang cân nhắc
+                {t("Chúng tôi vẫn đang cân nhắc", "We haven't decided yet")}
               </label>
             </div>
 
             <div>
               <label className="mb-1 block text-[11px] font-medium text-stone-500">
-                Ngày dự kiến tổ chức
+                {t("Ngày dự kiến tổ chức", "Target wedding date")}
               </label>
               <input
                 type="date"
@@ -227,7 +248,7 @@ export default function WeddingSetupPage() {
                   onChange={(e) => setDateUndecided(e.target.checked)}
                   className="h-4 w-4 rounded border-stone-200 accent-[#1F1A17]"
                 />
-                Chúng tôi vẫn đang cân nhắc
+                {t("Chúng tôi vẫn đang cân nhắc", "We haven't decided yet")}
               </label>
             </div>
 
@@ -236,18 +257,23 @@ export default function WeddingSetupPage() {
               disabled={isSubmitting}
               className="mt-2 w-full rounded-full bg-[#3B52DE] py-3 text-sm font-semibold text-white transition hover:bg-[#2F43C2] disabled:opacity-60"
             >
-              {isSubmitting ? "Đang tạo sự kiện..." : "Create Event"}
+              {isSubmitting
+                ? t("Đang tạo sự kiện...", "Creating event...")
+                : t("Tạo sự kiện", "Create Event")}
             </button>
           </form>
 
           <p className="mt-5 text-center text-xs text-stone-500">
-            Không phải {user?.email || "tài khoản này"}?{" "}
+            {t(
+              `Không phải ${user?.email || "tài khoản này"}?`,
+              `Not ${user?.email || "this account"}?`
+            )}{" "}
             <button
               type="button"
               onClick={handleSignOut}
               className="font-medium text-[#1F1A17] underline underline-offset-2"
             >
-              Đăng xuất
+              {t("Đăng xuất", "Sign out")}
             </button>
           </p>
         </div>

@@ -1,10 +1,12 @@
 import { CLOUD_ASSETS } from "../../constants/cloudAssets";
+import { useLanguage } from "../../hooks/useLanguage";
 
 const heroWedding = CLOUD_ASSETS.HERO_WEDDING;
 const weddingCouple = CLOUD_ASSETS.WEDDING_COUPLE;
 const galleryBouquet = CLOUD_ASSETS.GALLERY_BOUQUET;
 
 export default function AuthVisualShowcase() {
+  const { t } = useLanguage();
   return (
     <div className="hidden lg:flex lg:col-span-7 flex-col justify-center bg-[#F4F6FA] p-8 xl:p-12 relative overflow-hidden select-none">
       {/* Soft pastel background glow */}
@@ -53,7 +55,7 @@ export default function AuthVisualShowcase() {
                       95
                     </p>
                     <p className="mt-1 text-[11px] font-medium text-stone-500">
-                      Tổng khách mời
+                      {t("Tổng khách mời", "Total Guests")}
                     </p>
                   </div>
                   <div>
@@ -61,7 +63,7 @@ export default function AuthVisualShowcase() {
                       16
                     </p>
                     <p className="mt-1 text-[11px] font-medium text-stone-500">
-                      Hộ gia đình
+                      {t("Hộ gia đình", "Households")}
                     </p>
                   </div>
                 </div>
@@ -71,10 +73,12 @@ export default function AuthVisualShowcase() {
             {/* Sub Pills */}
             <div className="mt-5 space-y-2">
               <div className="rounded-xl bg-[#F7F5F0] px-3.5 py-2 text-xs font-medium text-stone-700">
-                <span className="font-bold text-[#1F1A17]">60</span> Tham dự
+                <span className="font-bold text-[#1F1A17]">60</span>{" "}
+                {t("Tham dự", "Attending")}
               </div>
               <div className="rounded-xl bg-[#F7F5F0] px-3.5 py-2 text-xs font-medium text-stone-700">
-                <span className="font-bold text-[#1F1A17]">25</span> Không tham dự
+                <span className="font-bold text-[#1F1A17]">25</span>{" "}
+                {t("Không tham dự", "Declined")}
               </div>
             </div>
           </div>
@@ -211,7 +215,7 @@ export default function AuthVisualShowcase() {
           {/* Floating Left: Typography Card */}
           <div className="absolute left-3 xl:left-5 top-1/2 -translate-y-1/2 rounded-2xl bg-white/90 p-3 shadow-lg border border-white/80 backdrop-blur-md">
             <p className="text-[10px] uppercase tracking-wider text-stone-400 font-bold mb-1.5">
-              Kiểu chữ
+              {t("Kiểu chữ", "Typography")}
             </p>
             <div className="space-y-1 text-xs text-[#1F1A17]">
               <p className="font-serif tracking-widest text-[11px]">CINZEL</p>
@@ -229,11 +233,15 @@ export default function AuthVisualShowcase() {
           <div className="absolute right-3 xl:right-5 top-1/2 -translate-y-1/2 rounded-2xl bg-white/90 p-3 shadow-lg border border-white/80 backdrop-blur-md">
             <div className="space-y-2 text-[10px]">
               <div className="flex items-center justify-between gap-3">
-                <span className="font-medium text-stone-600">Màu chữ</span>
+                <span className="font-medium text-stone-600">
+                  {t("Màu chữ", "Text Color")}
+                </span>
                 <span className="h-3.5 w-3.5 rounded bg-[#1635D6] ring-1 ring-stone-300" />
               </div>
               <div className="flex items-center justify-between gap-3">
-                <span className="font-medium text-stone-600">Màu nền</span>
+                <span className="font-medium text-stone-600">
+                  {t("Màu nền", "Background")}
+                </span>
                 <span className="h-3.5 w-3.5 rounded bg-[#FFD6E2] ring-1 ring-stone-300" />
               </div>
               <div className="pt-1.5 border-t border-stone-200/60">

@@ -8,13 +8,15 @@ import {
   KeyRound,
   Mail,
 } from "lucide-react";
-import { useToast } from "../../components/common";
+import { LanguageSwitcher, useToast } from "../../components/common";
 import { ROUTE_PATHS } from "../../constants/roles";
+import { useLanguage } from "../../hooks/useLanguage";
 import { extractApiError } from "../../services/api";
 import authApi from "../../services/authApi";
 import AuthVisualShowcase from "./AuthVisualShowcase";
 
 export default function ForgotPasswordPage() {
+  const { t } = useLanguage();
   const toast = useToast();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -40,9 +42,9 @@ export default function ForgotPasswordPage() {
     const nextErrors = {};
     const trimmedEmail = email.trim();
     if (!trimmedEmail) {
-      nextErrors.email = "Vui lòng nhập email.";
+      nextErrors.email = t("Vui lòng nhập email.", "Please enter your email.");
     } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
-      nextErrors.email = "Email không đúng định dạng.";
+      nextErrors.email = t("Email không đúng định dạng.", "Invalid email format.");
     }
     return nextErrors;
   };
@@ -51,13 +53,22 @@ export default function ForgotPasswordPage() {
   const validateStep2 = () => {
     const nextErrors = {};
     if (!token.trim()) {
-      nextErrors.token = "Vui lòng nhập mã token đặt lại mật khẩu.";
+      nextErrors.token = t(
+        "Vui lòng nhập mã token đặt lại mật khẩu.",
+        "Please enter your password reset token."
+      );
     }
     if (newPassword.length < 6) {
-      nextErrors.newPassword = "Mật khẩu mới phải có ít nhất 6 ký tự.";
+      nextErrors.newPassword = t(
+        "Mật khẩu mới phải có ít nhất 6 ký tự.",
+        "New password must be at least 6 characters."
+      );
     }
     if (confirmPassword !== newPassword) {
-      nextErrors.confirmPassword = "Mật khẩu xác nhận không khớp.";
+      nextErrors.confirmPassword = t(
+        "Mật khẩu xác nhận không khớp.",
+        "Passwords do not match."
+      );
     }
     return nextErrors;
   };
@@ -76,7 +87,12 @@ export default function ForgotPasswordPage() {
     setIsSubmitting(true);
     try {
       const response = await authApi.forgotPassword(email.trim());
-      toast.success(response.message || "Vui lòng kiểm tra email của bạn!");
+      toast.success(
+        t(
+          response.message || "Vui lòng kiểm tra email của bạn!",
+          "Please check your email for the reset code!"
+        )
+      );
 
       // If token is returned directly (e.g. development environment)
       if (response.resetToken) {
@@ -86,7 +102,10 @@ export default function ForgotPasswordPage() {
     } catch (error) {
       const parsed = extractApiError(
         error,
-        "Không thể gửi yêu cầu đặt lại mật khẩu. Vui lòng thử lại."
+        t(
+          "Không thể gửi yêu cầu đặt lại mật khẩu. Vui lòng thử lại.",
+          "Could not send reset request. Please try again."
+        )
       );
       if (Object.keys(parsed.fieldErrors).length > 0) {
         setErrors(parsed.fieldErrors);
@@ -114,12 +133,20 @@ export default function ForgotPasswordPage() {
         token: token.trim(),
         newPassword,
       });
-      toast.success(response.message || "Đã cập nhật mật khẩu thành công!");
+      toast.success(
+        t(
+          response.message || "Đã cập nhật mật khẩu thành công!",
+          "Password updated successfully!"
+        )
+      );
       setStep(3);
     } catch (error) {
       const parsed = extractApiError(
         error,
-        "Đặt lại mật khẩu thất bại. Mã token có thể đã hết hạn."
+        t(
+          "Đặt lại mật khẩu thất bại. Mã token có thể đã hết hạn.",
+          "Password reset failed. The token may have expired."
+        )
       );
       if (Object.keys(parsed.fieldErrors).length > 0) {
         setErrors(parsed.fieldErrors);
@@ -136,7 +163,10 @@ export default function ForgotPasswordPage() {
       <AuthVisualShowcase />
 
       {/* RIGHT: Forgot Password Form */}
-      <div className="flex lg:col-span-5 flex-col items-center justify-center px-6 py-12 sm:px-10">
+      <div className="relative flex lg:col-span-5 flex-col items-center justify-center px-6 py-12 sm:px-10">
+        <div className="absolute top-5 right-5">
+          <LanguageSwitcher />
+        </div>
         <div className="w-full max-w-[380px]">
           {/* Logo */}
           <div className="text-center">
@@ -155,10 +185,13 @@ export default function ForgotPasswordPage() {
             <>
               <div className="mt-7 text-center">
                 <h1 className="text-2xl font-bold tracking-tight text-[#1F1A17]">
-                  Quên mật khẩu
+                  {t("Quên mật khẩu", "Forgot Password")}
                 </h1>
                 <p className="mt-2 text-xs text-stone-500">
-                  Nhập địa chỉ email của bạn để nhận mã khôi phục mật khẩu.
+                  {t(
+                    "Nhập địa chỉ email của bạn để nhận mã khôi phục mật khẩu.",
+                    "Enter your email address to receive a password reset token."
+                  )}
                 </p>
               </div>
 
@@ -179,7 +212,7 @@ export default function ForgotPasswordPage() {
                       type="email"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
-                      placeholder="Địa chỉ email"
+                      placeholder={t("Địa chỉ email", "Email address")}
                       className="w-full rounded-xl border border-stone-200 bg-white px-4 py-3 text-sm text-[#1F1A17] placeholder:text-stone-400 outline-none transition focus:border-[#3B52DE] focus:ring-1 focus:ring-[#3B52DE]"
                     />
                     <div className="pointer-events-none absolute top-1/2 right-3.5 -translate-y-1/2 text-stone-400">
@@ -197,7 +230,9 @@ export default function ForgotPasswordPage() {
                     disabled={isSubmitting}
                     className="w-full rounded-full bg-[#3B52DE] py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#2F43C2] active:scale-[0.99] disabled:opacity-60 cursor-pointer"
                   >
-                    {isSubmitting ? "Đang gửi..." : "Gửi mã đặt lại mật khẩu"}
+                    {isSubmitting
+                      ? t("Đang gửi...", "Sending...")
+                      : t("Gửi mã đặt lại mật khẩu", "Send Reset Token")}
                   </button>
                 </div>
               </form>
@@ -208,7 +243,10 @@ export default function ForgotPasswordPage() {
                   onClick={() => setStep(2)}
                   className="text-xs text-stone-500 underline decoration-dotted underline-offset-4 hover:text-[#3B52DE] transition cursor-pointer"
                 >
-                  Đã có mã token? Nhập tại đây
+                  {t(
+                    "Đã có mã token? Nhập tại đây",
+                    "Already have a token? Enter it here"
+                  )}
                 </button>
               </div>
             </>
@@ -219,10 +257,13 @@ export default function ForgotPasswordPage() {
             <>
               <div className="mt-7 text-center">
                 <h1 className="text-2xl font-bold tracking-tight text-[#1F1A17]">
-                  Đặt mật khẩu mới
+                  {t("Đặt mật khẩu mới", "Set New Password")}
                 </h1>
                 <p className="mt-2 text-xs text-stone-500">
-                  Nhập mã token xác thực và mật khẩu mới của bạn bên dưới.
+                  {t(
+                    "Nhập mã token xác thực và mật khẩu mới của bạn bên dưới.",
+                    "Enter your verification token and new password below."
+                  )}
                 </p>
               </div>
 
@@ -243,7 +284,7 @@ export default function ForgotPasswordPage() {
                       type="text"
                       value={token}
                       onChange={(e) => setToken(e.target.value)}
-                      placeholder="Mã token xác thực"
+                      placeholder={t("Mã token xác thực", "Verification token")}
                       className="w-full rounded-xl border border-stone-200 bg-white px-4 py-3 text-sm font-mono text-[#1F1A17] placeholder:font-sans placeholder:text-stone-400 outline-none transition focus:border-[#3B52DE] focus:ring-1 focus:ring-[#3B52DE]"
                     />
                     <div className="pointer-events-none absolute top-1/2 right-3.5 -translate-y-1/2 text-stone-400">
@@ -261,13 +302,20 @@ export default function ForgotPasswordPage() {
                       type={showPassword ? "text" : "password"}
                       value={newPassword}
                       onChange={(e) => setNewPassword(e.target.value)}
-                      placeholder="Mật khẩu mới (tối thiểu 6 ký tự)"
+                      placeholder={t(
+                        "Mật khẩu mới (tối thiểu 6 ký tự)",
+                        "New password (min. 6 characters)"
+                      )}
                       className="w-full rounded-xl border border-stone-200 bg-white px-4 py-3 pr-11 text-sm text-[#1F1A17] placeholder:text-stone-400 outline-none transition focus:border-[#3B52DE] focus:ring-1 focus:ring-[#3B52DE]"
                     />
                     <button
                       type="button"
                       onClick={() => setShowPassword((prev) => !prev)}
-                      aria-label={showPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
+                      aria-label={
+                        showPassword
+                          ? t("Ẩn mật khẩu", "Hide password")
+                          : t("Hiện mật khẩu", "Show password")
+                      }
                       className="absolute top-1/2 right-3.5 -translate-y-1/2 text-stone-400 hover:text-stone-600 cursor-pointer transition"
                     >
                       {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
@@ -286,7 +334,10 @@ export default function ForgotPasswordPage() {
                       type={showConfirmPassword ? "text" : "password"}
                       value={confirmPassword}
                       onChange={(e) => setConfirmPassword(e.target.value)}
-                      placeholder="Xác nhận mật khẩu mới"
+                      placeholder={t(
+                        "Xác nhận mật khẩu mới",
+                        "Confirm new password"
+                      )}
                       className="w-full rounded-xl border border-stone-200 bg-white px-4 py-3 pr-11 text-sm text-[#1F1A17] placeholder:text-stone-400 outline-none transition focus:border-[#3B52DE] focus:ring-1 focus:ring-[#3B52DE]"
                     />
                     <button
@@ -294,8 +345,8 @@ export default function ForgotPasswordPage() {
                       onClick={() => setShowConfirmPassword((prev) => !prev)}
                       aria-label={
                         showConfirmPassword
-                          ? "Ẩn mật khẩu xác nhận"
-                          : "Hiện mật khẩu xác nhận"
+                          ? t("Ẩn mật khẩu xác nhận", "Hide confirm password")
+                          : t("Hiện mật khẩu xác nhận", "Show confirm password")
                       }
                       className="absolute top-1/2 right-3.5 -translate-y-1/2 text-stone-400 hover:text-stone-600 cursor-pointer transition"
                     >
@@ -319,7 +370,9 @@ export default function ForgotPasswordPage() {
                     disabled={isSubmitting}
                     className="w-full rounded-full bg-[#3B52DE] py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#2F43C2] active:scale-[0.99] disabled:opacity-60 cursor-pointer"
                   >
-                    {isSubmitting ? "Đang cập nhật..." : "Cập nhật mật khẩu"}
+                    {isSubmitting
+                      ? t("Đang cập nhật...", "Updating...")
+                      : t("Cập nhật mật khẩu", "Update Password")}
                   </button>
                 </div>
               </form>
@@ -330,7 +383,10 @@ export default function ForgotPasswordPage() {
                   onClick={() => setStep(1)}
                   className="text-xs text-stone-500 underline decoration-dotted underline-offset-4 hover:text-[#3B52DE] transition cursor-pointer"
                 >
-                  Cần gửi lại email hoặc mã token khác?
+                  {t(
+                    "Cần gửi lại email hoặc mã token khác?",
+                    "Need to resend email or get a new token?"
+                  )}
                 </button>
               </div>
             </>
@@ -343,11 +399,13 @@ export default function ForgotPasswordPage() {
                 <CheckCircle2 size={32} />
               </div>
               <h2 className="text-2xl font-bold tracking-tight text-[#1F1A17]">
-                Đổi mật khẩu thành công!
+                {t("Đổi mật khẩu thành công!", "Password Updated!")}
               </h2>
               <p className="text-xs text-stone-500 leading-relaxed">
-                Mật khẩu của bạn đã được thay đổi thành công. Bạn có thể đăng
-                nhập ngay với mật khẩu mới.
+                {t(
+                  "Mật khẩu của bạn đã được thay đổi thành công. Bạn có thể đăng nhập ngay với mật khẩu mới.",
+                  "Your password has been updated. You can now sign in with your new password."
+                )}
               </p>
               <div className="pt-3">
                 <button
@@ -355,7 +413,7 @@ export default function ForgotPasswordPage() {
                   onClick={() => navigate(ROUTE_PATHS.LOGIN, { replace: true })}
                   className="w-full rounded-full bg-[#3B52DE] py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#2F43C2] active:scale-[0.99] cursor-pointer"
                 >
-                  Tiếp tục đăng nhập
+                  {t("Tiếp tục đăng nhập", "Continue to Sign In")}
                 </button>
               </div>
             </div>
@@ -368,7 +426,7 @@ export default function ForgotPasswordPage() {
               className="inline-flex items-center gap-1.5 text-xs font-medium text-stone-600 hover:text-[#3B52DE] transition"
             >
               <ArrowLeft size={14} />
-              <span>Quay lại Đăng nhập</span>
+              <span>{t("Quay lại Đăng nhập", "Back to Sign In")}</span>
             </Link>
           </div>
         </div>

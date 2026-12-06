@@ -12,9 +12,17 @@ import {
   ROUTE_PATHS,
 } from "../../constants/roles";
 import { useAuth } from "../../hooks/useAuth";
+import { useLanguage } from "../../hooks/useLanguage";
+
+const ROLE_LABELS_EN = {
+  admin: "Administrator",
+  couple: "Couple",
+  guest: "Guest",
+};
 
 export default function UnauthorizedPage() {
   const { user, isAuthenticated, logout } = useAuth();
+  const { language, t } = useLanguage();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -24,12 +32,15 @@ export default function UnauthorizedPage() {
     : [];
   const deniedPath = location.state?.from?.pathname || "";
 
+  const formatRole = (role) =>
+    language === "en"
+      ? ROLE_LABELS_EN[role] || ROLE_LABELS[role] || role
+      : ROLE_LABELS[role] || role;
+
   const currentRoleLabel = currentRole
-    ? ROLE_LABELS[currentRole] || currentRole
-    : "Chưa đăng nhập";
-  const requiredRoleLabels = requiredRoles.map(
-    (role) => ROLE_LABELS[role] || role
-  );
+    ? formatRole(currentRole)
+    : t("Chưa đăng nhập", "Not signed in");
+  const requiredRoleLabels = requiredRoles.map(formatRole);
 
   const handleGoMyWorkspace = () => {
     if (isAuthenticated) {
@@ -58,30 +69,39 @@ export default function UnauthorizedPage() {
           403 · Forbidden
         </p>
         <h1 className="font-display mt-2 text-3xl font-semibold text-[#2C2117] sm:text-4xl">
-          Không có quyền truy cập
+          {t("Không có quyền truy cập", "Access denied")}
         </h1>
         <p className="mt-2.5 text-sm leading-relaxed text-[#7D6D5E]">
-          Tài khoản hiện tại không đủ phân quyền để mở khu vực quản trị này.
+          {t(
+            "Tài khoản hiện tại không đủ phân quyền để mở khu vực quản trị này.",
+            "Your current account does not have permission to access this area."
+          )}
         </p>
 
         <div className="mt-6 space-y-2 rounded-xl border border-[#EAE3D8] bg-[#F6F2EA]/70 p-4 text-left text-xs text-[#5A4228]">
           {deniedPath && (
             <div className="flex items-center justify-between gap-2">
-              <span className="text-[#8C7A68]">Đường dẫn yêu cầu:</span>
+              <span className="text-[#8C7A68]">
+                {t("Đường dẫn yêu cầu:", "Requested path:")}
+              </span>
               <code className="font-mono-num rounded bg-white px-2 py-0.5 font-semibold text-[#2C2117]">
                 {deniedPath}
               </code>
             </div>
           )}
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[#8C7A68]">Vai trò hiện tại:</span>
+            <span className="text-[#8C7A68]">
+              {t("Vai trò hiện tại:", "Current role:")}
+            </span>
             <span className="rounded-full bg-[#EFE6D6] px-2.5 py-0.5 font-semibold text-[#7A5622]">
               {currentRoleLabel}
             </span>
           </div>
           {requiredRoleLabels.length > 0 && (
             <div className="flex items-center justify-between gap-2">
-              <span className="text-[#8C7A68]">Quyền được phép:</span>
+              <span className="text-[#8C7A68]">
+                {t("Quyền được phép:", "Allowed roles:")}
+              </span>
               <span className="rounded-full bg-[#2F241D] px-2.5 py-0.5 font-semibold text-[#E8CD94]">
                 {requiredRoleLabels.join(", ")}
               </span>
@@ -97,7 +117,9 @@ export default function UnauthorizedPage() {
           >
             <LayoutDashboard size={14} />
             <span>
-              {isAuthenticated ? "Về không gian của tôi" : "Đi tới Đăng nhập"}
+              {isAuthenticated
+                ? t("Về không gian của tôi", "Go to my workspace")
+                : t("Đi tới Đăng nhập", "Go to Login")}
             </span>
           </button>
 
@@ -107,7 +129,7 @@ export default function UnauthorizedPage() {
             className="inline-flex items-center gap-1.5 rounded-xl border border-[#DFD5C5] bg-white px-4 py-2.5 text-xs font-semibold text-[#2C2117] transition hover:border-[#C5A059]"
           >
             <ArrowLeft size={14} />
-            <span>Quay lại</span>
+            <span>{t("Quay lại", "Go back")}</span>
           </button>
 
           <button
@@ -116,7 +138,7 @@ export default function UnauthorizedPage() {
             className="inline-flex items-center gap-1.5 rounded-xl border border-[#DFD5C5] bg-white px-4 py-2.5 text-xs font-semibold text-[#2C2117] transition hover:border-[#C5A059]"
           >
             <Home size={14} />
-            <span>Trang chủ</span>
+            <span>{t("Trang chủ", "Home")}</span>
           </button>
         </div>
 
@@ -128,7 +150,12 @@ export default function UnauthorizedPage() {
               className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#8C7A68] transition hover:text-rose-600"
             >
               <LogOut size={13} />
-              <span>Đăng xuất và đổi tài khoản khác</span>
+              <span>
+                {t(
+                  "Đăng xuất và đổi tài khoản khác",
+                  "Sign out and switch account"
+                )}
+              </span>
             </button>
           </div>
         )}

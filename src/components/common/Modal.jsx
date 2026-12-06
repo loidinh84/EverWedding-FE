@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
+import { useLanguage } from "../../hooks/useLanguage";
 
 const SIZE_CLASSES = {
   sm: "max-w-sm",
@@ -30,6 +31,7 @@ export default function Modal({
   closeOnOverlay = true,
   showCloseButton = true,
 }) {
+  const { t } = useLanguage();
   const dialogRef = useRef(null);
   const onCloseRef = useRef(onClose);
 
@@ -86,7 +88,7 @@ export default function Modal({
                 type="button"
                 onClick={onClose}
                 className="rounded-lg p-1.5 text-gray-400 transition hover:bg-gray-100 hover:text-gray-700"
-                aria-label="Đóng"
+                aria-label={t("Đóng", "Close")}
               >
                 <X size={20} />
               </button>

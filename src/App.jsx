@@ -6,6 +6,7 @@ import {
   ROUTE_PATHS,
 } from "./constants/roles";
 import { useAuth } from "./hooks/useAuth";
+import { useLanguage } from "./hooks/useLanguage";
 import ProtectedRoute from "./routes/ProtectedRoute";
 import PublicOnlyRoute from "./routes/PublicOnlyRoute";
 
@@ -32,11 +33,14 @@ const UnauthorizedPage = lazy(() => import("./pages/errors/UnauthorizedPage"));
 const NotFoundPage = lazy(() => import("./pages/errors/NotFoundPage"));
 
 function PageLoader() {
+  const { t } = useLanguage();
   return (
     <div className="min-h-screen bg-[#FAF8F5] flex items-center justify-center">
       <div className="flex flex-col items-center gap-3 text-stone-500">
         <div className="h-7 w-7 animate-spin rounded-full border-2 border-stone-300 border-t-[#1F1A17]" />
-        <span className="text-xs font-medium tracking-wide">Đang tải...</span>
+        <span className="text-xs font-medium tracking-wide">
+          {t("Đang tải...", "Loading...")}
+        </span>
       </div>
     </div>
   );

@@ -42,6 +42,18 @@ export default function PublicWeddingPage() {
   const [pwdError, setPwdError] = useState("");
   const [verifyingPwd, setVerifyingPwd] = useState(false);
 
+  const activeLang =
+    siteLangOverride ||
+    (siteData?.features?.website_config?.defaultLanguage === "en"
+      ? "en"
+      : language);
+  const t = (viText, enText) => (activeLang === "en" ? enText : viText);
+  const handleToggleSiteLang = () => {
+    const next = activeLang === "en" ? "vi" : "en";
+    setSiteLangOverride(next);
+    setLanguage(next);
+  };
+
   useEffect(() => {
     let active = true;
     weddingApi
@@ -66,7 +78,9 @@ export default function PublicWeddingPage() {
   const handleUnlock = async (e) => {
     e.preventDefault();
     if (!pwdInput.trim()) {
-      setPwdError("Vui lòng nhập mật khẩu sự kiện.");
+      setPwdError(
+        t("Vui lòng nhập mật khẩu sự kiện.", "Please enter the event password.")
+      );
       return;
     }
     setPwdError("");
@@ -76,23 +90,15 @@ export default function PublicWeddingPage() {
       setUnlocked(true);
     } catch (err) {
       setPwdError(
-        err?.response?.data?.message || "Mật khẩu sự kiện không chính xác."
+        err?.response?.data?.message ||
+          t(
+            "Mật khẩu sự kiện không chính xác.",
+            "Incorrect event password. Please try again."
+          )
       );
     } finally {
       setVerifyingPwd(false);
     }
-  };
-
-  const activeLang =
-    siteLangOverride ||
-    (siteData?.features?.website_config?.defaultLanguage === "en"
-      ? "en"
-      : language);
-  const t = (viText, enText) => (activeLang === "en" ? enText : viText);
-  const handleToggleSiteLang = () => {
-    const next = activeLang === "en" ? "vi" : "en";
-    setSiteLangOverride(next);
-    setLanguage(next);
   };
 
   if (loading) {
@@ -270,7 +276,10 @@ export default function PublicWeddingPage() {
             <div className="bg-[#1F1A17] text-white px-5 py-3 text-center text-xs">
               <div className="inline-flex items-center gap-1.5 font-semibold text-amber-200">
                 <Megaphone size={13} />
-                <span>{webConfig.announcementTitle || "Thông báo quan trọng"}</span>
+                <span>
+                  {webConfig.announcementTitle ||
+                    t("Thông báo quan trọng", "Important Announcement")}
+                </span>
               </div>
               {webConfig.announcementMessage && (
                 <p className="mt-0.5 text-stone-200">{webConfig.announcementMessage}</p>
