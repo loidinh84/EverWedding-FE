@@ -1,6 +1,7 @@
 import { Suspense, lazy } from "react";
 import { Navigate, Route, Routes, useNavigate } from "react-router-dom";
 import {
+  ADMIN_ALLOWED_ROLES,
   DASHBOARD_ALLOWED_ROLES,
   getDefaultRouteByRole,
   ROUTE_PATHS,
@@ -28,6 +29,9 @@ const EventSettingsPage = lazy(() =>
 );
 const WebsiteDesignPage = lazy(() =>
   import("./pages/features/WebsiteDesignPage")
+);
+const AdminDashboardPage = lazy(() =>
+  import("./pages/admin/AdminDashboardPage")
 );
 const UnauthorizedPage = lazy(() => import("./pages/errors/UnauthorizedPage"));
 const NotFoundPage = lazy(() => import("./pages/errors/NotFoundPage"));
@@ -114,6 +118,16 @@ function App() {
           <Route
             path="/dashboard/*"
             element={<Navigate to={ROUTE_PATHS.EVENT_HUB} replace />}
+          />
+        </Route>
+
+        <Route
+          element={<ProtectedRoute allowedRoles={ADMIN_ALLOWED_ROLES} />}
+        >
+          <Route path={ROUTE_PATHS.ADMIN} element={<AdminDashboardPage />} />
+          <Route
+            path={`${ROUTE_PATHS.ADMIN}/*`}
+            element={<AdminDashboardPage />}
           />
         </Route>
 

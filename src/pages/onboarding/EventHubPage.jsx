@@ -43,6 +43,15 @@ import CollaboratorsModal from "./CollaboratorsModal";
 import FeedbackModal from "./FeedbackModal";
 import { CLOUD_ASSETS } from "../../constants/cloudAssets";
 
+const RELEASED_SPRINT3_ROUTES = new Set([
+  ROUTE_PATHS.EVENT_HUB,
+  ROUTE_PATHS.WEBSITE_DESIGN,
+  ROUTE_PATHS.WEBSITE_PREVIEW,
+  ROUTE_PATHS.EVENT_SETTINGS,
+  ROUTE_PATHS.CREATE_EVENT,
+  ROUTE_PATHS.WEDDING_SETUP,
+]);
+
 const heroWedding = CLOUD_ASSETS.HERO_WEDDING;
 import {
   COLOR_THEMES,
@@ -384,6 +393,15 @@ export default function EventHubPage() {
       return;
     }
     if (tile.route) {
+      if (!RELEASED_SPRINT3_ROUTES.has(tile.route)) {
+        toast.info(
+          t(
+            `Tính năng "${tile.label}" dự kiến phát hành ở Sprint 4–5.`,
+            `"${tile.labelEn || tile.label}" is scheduled for Sprint 4–5.`
+          )
+        );
+        return;
+      }
       navigate(tile.route, { state: { wedding, ...(tile.state || {}) } });
       return;
     }
@@ -393,17 +411,25 @@ export default function EventHubPage() {
   const handleOpenSubItem = (sub) => {
     setOpenTileKey(null);
     if (sub.route) {
+      if (!RELEASED_SPRINT3_ROUTES.has(sub.route)) {
+        toast.info(
+          t(
+            `Tính năng "${sub.label}" dự kiến phát hành ở Sprint 4–5.`,
+            `"${sub.labelEn || sub.label}" is scheduled for Sprint 4–5.`
+          )
+        );
+        return;
+      }
       navigate(sub.route, { state: { wedding, ...(sub.state || {}) } });
       return;
     }
     if (sub.dashboardKey) {
-      if (sub.dashboardKey === "album") {
-        navigate(ROUTE_PATHS.PHOTO_MOMENTS, { state: { wedding } });
-      } else if (sub.dashboardKey === "budget") {
-        navigate(ROUTE_PATHS.REGISTRY, { state: { wedding } });
-      } else {
-        navigate(ROUTE_PATHS.EVENT_HUB);
-      }
+      toast.info(
+        t(
+          "Tính năng này dự kiến phát hành ở Sprint 4–5.",
+          "This feature is scheduled for Sprint 4–5."
+        )
+      );
     }
   };
 
