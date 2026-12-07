@@ -86,7 +86,17 @@ export default function PublicWeddingPage() {
     setPwdError("");
     setVerifyingPwd(true);
     try {
-      await weddingApi.verifyPublicSitePassword(slug, pwdInput.trim());
+      const unlockedData = await weddingApi.verifyPublicSitePassword(
+        slug,
+        pwdInput.trim()
+      );
+      if (unlockedData?.wedding && unlockedData?.features) {
+        setSiteData({
+          wedding: unlockedData.wedding,
+          features: unlockedData.features,
+          locked: false,
+        });
+      }
       setUnlocked(true);
     } catch (err) {
       setPwdError(
