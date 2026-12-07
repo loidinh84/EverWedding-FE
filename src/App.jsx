@@ -1,16 +1,139 @@
+import { Suspense, lazy } from "react";
+import { Navigate, Route, Routes, useNavigate } from "react-router-dom";
+import {
+  ADMIN_ALLOWED_ROLES,
+  DASHBOARD_ALLOWED_ROLES,
+  getDefaultRouteByRole,
+  ROUTE_PATHS,
+} from "./constants/roles";
+import { useAuth } from "./hooks/useAuth";
+import { useLanguage } from "./hooks/useLanguage";
+import ProtectedRoute from "./routes/ProtectedRoute";
+import PublicOnlyRoute from "./routes/PublicOnlyRoute";
+
+const Landing = lazy(() => import("./pages/landing/Landing"));
+const PublicWeddingPage = lazy(() => import("./pages/PublicWeddingPage"));
+const LoginPage = lazy(() => import("./pages/auth/LoginPage"));
+const RegisterPage = lazy(() => import("./pages/auth/RegisterPage"));
+const ForgotPasswordPage = lazy(() =>
+  import("./pages/auth/ForgotPasswordPage")
+);
+const CreateEventPage = lazy(() => import("./pages/onboarding/CreateEventPage"));
+const WeddingSetupPage = lazy(() => import("./pages/onboarding/WeddingSetupPage"));
+const EventHubPage = lazy(() => import("./pages/onboarding/EventHubPage"));
+const WebsitePreviewPage = lazy(() =>
+  import("./pages/onboarding/WebsitePreviewPage")
+);
+const EventSettingsPage = lazy(() =>
+  import("./pages/onboarding/EventSettingsPage")
+);
+const WebsiteDesignPage = lazy(() =>
+  import("./pages/features/WebsiteDesignPage")
+);
+const AdminDashboardPage = lazy(() =>
+  import("./pages/admin/AdminDashboardPage")
+);
+const UnauthorizedPage = lazy(() => import("./pages/errors/UnauthorizedPage"));
+const NotFoundPage = lazy(() => import("./pages/errors/NotFoundPage"));
+
+function PageLoader() {
+  const { t } = useLanguage();
+  return (
+    <div className="min-h-screen bg-[#FAF8F5] flex items-center justify-center">
+      <div className="flex flex-col items-center gap-3 text-stone-500">
+        <div className="h-7 w-7 animate-spin rounded-full border-2 border-stone-300 border-t-[#1F1A17]" />
+        <span className="text-xs font-medium tracking-wide">
+          {t("Đang tải...", "Loading...")}
+        </span>
+      </div>
+    </div>
+  );
+}
+
+function HomeRoute() {
+  const navigate = useNavigate();
+  const { user, isAuthenticated } = useAuth();
+
+  return (
+    <Landing
+      onOpenDashboard={() =>
+        navigate(
+          isAuthenticated ? getDefaultRouteByRole(user?.role) : ROUTE_PATHS.LOGIN
+        )
+      }
+    />
+  );
+}
+
 function App() {
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center bg-[#FAF8F5] px-6 text-center text-[#231F1C]">
-      <span className="rounded-full border border-[#EAE3DB] bg-white px-4 py-1.5 text-xs font-semibold tracking-wider text-[#5239D8] uppercase">
-        EverWedding Platform
-      </span>
-      <h1 className="font-display mt-5 text-4xl font-medium tracking-tight sm:text-5xl">
-        Ever<span className="italic text-[#C5A059]">Wedding</span> Frontend
-      </h1>
-      <p className="mt-3 max-w-md text-sm text-stone-500">
-        Dự án đã được khởi tạo thành công. Tạo nhánh feature theo mã Jira từ nhánh develop để bắt đầu phát triển.
-      </p>
-    </main>
+    <Suspense fallback={<PageLoader />}>
+      <Routes>
+        <Route path={ROUTE_PATHS.HOME} element={<HomeRoute />} />
+        <Route path="/w/:slug" element={<PublicWeddingPage />} />
+        <Route
+          path={ROUTE_PATHS.WEBSITE_PREVIEW}
+          element={<WebsitePreviewPage />}
+        />
+        <Route
+          path={ROUTE_PATHS.UNAUTHORIZED}
+          element={<UnauthorizedPage />}
+        />
+        <Route path="/unauthorized" element={<UnauthorizedPage />} />
+
+        <Route element={<PublicOnlyRoute />}>
+          <Route path={ROUTE_PATHS.LOGIN} element={<LoginPage />} />
+          <Route path={ROUTE_PATHS.REGISTER} element={<RegisterPage />} />
+          <Route
+            path={ROUTE_PATHS.FORGOT_PASSWORD}
+            element={<ForgotPasswordPage />}
+          />
+          <Route
+            path={ROUTE_PATHS.RESET_PASSWORD}
+            element={<ForgotPasswordPage />}
+          />
+        </Route>
+
+        <Route
+          element={<ProtectedRoute allowedRoles={DASHBOARD_ALLOWED_ROLES} />}
+        >
+          <Route path={ROUTE_PATHS.CREATE_EVENT} element={<CreateEventPage />} />
+          <Route
+            path={ROUTE_PATHS.WEDDING_SETUP}
+            element={<WeddingSetupPage />}
+          />
+          <Route path={ROUTE_PATHS.EVENT_HUB} element={<EventHubPage />} />
+          <Route
+            path={ROUTE_PATHS.EVENT_SETTINGS}
+            element={<EventSettingsPage />}
+          />
+          <Route
+            path={ROUTE_PATHS.WEBSITE_DESIGN}
+            element={<WebsiteDesignPage />}
+          />
+          <Route
+            path="/dashboard"
+            element={<Navigate to={ROUTE_PATHS.EVENT_HUB} replace />}
+          />
+          <Route
+            path="/dashboard/*"
+            element={<Navigate to={ROUTE_PATHS.EVENT_HUB} replace />}
+          />
+        </Route>
+
+        <Route
+          element={<ProtectedRoute allowedRoles={ADMIN_ALLOWED_ROLES} />}
+        >
+          <Route path={ROUTE_PATHS.ADMIN} element={<AdminDashboardPage />} />
+          <Route
+            path={`${ROUTE_PATHS.ADMIN}/*`}
+            element={<AdminDashboardPage />}
+          />
+        </Route>
+
+        <Route path="*" element={<NotFoundPage />} />
+      </Routes>
+    </Suspense>
   );
 }
 

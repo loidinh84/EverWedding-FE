@@ -18,6 +18,7 @@
   }
 }
 
+/* ===== Animations cho common UI components ===== */
 @keyframes ew-fade-in {
   from {
     opacity: 0;
@@ -38,14 +39,127 @@
   }
 }
 
+@keyframes ew-slide-up {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes ew-pop-in {
+  from {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes ew-float-slow {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes ew-ken-burns {
+  0% {
+    transform: scale(1) translate3d(0, 0, 0);
+  }
+  50% {
+    transform: scale(1.07) translate3d(-1%, -1%, 0);
+  }
+  100% {
+    transform: scale(1) translate3d(0, 0, 0);
+  }
+}
+
+@keyframes ew-sheen-sweep {
+  0% {
+    transform: translateX(-140%) skewX(-20deg);
+  }
+  100% {
+    transform: translateX(220%) skewX(-20deg);
+  }
+}
+
 .ew-fade-in {
-  animation: ew-fade-in 0.2s ease-out;
+  animation: ew-fade-in 0.2s ease-out both;
+}
+
+@keyframes ew-invitation-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-fade-in {
+  animation: ew-fade-in 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-invitation-reveal {
+  animation: ew-invitation-reveal 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .ew-zoom-in {
-  animation: ew-zoom-in 0.2s ease-out;
+  animation: ew-zoom-in 0.22s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
+.ew-slide-up {
+  animation: ew-slide-up 0.38s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.ew-pop-in {
+  animation: ew-pop-in 0.36s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.ew-float-slow {
+  animation: ew-float-slow 5s ease-in-out infinite;
+}
+
+.ew-ken-burns {
+  animation: ew-ken-burns 20s ease-in-out infinite;
+}
+
+.ew-card-sheen {
+  position: relative;
+  overflow: hidden;
+}
+
+.ew-card-sheen::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 50%;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.55) 50%,
+    transparent 100%
+  );
+  transform: translateX(-140%) skewX(-20deg);
+  pointer-events: none;
+}
+
+.ew-card-sheen:hover::after {
+  animation: ew-sheen-sweep 0.9s ease-out;
+}
+
+/* ===== Marquee cho Landing Page ===== */
 @keyframes everweb-marquee {
   0% {
     transform: translateX(0%);
@@ -81,4 +195,51 @@
 }
 .ew-no-scrollbar::-webkit-scrollbar {
   display: none;
+}
+
+/* ===== Đồng bộ Toast Notification kiểu nền kính (Glassmorphism) ===== */
+.Toastify__toast {
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.72) 0%,
+    rgba(250, 248, 245, 0.52) 100%
+  ) !important;
+  backdrop-filter: blur(20px) saturate(180%) !important;
+  -webkit-backdrop-filter: blur(20px) saturate(180%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.75) !important;
+  border-radius: 18px !important;
+  color: #1f1a17 !important;
+  box-shadow:
+    0 16px 38px -12px rgba(31, 26, 23, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9) !important;
+  font-family: "Be Vietnam Pro", system-ui, sans-serif !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+}
+
+.Toastify__close-button {
+  color: #7d6d5e !important;
+  opacity: 0.75 !important;
+}
+
+.Toastify__close-button:hover {
+  color: #1f1a17 !important;
+  opacity: 1 !important;
+}
+
+.Toastify__progress-bar {
+  height: 3px !important;
+  border-radius: 999px !important;
+}
+
+.Toastify__progress-bar--info {
+  background: linear-gradient(90deg, #3b52de, #6366f1) !important;
+}
+
+.Toastify__progress-bar--success {
+  background: linear-gradient(90deg, #10b981, #34d399) !important;
+}
+
+.Toastify__progress-bar--error {
+  background: linear-gradient(90deg, #ef4444, #f87171) !important;
 }
