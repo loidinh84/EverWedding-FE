@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { useLanguage } from "../../hooks/useLanguage";
 import weddingApi from "../../services/weddingApi";
+import { extractApiError } from "../../services/api";
 import useToast from "./Toast/useToast";
 
 const COMPANION_OPTIONS = [
@@ -114,106 +115,40 @@ export default function PublicRsvpModal({ isOpen, onClose, wedding }) {
     setIsSubmitting(true);
     try {
       const isAttending = form.attendance === "attending";
-      const statusText = isAttending ? "Vui vẻ nhận lời" : "Tiếc quá không dự được";
-      const rsvpStatus = isAttending ? "Tham dự" : "Từ chối";
+      const companions = isAttending ? Number(form.companions) || 0 : 0;
+      const slug = wedding?.slug;
 
-      // 1. Chuẩn bị bản ghi câu trả lời RSVP
-      const newAnswer = {
-        id: `ans-${Date.now()}`,
-        guest: form.fullName.trim(),
+      if (!slug) {
+        toast.error(
+          t(
+            "Không tìm thấy đường dẫn sự kiện để gửi RSVP.",
+            "Missing event slug to submit RSVP."
+          )
+        );
+        return;
+      }
+
+      // Gọi API công khai POST /api/weddings/public/rsvp/:slug (không cần đăng nhập, đồng bộ thẳng guests + rsvp_responses + rsvp_config)
+      const result = await weddingApi.submitPublicRsvp(slug, {
+        guestName: form.fullName.trim(),
         phone: form.phone.trim(),
         email: form.email.trim(),
-        status: statusText,
+        status: isAttending ? "attending" : "declined",
         attending: isAttending,
-        companions: isAttending ? Number(form.companions) || 0 : 0,
-        meal: isAttending ? form.meal : "—",
-        allergy: form.allergy.trim() || "Không",
-        tableGroup: form.side || "Bạn bè",
-        note: form.wishes.trim() || "Chúc hai bạn trăm năm hạnh phúc!",
-        time: "Vừa xong",
-      };
+        companions,
+        meal: isAttending ? form.meal : "",
+        allergy: form.allergy.trim(),
+        note: form.wishes.trim(),
+      });
 
-      const weddingId = wedding?.id;
-      let currentFeatures = {};
-      if (weddingId) {
-        try {
-          currentFeatures = (await weddingApi.getFeatures(weddingId)) || {};
-        } catch {
-          currentFeatures = {};
-        }
-      }
-
-      // 2. Cập nhật rsvp_config
-      const existingAnswers = Array.isArray(currentFeatures?.rsvp_config?.answers)
-        ? currentFeatures.rsvp_config.answers
-        : [];
-      const nextAnswers = [newAnswer, ...existingAnswers];
-
-      if (weddingId) {
-        await weddingApi.updateFeatureSection(weddingId, "rsvp_config", {
-          answers: nextAnswers,
-        });
-      }
-
-      // 3. Cập nhật vào Danh sách khách mời (collect_contacts.guestList)
-      const existingGuests = Array.isArray(currentFeatures?.collect_contacts?.guestList)
-        ? currentFeatures.collect_contacts.guestList
-        : [];
-
-      const normalizedName = form.fullName.trim().toLowerCase();
-      const existingGuestIndex = existingGuests.findIndex(
-        (g) =>
-          `${g.lastName} ${g.firstName}`.toLowerCase().trim() === normalizedName ||
-          (g.phone && g.phone === form.phone.trim())
-      );
-
-      let nextGuests = [...existingGuests];
-      if (existingGuestIndex >= 0) {
-        nextGuests[existingGuestIndex] = {
-          ...nextGuests[existingGuestIndex],
-          rsvp: rsvpStatus,
-          companions: isAttending ? Number(form.companions) || 0 : 0,
-          side: form.side || nextGuests[existingGuestIndex].side,
-          phone: form.phone.trim() || nextGuests[existingGuestIndex].phone,
-          email: form.email.trim() || nextGuests[existingGuestIndex].email || "",
-        };
-      } else {
-        const parts = form.fullName.trim().split(/\s+/);
-        const firstName = parts.length > 1 ? parts.pop() : parts[0];
-        const lastName = parts.join(" ");
-
-        const createdGuest = {
-          id: `g-${Date.now()}`,
-          lastName,
-          firstName,
-          side: form.side || "Bạn bè",
-          phone: form.phone.trim(),
-          email: form.email.trim(),
-          address: "",
-          rsvp: rsvpStatus,
-          companions: isAttending ? Number(form.companions) || 0 : 0,
-          tag: isAttending ? (form.side || "Khách mời") : "Khách bận",
-          tableId: null,
-          tableName: "Chưa xếp bàn",
-        };
-        nextGuests = [createdGuest, ...nextGuests];
-      }
-
-      if (weddingId) {
-        await weddingApi.updateFeatureSection(weddingId, "collect_contacts", {
-          guestList: nextGuests,
-        });
-      }
-
-      // 4. Bắn sự kiện đồng bộ hóa thời gian thực
       window.dispatchEvent(
         new CustomEvent("everweb:feature-updated", {
-          detail: { section: "rsvp_config", data: { answers: nextAnswers } },
+          detail: { section: "rsvp_config", data: { latestAnswer: result?.answer } },
         })
       );
       window.dispatchEvent(
         new CustomEvent("everweb:feature-updated", {
-          detail: { section: "collect_contacts", data: { guestList: nextGuests } },
+          detail: { section: "collect_contacts", data: { latestGuest: result?.guest } },
         })
       );
 
@@ -232,10 +167,13 @@ export default function PublicRsvpModal({ isOpen, onClose, wedding }) {
     } catch (err) {
       console.error("Lỗi gửi biểu mẫu RSVP:", err);
       toast.error(
-        t(
-          "Không thể gửi phản hồi, vui lòng thử lại.",
-          "Unable to submit RSVP. Please try again."
-        )
+        extractApiError(
+          err,
+          t(
+            "Không thể gửi phản hồi, vui lòng thử lại.",
+            "Unable to submit RSVP. Please try again."
+          )
+        ).message
       );
     } finally {
       setIsSubmitting(false);

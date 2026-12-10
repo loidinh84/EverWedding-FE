@@ -30,12 +30,16 @@ import {
   Mail,
 } from "lucide-react";
 import { Modal, useToast } from "../components/common";
-import { ROUTE_PATHS } from "../constants/roles";
 import {
   INVITATION_TEMPLATES,
   getInvitationTemplateById,
 } from "../constants/invitationTemplates";
-import { getGuestInvitation, getGuests } from "../services/guestApi.js";
+import {
+  getGuestInvitation,
+  getGuests,
+  getGuestStats,
+  respondGuestRsvp,
+} from "../services/guestApi.js";
 import weddingApi from "../services/weddingApi.js";
 import uploadApi from "../services/uploadApi.js";
 import { buildQrCodeUrl } from "../utils/weddingHelpers";
@@ -431,6 +435,7 @@ export default function InvitationPreview() {
   const [mealPreference, setMealPreference] = useState("man"); // "man" | "chay"
   const [dietaryNote, setDietaryNote] = useState("");
   const [wish, setWish] = useState("");
+  const [isSubmittingRsvp, setIsSubmittingRsvp] = useState(false);
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [wishesList, setWishesList] = useState(INITIAL_WISHES);
 
@@ -467,7 +472,7 @@ export default function InvitationPreview() {
   const [viewCount] = useState(() => {
     try {
       const saved = localStorage.getItem("everweb_invitation_view_count");
-      const current = saved ? parseInt(saved, 10) : 168;
+      const current = saved ? parseInt(saved, 10) : 0;
       const hasRecorded = sessionStorage.getItem("everweb_invitation_viewed");
       if (!hasRecorded) {
         sessionStorage.setItem("everweb_invitation_viewed", "true");
@@ -477,7 +482,7 @@ export default function InvitationPreview() {
       }
       return current;
     } catch {
-      return 168;
+      return 1;
     }
   });
 
@@ -591,48 +596,71 @@ export default function InvitationPreview() {
     }
   };
 
-  // Tải danh sách khách mời thật từ Neon DB cho popup Thống kê RSVP
+  // Tải danh sách khách mời & thống kê realtime từ Neon DB cho popup Thống kê RSVP
   const [realDbGuests, setRealDbGuests] = useState(null);
+  const [realDbStats, setRealDbStats] = useState(null);
   useEffect(() => {
     if (!currentWedding?.id || isGuestMode) return;
     let cancelled = false;
-    getGuests(currentWedding.id)
-      .then((rows) => {
-        if (!cancelled && Array.isArray(rows)) {
-          setRealDbGuests(rows);
-        }
-      })
-      .catch(() => {});
+    Promise.all([
+      getGuests(currentWedding.id).catch(() => null),
+      getGuestStats(currentWedding.id).catch(() => null),
+    ]).then(([rows, stats]) => {
+      if (cancelled) return;
+      if (Array.isArray(rows)) setRealDbGuests(rows);
+      if (stats) setRealDbStats(stats);
+    });
     return () => {
       cancelled = true;
     };
-  }, [currentWedding?.id, isGuestMode]);
+  }, [currentWedding?.id, isGuestMode, isStatsModalOpen]);
 
   const effectiveTrackingGuests = useMemo(() => {
-    if (Array.isArray(realDbGuests) && realDbGuests.length > 0) {
-      return realDbGuests.map((row) => ({
-        id: row.id,
-        name: row.full_name,
-        role: row.group?.name || "Khách mời",
-        phone: row.phone || "Chưa cập nhật",
-        group: row.group?.side === "bride" ? "Nhà gái" : "Nhà trai",
-        status:
-          row.rsvp_status === "accepted" || row.rsvp_status === "attending"
+    if (Array.isArray(realDbGuests)) {
+      return realDbGuests.map((row) => {
+        const isAtt =
+          row.rsvp_status === "accepted" || row.rsvp_status === "attending";
+        return {
+          id: row.id,
+          name: row.full_name,
+          role: row.group?.name || "Khách mời",
+          phone: row.phone || "Chưa cập nhật",
+          group: row.group?.side === "bride" ? "Nhà gái" : "Nhà trai",
+          status: isAtt
             ? "attending"
             : row.rsvp_status === "declined"
             ? "declined"
             : "pending",
-        attendingCount: (Number(row.max_companions) || 0) + 1,
-        hasOpened: row.rsvp_status !== "pending",
-        lastOpenedAt: row.rsvp_status !== "pending" ? "Đã phản hồi" : "Chưa mở",
-        viewsCount: row.rsvp_status !== "pending" ? 1 : 0,
-      }));
+          attendingCount: isAtt ? Number(row.attending_count) || 1 : 0,
+          hasOpened: row.rsvp_status !== "pending",
+          lastOpenedAt: row.rsvp_status !== "pending" ? "Đã phản hồi" : "Chưa mở",
+          viewsCount: row.rsvp_status !== "pending" ? 1 : 0,
+        };
+      });
     }
     return trackingGuests;
   }, [realDbGuests, trackingGuests]);
 
-  // Tính toán thống kê khách & RSVP (từ Neon DB nếu có, fallback dữ liệu mẫu)
+  // Tính toán thống kê khách & RSVP realtime trực tiếp từ Neon DB
   const guestStats = useMemo(() => {
+    if (realDbStats) {
+      const total = realDbStats.totalGuests || 0;
+      const attending = realDbStats.attendingGuests || 0;
+      const declined = realDbStats.declinedGuests || 0;
+      const pending = realDbStats.pendingGuests || 0;
+      const responseRate =
+        total > 0 ? Math.round(((attending + declined) / total) * 100) : 0;
+      return {
+        total,
+        attending,
+        declined,
+        pending,
+        viewedNotResponded: 0,
+        notOpened: pending,
+        responseRate,
+      };
+    }
+
     if (Array.isArray(realDbGuests)) {
       const total = realDbGuests.length;
       const attending = realDbGuests.filter(
@@ -644,8 +672,6 @@ export default function InvitationPreview() {
       const pending = realDbGuests.filter(
         (g) => g.rsvp_status === "pending"
       ).length;
-      const viewedNotResponded = 0;
-      const notOpened = pending;
       const responseRate =
         total > 0 ? Math.round(((attending + declined) / total) * 100) : 0;
 
@@ -654,30 +680,22 @@ export default function InvitationPreview() {
         attending,
         declined,
         pending,
-        viewedNotResponded,
-        notOpened,
+        viewedNotResponded: 0,
+        notOpened: pending,
         responseRate,
       };
     }
 
-    const total = 142;
-    const attending = 85;
-    const declined = 12;
-    const pending = 45;
-    const viewedNotResponded = 28;
-    const notOpened = 17;
-    const responseRate = Math.round(((attending + declined) / total) * 100);
-
     return {
-      total,
-      attending,
-      declined,
-      pending,
-      viewedNotResponded,
-      notOpened,
-      responseRate,
+      total: 0,
+      attending: 0,
+      declined: 0,
+      pending: 0,
+      viewedNotResponded: 0,
+      notOpened: 0,
+      responseRate: 0,
     };
-  }, [realDbGuests]);
+  }, [realDbStats, realDbGuests]);
 
   // Lọc danh sách khách theo tab & từ khóa tìm kiếm
   const filteredTrackingGuests = useMemo(() => {
@@ -786,7 +804,10 @@ export default function InvitationPreview() {
   };
 
   const toggleAudio = () => {
-    if (!audioRef.current) return;
+    if (!audioRef.current) {
+      toast.info("Chưa cấu hình đường dẫn nhạc nền cho thiệp cưới này.");
+      return;
+    }
     if (isPlayingAudio) {
       audioRef.current.pause();
       setIsPlayingAudio(false);
@@ -921,18 +942,33 @@ export default function InvitationPreview() {
     `Mung cuoi ${wedding.groom_name} va ${wedding.bride_name}`
   )}&accountName=${encodeURIComponent(wedding.bride_bank.account_name)}`;
 
+  // Đường dẫn bản đồ Google Maps động theo địa điểm tổ chức đám cưới
+  const mapQuery =
+    [wedding.venue_name, wedding.venue_address].filter(Boolean).join(", ") ||
+    "TP. Hồ Chí Minh";
+  const mapEmbedUrl = `https://maps.google.com/maps?q=${encodeURIComponent(
+    mapQuery
+  )}&t=&z=15&ie=UTF8&iwloc=&output=embed`;
+  const musicSrc =
+    customCard?.music_url ||
+    import.meta.env.VITE_WEDDING_AUDIO_URL ||
+    "";
+
   return (
     <div
       className="min-h-screen text-[#221F1C] selection:bg-amber-100 selection:text-stone-900 relative font-sans transition-colors duration-500"
       style={{ backgroundColor: activeTemplate.pageBg }}
     >
-      {/* Audio Element cho nhạc nền cưới */}
-      <audio
-        ref={audioRef}
-        loop
-        src="https://s3-hcm-r2.s3cloud.vn/thiepcuoi-mehappy/audio-templates/custom/1929/363f8830-f18c-4328-86d4-2fc843e20951.mp3"
-        preload="auto"
-      />
+      {/* Audio Element cho nhạc nền cưới (cấu hình qua customCard.music_url hoặc VITE_WEDDING_AUDIO_URL) */}
+      {musicSrc && (
+        <audio
+          ref={audioRef}
+          loop
+          src={musicSrc}
+          preload="none"
+          onError={() => setIsPlayingAudio(false)}
+        />
+      )}
 
       {/* Hidden File Inputs cho việc thay ảnh nhanh trực tiếp */}
       <input
@@ -1004,7 +1040,7 @@ export default function InvitationPreview() {
           MÀN HÌNH 2: NỘI DUNG THIỆP (RENDER THEO TỪNG BỐ CỤC MẪU)
           ============================================================ */}
       {isEnvelopeOpened && (
-        <main className="max-w-[420px] w-full mx-auto bg-white min-h-screen shadow-2xl relative overflow-hidden pb-24 animate-invitation-reveal">
+        <main className="max-w-[420px] w-full mx-auto bg-white min-h-screen shadow-2xl relative overflow-x-clip pb-24 animate-invitation-reveal">
           {activeTemplate.layoutType !== "beach" ? (
             <TemplateLayouts
               template={activeTemplate}
@@ -1230,9 +1266,10 @@ export default function InvitationPreview() {
                 <div className="w-full h-32 bg-stone-100 rounded-lg flex items-center justify-center text-xs text-stone-500 border border-stone-200 relative overflow-hidden">
                   <iframe
                     title="Bản đồ chỉ đường"
-                    src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3800.0!2d105.9!3d18.3!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x0%3A0x0!2zMTjCsDE4JzAwLjAiTiAxMDXCsDU0JzAwLjAiRQ!5e0!3m2!1svi!2s!4v1"
+                    src={mapEmbedUrl}
                     className="w-full h-full border-0 pointer-events-none opacity-85"
                     loading="lazy"
+                    referrerPolicy="no-referrer-when-downgrade"
                   />
                   <div className="absolute inset-0 flex items-center justify-center bg-black/10">
                     <a
@@ -1384,30 +1421,69 @@ export default function InvitationPreview() {
               </div>
             ) : (
               <form
-                onSubmit={(e) => {
+                onSubmit={async (e) => {
                   e.preventDefault();
                   if (!rsvpFullName.trim()) {
                     toast.error("Vui lòng nhập họ và tên của bạn");
                     return;
                   }
-                  if (wish.trim()) {
-                    setWishesList([
-                      {
-                        name: rsvpFullName,
-                        time: "Vừa xong",
-                        relation:
-                          rsvpRelation === "nha_trai"
-                            ? "Nhà trai"
-                            : rsvpRelation === "nha_gai"
-                            ? "Nhà gái"
-                            : "Bạn bè",
-                        content: wish.trim(),
-                      },
-                      ...wishesList,
-                    ]);
+                  const isAtt = rsvpStatus === "attending";
+                  const mealLabel =
+                    mealPreference === "chay" ? "Món chay" : "Món mặn";
+                  setIsSubmittingRsvp(true);
+                  try {
+                    if (token) {
+                      await respondGuestRsvp(token, {
+                        rsvp_status: isAtt ? "accepted" : "declined",
+                        attending_count: isAtt ? attendingCount : 0,
+                        dietary_note: isAtt
+                          ? [mealLabel, dietaryNote.trim()]
+                              .filter(Boolean)
+                              .join(" · ") || null
+                          : null,
+                        wish_message: wish.trim() || null,
+                      });
+                    } else if (currentWedding?.slug) {
+                      await weddingApi.submitPublicRsvp(currentWedding.slug, {
+                        guestName: rsvpFullName.trim(),
+                        phone: rsvpPhone.trim(),
+                        status: isAtt ? "attending" : "declined",
+                        attending: isAtt,
+                        companions: isAtt
+                          ? Math.max(0, Number(attendingCount) - 1)
+                          : 0,
+                        meal: isAtt ? mealLabel : "",
+                        allergy: isAtt ? dietaryNote.trim() : "",
+                        note: wish.trim(),
+                      });
+                    }
+
+                    if (wish.trim()) {
+                      setWishesList([
+                        {
+                          name: rsvpFullName,
+                          time: "Vừa xong",
+                          relation:
+                            rsvpRelation === "nha_trai"
+                              ? "Nhà trai"
+                              : rsvpRelation === "nha_gai"
+                              ? "Nhà gái"
+                              : "Bạn bè",
+                          content: wish.trim(),
+                        },
+                        ...wishesList,
+                      ]);
+                    }
+                    setIsSubmitted(true);
+                    toast.success("Đã gửi & lưu phản hồi RSVP lên hệ thống!");
+                  } catch (err) {
+                    toast.error(
+                      err?.response?.data?.message ||
+                        "Không thể gửi phản hồi RSVP, vui lòng kiểm tra lại thông tin."
+                    );
+                  } finally {
+                    setIsSubmittingRsvp(false);
                   }
-                  setIsSubmitted(true);
-                  toast.success("Đã ghi nhận phản hồi tham dự của bạn!");
                 }}
                 className="space-y-4 text-xs bg-white p-4 rounded-2xl border border-stone-200 shadow-xs"
               >
@@ -1630,9 +1706,10 @@ export default function InvitationPreview() {
 
                 <button
                   type="submit"
-                  className="w-full py-3 bg-[#221F1C] hover:bg-black text-white font-semibold rounded-xl shadow-md text-xs tracking-wide transition cursor-pointer"
+                  disabled={isSubmittingRsvp}
+                  className="w-full py-3 bg-[#221F1C] hover:bg-black text-white font-semibold rounded-xl shadow-md text-xs tracking-wide transition cursor-pointer disabled:opacity-60"
                 >
-                  Gửi Phản Hồi RSVP
+                  {isSubmittingRsvp ? "Đang gửi phản hồi..." : "Gửi Phản Hồi RSVP"}
                 </button>
               </form>
             )}
@@ -1673,34 +1750,36 @@ export default function InvitationPreview() {
             </div>
           </section>
 
-          {/* 10. HỘP MỪNG CƯỚI (INTERACTIVE GIFT BOX VỚI POPUP) */}
-          <section id="gift-section" className="p-8 bg-[#FAF9F5] border-b border-[#EAE5D9] text-center space-y-4">
-            <div className="w-14 h-14 rounded-full bg-white border border-[#DFD8C8] mx-auto flex items-center justify-center shadow-xs">
-              <Gift className="w-6 h-6 text-[#8C6D3F]" />
-            </div>
-            <div className="space-y-1">
-              <p className="text-[10px] uppercase tracking-[0.25em] text-[#8C6D3F] font-semibold">
-                Wedding Gift
-              </p>
-              <h3 className="text-3xl font-['Dancing_Script'] font-semibold text-[#1F1B18]">
-                Hộp Mừng Cưới
-              </h3>
-              <p className="text-xs text-stone-600 max-w-xs mx-auto leading-relaxed">
-                Cảm ơn tất cả tình cảm và sự chúc phúc mà quý vị đã dành cho hai vợ chồng!
-              </p>
-            </div>
+          {/* 10. HỘP MỪNG CƯỚI (Ẩn khi mẫu là royal-ribbon vì N04 đã có mục 04 · Mừng Cưới riêng) */}
+          {activeTemplate.layoutType !== "royal-ribbon" && (
+            <section id="gift-section" className="p-8 bg-[#FAF9F5] border-b border-[#EAE5D9] text-center space-y-4">
+              <div className="w-14 h-14 rounded-full bg-white border border-[#DFD8C8] mx-auto flex items-center justify-center shadow-xs">
+                <Gift className="w-6 h-6 text-[#8C6D3F]" />
+              </div>
+              <div className="space-y-1">
+                <p className="text-[10px] uppercase tracking-[0.25em] text-[#8C6D3F] font-semibold">
+                  Wedding Gift
+                </p>
+                <h3 className="text-3xl font-['Dancing_Script'] font-semibold text-[#1F1B18]">
+                  Hộp Mừng Cưới
+                </h3>
+                <p className="text-xs text-stone-600 max-w-xs mx-auto leading-relaxed">
+                  Cảm ơn tất cả tình cảm và sự chúc phúc mà quý vị đã dành cho hai vợ chồng!
+                </p>
+              </div>
 
-            <div className="pt-2">
-              <button
-                type="button"
-                onClick={() => setIsGiftModalOpen(true)}
-                className="inline-flex items-center gap-2 bg-[#221F1C] hover:bg-black text-white text-xs font-semibold px-6 py-3 rounded-full shadow-lg transition-transform hover:scale-105 active:scale-95 cursor-pointer"
-              >
-                <Gift size={15} className="text-[#E6C265]" />
-                <span>Nhấn vào đây để mừng cưới qua mã QR</span>
-              </button>
-            </div>
-          </section>
+              <div className="pt-2">
+                <button
+                  type="button"
+                  onClick={() => setIsGiftModalOpen(true)}
+                  className="inline-flex items-center gap-2 bg-[#221F1C] hover:bg-black text-white text-xs font-semibold px-6 py-3 rounded-full shadow-lg transition-transform hover:scale-105 active:scale-95 cursor-pointer"
+                >
+                  <Gift size={15} className="text-[#E6C265]" />
+                  <span>Nhấn vào đây để mừng cưới qua mã QR</span>
+                </button>
+              </div>
+            </section>
+          )}
 
           {/* 11. THANK YOU (LỜI CẢM ƠN CUỐI THIỆP VỚI ẢNH ĐÔI BÊN BỜ ĐÁ) */}
           <section className="relative overflow-hidden bg-stone-900 text-white text-center py-16 px-4">
@@ -1855,55 +1934,57 @@ export default function InvitationPreview() {
             </div>
 
             <div className="space-y-1 text-[13px] text-stone-700 font-medium">
-              <button
-                type="button"
-                onClick={() => scrollToSection("cover-section")}
-                className="w-full text-left py-2 px-2.5 rounded-xl hover:bg-stone-100 hover:text-stone-900 transition cursor-pointer"
-              >
-                1. Bìa thiệp cưới & Lời tự sự
-              </button>
-              <button
-                type="button"
-                onClick={() => scrollToSection("moments-section")}
-                className="w-full text-left py-2 px-2.5 rounded-xl hover:bg-stone-100 hover:text-stone-900 transition cursor-pointer"
-              >
-                2. The Moments (Ảnh cưới)
-              </button>
-              <button
-                type="button"
-                onClick={() => scrollToSection("arch-events-section")}
-                className="w-full text-left py-2 px-2.5 rounded-xl hover:bg-stone-100 hover:text-stone-900 transition cursor-pointer"
-              >
-                3. Sự kiện cưới (Khung vòm)
-              </button>
-              <button
-                type="button"
-                onClick={() => scrollToSection("dark-timeline-section")}
-                className="w-full text-left py-2 px-2.5 rounded-xl hover:bg-stone-100 hover:text-stone-900 transition cursor-pointer"
-              >
-                4. Lịch trình hôn lễ & Bản đồ
-              </button>
-              <button
-                type="button"
-                onClick={() => scrollToSection("countdown-section")}
-                className="w-full text-left py-2 px-2.5 rounded-xl hover:bg-stone-100 hover:text-stone-900 transition cursor-pointer"
-              >
-                5. Đếm ngược ngày cưới
-              </button>
-              <button
-                type="button"
-                onClick={() => scrollToSection("our-story-section")}
-                className="w-full text-left py-2 px-2.5 rounded-xl hover:bg-stone-100 hover:text-stone-900 transition cursor-pointer"
-              >
-                6. Our Story (Kỷ niệm ảnh)
-              </button>
-              <button
-                type="button"
-                onClick={() => scrollToSection("rsvp-section")}
-                className="w-full text-left py-2 px-2.5 rounded-xl hover:bg-stone-100 hover:text-stone-900 transition cursor-pointer"
-              >
-                7. Xác nhận tham dự (RSVP)
-              </button>
+              {(activeTemplate.layoutType === "royal-ribbon"
+                ? [
+                    { id: "cover-section", label: "1. Bìa thiệp & Đôi uyên ương" },
+                    { id: "countdown-section", label: "2. Đếm ngược & Tháp ly champagne" },
+                    { id: "location-section", label: "3. Địa điểm & Hướng dẫn đi lại" },
+                    { id: "schedule-section", label: "4. Lịch trình hôn lễ" },
+                    { id: "gift-section", label: "5. Mừng cưới & Số tài khoản" },
+                    { id: "rsvp-section", label: "6. Xác nhận tham dự (RSVP)" },
+                    { id: "wishes-section", label: "7. Lời chúc mừng" },
+                  ]
+                : activeTemplate.layoutType === "editorial"
+                ? [
+                    { id: "cover-section", label: "1. Bìa tạp chí & Song thân" },
+                    { id: "moments-section", label: "2. Polaroid Moments (Ảnh cưới)" },
+                    { id: "schedule-section", label: "3. Lịch trình, Bản đồ & Dress Code" },
+                    { id: "our-story-section", label: "4. Our Story & Gallery" },
+                    { id: "countdown-section", label: "5. Đếm ngược ngày cưới" },
+                    { id: "rsvp-section", label: "6. Xác nhận tham dự (RSVP)" },
+                    { id: "wishes-section", label: "7. Sổ lưu bút & Lời chúc" },
+                  ]
+                : activeTemplate.layoutType === "songhy" ||
+                  activeTemplate.layoutType === "botanical"
+                ? [
+                    { id: "cover-section", label: "1. Bìa thiệp cưới & Lời tự sự" },
+                    { id: "moments-section", label: "2. Khoảnh khắc ảnh cưới" },
+                    { id: "arch-events-section", label: "3. Thời gian, Địa điểm & Sự kiện" },
+                    { id: "schedule-section", label: "4. Lịch trình hôn lễ & Dress Code" },
+                    { id: "our-story-section", label: "5. Chặng đường yêu thương & Album" },
+                    { id: "countdown-section", label: "6. Đếm ngược ngày cưới" },
+                    { id: "rsvp-section", label: "7. Xác nhận tham dự (RSVP)" },
+                  ]
+                : [
+                    { id: "cover-section", label: "1. Bìa thiệp cưới & Lời tự sự" },
+                    { id: "moments-section", label: "2. The Moments (Ảnh cưới)" },
+                    { id: "arch-events-section", label: "3. Sự kiện cưới (Khung vòm)" },
+                    { id: "dark-timeline-section", label: "4. Lịch trình hôn lễ & Bản đồ" },
+                    { id: "countdown-section", label: "5. Đếm ngược ngày cưới" },
+                    { id: "our-story-section", label: "6. Our Story (Kỷ niệm ảnh)" },
+                    { id: "rsvp-section", label: "7. Xác nhận tham dự (RSVP)" },
+                  ]
+              ).map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  data-catalog-anchor={item.id}
+                  onClick={() => scrollToSection(item.id)}
+                  className="w-full text-left py-2 px-2.5 rounded-xl hover:bg-stone-100 hover:text-stone-900 transition cursor-pointer"
+                >
+                  {item.label}
+                </button>
+              ))}
               <button
                 type="button"
                 onClick={() => {
@@ -1912,7 +1993,7 @@ export default function InvitationPreview() {
                 }}
                 className="w-full text-left py-2 px-2.5 rounded-xl hover:bg-stone-100 hover:text-stone-900 transition cursor-pointer"
               >
-                8. Hộp mừng cưới & Mã QR
+                8. Hộp mừng cưới &amp; Mã QR
               </button>
             </div>
 
@@ -3012,7 +3093,7 @@ export default function InvitationPreview() {
               <div>
                 <h5 className="font-bold text-stone-900 text-sm flex items-center gap-2">
                   <span className="w-2 h-2 rounded-full bg-amber-500" />
-                  Phân tích 45 khách chưa phản hồi RSVP:
+                  Phân tích {guestStats.pending} khách chưa phản hồi RSVP:
                 </h5>
                 <div className="mt-1 space-y-1 text-xs text-stone-700">
                   <p>
@@ -3028,13 +3109,15 @@ export default function InvitationPreview() {
                 type="button"
                 onClick={() => {
                   setIsStatsModalOpen(false);
-                  navigate(ROUTE_PATHS.MESSAGING);
-                  toast.info("Đã mở công cụ Soạn tin nhắn để gửi thông báo tới nhóm khách này.");
+                  copyToClipboard(
+                    publicInvitationUrl,
+                    "Đã sao chép link thiệp! Tính năng gửi SMS tự động dự kiến ra mắt ở Sprint 5."
+                  );
                 }}
                 className="inline-flex items-center justify-center gap-2 bg-[#221F1C] hover:bg-black text-white px-4 py-2.5 rounded-xl font-bold text-xs shadow-md transition cursor-pointer shrink-0"
               >
                 <Send size={13} className="text-amber-400" />
-                <span>Gửi tin nhắn SMS nhắc RSVP</span>
+                <span>Sao chép link nhắc RSVP</span>
               </button>
             </div>
           </div>
@@ -3085,7 +3168,7 @@ export default function InvitationPreview() {
                       : "text-stone-600 hover:text-stone-900"
                   }`}
                 >
-                  Tất cả (142)
+                  Tất cả ({guestStats.total})
                 </button>
               </div>
 
@@ -3249,6 +3332,14 @@ export default function InvitationPreview() {
                           />
                         </div>
                         <span className="h-2.5 rounded-full bg-stone-900 w-full" />
+                      </div>
+                    ) : tpl.layoutType === "royal-ribbon" ? (
+                      <div className="w-20 h-22 rounded-lg border border-[#CFC4B2] bg-[#F4EDE0] relative shrink-0 overflow-hidden flex items-center justify-center shadow-sm">
+                        <div className="absolute inset-y-0 left-1/2 w-px bg-[#CFC4B2]" />
+                        <div className="absolute inset-x-0 top-1/2 -translate-y-1/2 h-2 bg-gradient-to-b from-[#E6EBF2] to-[#AAB3C2]" />
+                        <span className="w-5 h-5 rounded-full bg-[#DCE2EC] border border-[#9EA7B6] text-[#1B365D] text-[8px] font-bold flex items-center justify-center z-10 shadow-xs">
+                          Nơ
+                        </span>
                       </div>
                     ) : tpl.layoutType === "botanical" ? (
                       <div className="w-20 h-22 rounded-t-full border-2 border-[#8FA88E] bg-[#FAFDF8] p-1.5 flex flex-col items-center justify-center shrink-0 shadow-sm">

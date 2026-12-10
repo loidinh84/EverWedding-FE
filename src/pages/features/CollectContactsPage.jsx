@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   Check,
   Clock,
@@ -22,6 +22,7 @@ import {
 } from "lucide-react";
 import { Modal, useToast } from "../../components/common";
 import weddingApi from "../../services/weddingApi";
+import { getGuests } from "../../services/guestApi";
 import { extractApiError } from "../../services/api";
 import { buildQrCodeUrl } from "../../utils/weddingHelpers";
 import { CLOUD_ASSETS } from "../../constants/cloudAssets";
@@ -88,6 +89,40 @@ export default function CollectContactsPage() {
     buttonText,
   });
   const [isSending, setIsSending] = useState(false);
+  const [dbGuests, setDbGuests] = useState([]);
+
+  useEffect(() => {
+    const wid = wedding?.id;
+    if (!wid || String(wid).startsWith("local-")) return undefined;
+    let active = true;
+    const loadGuests = () => {
+      getGuests(wid)
+        .then((rows) => {
+          if (active && Array.isArray(rows)) setDbGuests(rows);
+        })
+        .catch(() => {});
+    };
+    loadGuests();
+    window.addEventListener("focus", loadGuests);
+    return () => {
+      active = false;
+      window.removeEventListener("focus", loadGuests);
+    };
+  }, [wedding?.id]);
+
+  // Thống kê danh bạ realtime từ Neon DB
+  const contactStats = useMemo(() => {
+    const total = dbGuests.length;
+    const missingPhone = dbGuests.filter(
+      (g) => !String(g.phone || "").trim()
+    ).length;
+    const missingEmail = dbGuests.filter(
+      (g) => !String(g.email || "").trim()
+    ).length;
+    const withPhone = total - missingPhone;
+    const pct = total > 0 ? Math.round((withPhone / total) * 100) : 0;
+    return { total, withPhone, missingPhone, missingEmail, pct };
+  }, [dbGuests]);
 
   // Filtered Submissions
   const filteredSubmissions = useMemo(() => {
@@ -143,25 +178,6 @@ export default function CollectContactsPage() {
           : "Đã gửi yêu cầu thu thập liên hệ tới danh sách khách mời!"
       );
     }
-
-    // Thêm bản ghi mẫu vào danh sách phản hồi để kiểm thử
-    const newSubmission = {
-      id: `sub-${Date.now()}`,
-      name: "Khách mời vừa gửi",
-      phone: "0908 999 888",
-      email: "khachmoi@gmail.com",
-      address: "123 Nguyễn Huệ, Phường Bến Nghé, Quận 1, TP.HCM",
-      companions: 2,
-      group: "Đồng nghiệp",
-      wishes: "Đã điền thông tin qua link thu thập!",
-      time: "Vừa xong",
-      status: "Đã đồng bộ",
-    };
-
-    saveSection((prev) => ({
-      ...prev,
-      submissions: [newSubmission, ...(prev.submissions || INITIAL_SUBMISSIONS)],
-    }));
   };
 
   const handleExportCsv = () => {
@@ -313,18 +329,18 @@ export default function CollectContactsPage() {
                 Tiến độ cập nhật danh bạ
               </span>
               <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-bold text-emerald-800">
-                Đã có {submissions.length + 80} / 142 khách
+                Đã có SĐT: {contactStats.withPhone} / {contactStats.total} khách
               </span>
             </div>
 
             {/* Thanh tiến trình */}
             <div>
               <div className="flex justify-between text-xs font-semibold text-[#1F1A17] mb-1.5">
-                <span>Tỷ lệ hoàn thành</span>
-                <span>65%</span>
+                <span>Tỷ lệ hoàn thành SĐT</span>
+                <span>{contactStats.pct}%</span>
               </div>
               <div className="h-2.5 w-full rounded-full bg-stone-200 overflow-hidden">
-                <div className="h-full rounded-full bg-[#1F1A17] transition-all duration-500" style={{ width: "65%" }} />
+                <div className="h-full rounded-full bg-[#1F1A17] transition-all duration-500" style={{ width: `${contactStats.pct}%` }} />
               </div>
             </div>
 
@@ -332,14 +348,14 @@ export default function CollectContactsPage() {
             <div className="grid grid-cols-2 gap-3 pt-2">
               <div className="rounded-2xl border border-stone-200 bg-white p-3.5">
                 <span className="text-[10px] font-bold text-amber-700 uppercase tracking-wider block">Còn thiếu SĐT</span>
-                <span className="text-lg font-bold text-[#1F1A17] tabular-nums mt-0.5 block">24 khách</span>
+                <span className="text-lg font-bold text-[#1F1A17] tabular-nums mt-0.5 block">{contactStats.missingPhone} khách</span>
                 <span className="text-[11px] text-stone-500 mt-0.5 block">Chưa có số liên hệ</span>
               </div>
 
               <div className="rounded-2xl border border-stone-200 bg-white p-3.5">
-                <span className="text-[10px] font-bold text-rose-700 uppercase tracking-wider block">Thiếu địa chỉ thiệp</span>
-                <span className="text-lg font-bold text-[#1F1A17] tabular-nums mt-0.5 block">38 khách</span>
-                <span className="text-[11px] text-stone-500 mt-0.5 block">Chưa điền địa chỉ gửi</span>
+                <span className="text-[10px] font-bold text-rose-700 uppercase tracking-wider block">Thiếu Email</span>
+                <span className="text-lg font-bold text-[#1F1A17] tabular-nums mt-0.5 block">{contactStats.missingEmail} khách</span>
+                <span className="text-[11px] text-stone-500 mt-0.5 block">Chưa cập nhật email</span>
               </div>
             </div>
           </div>
