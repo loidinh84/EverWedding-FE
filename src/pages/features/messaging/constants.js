@@ -28,7 +28,7 @@ export const QUICK_TEMPLATES = [
     message:
       "Chào bạn, ngày trọng đại của tụi mình sắp đến rồi! Mọi thông tin chi tiết về địa điểm và lịch trình đã được cập nhật đầy đủ trên trang cưới. Bạn nhớ ghé xem nhé!",
     buttonText: "Xem trang cưới & Lịch trình",
-    linkUrl: "https://everweb.vn/wedding/event-info",
+    linkUrl: "/w",
   },
   {
     id: "email",
@@ -43,7 +43,7 @@ export const QUICK_TEMPLATES = [
     message:
       "Tụi mình vô cùng hạnh phúc khi được chuẩn bị cho ngày trọng đại. Rất mong sẽ được gặp gỡ và chia sẻ niềm vui trọn vẹn cùng bạn và gia đình trong ngày chung đôi sắp tới!",
     buttonText: "Xem chi tiết sự kiện",
-    linkUrl: "https://everweb.vn/wedding/invitation",
+    linkUrl: "/invitation",
   },
   {
     id: "collect_contacts",
@@ -58,7 +58,7 @@ export const QUICK_TEMPLATES = [
     message:
       "Để chuẩn bị chu đáo nhất cho ngày vui sắp tới, tụi mình đang hoàn thiện danh sách gửi thiệp mời. Bạn vui lòng dành 1 phút chia sẻ địa chỉ nhận thiệp và số điện thoại nhé.",
     buttonText: "Cập nhật địa chỉ nhận thiệp",
-    linkUrl: "https://everweb.vn/contact-collector",
+    linkUrl: "/contact",
   },
   {
     id: "hotel",
@@ -73,7 +73,7 @@ export const QUICK_TEMPLATES = [
     message:
       "Tụi mình đã liên hệ với các khách sạn gần địa điểm tổ chức tiệc cưới để có chính sách giá ưu đãi nhất cho bạn bè và người thân. Hãy đặt phòng sớm trước khi hết chỗ nhé!",
     buttonText: "Xem danh sách khách sạn ưu đãi",
-    linkUrl: "https://everweb.vn/accommodations",
+    linkUrl: "/w",
   },
   {
     id: "stay_details",
@@ -88,7 +88,7 @@ export const QUICK_TEMPLATES = [
     message:
       "Dù bạn đã đặt phòng hay vẫn đang lựa chọn, hãy chia sẻ thông tin nơi ở cùng tụi mình để tụi mình tiện sắp xếp xe đưa đón và tiếp đón chu đáo nhất nhé.",
     buttonText: "Chia sẻ nơi ở của bạn",
-    linkUrl: "https://everweb.vn/stay-details",
+    linkUrl: "/w",
   },
   {
     id: "rsvp_reminder",
@@ -103,7 +103,7 @@ export const QUICK_TEMPLATES = [
     message:
       "Chỉ còn ít ngày nữa là đến hạn chốt danh sách số lượng khách và bàn tiệc. Bạn nhớ bấm xác nhận tham dự để tụi mình đón tiếp bạn thật chu đáo nhé!",
     buttonText: "Xác nhận tham dự (RSVP)",
-    linkUrl: "https://everweb.vn/rsvp",
+    linkUrl: "/rsvp",
   },
 ];
 

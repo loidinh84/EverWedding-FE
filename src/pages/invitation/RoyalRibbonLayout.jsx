@@ -452,11 +452,11 @@ export default function RoyalRibbonLayout({
         )}
       </section>
 
-      {/* 06 · FAQ Accordion */}
+      {/* 05 · FAQ Accordion */}
       <section className="px-6 py-10 space-y-5 border-b border-[#E5E9F0]">
         <div className="text-center space-y-1">
           <p className="text-[11px] font-semibold tracking-[0.25em] text-[#6B82A3]">
-            06
+            05
           </p>
           <h2 className="font-display text-2xl text-[#1B365D]">
             Câu Hỏi Thường Gặp

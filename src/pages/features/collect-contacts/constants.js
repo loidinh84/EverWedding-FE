@@ -6,7 +6,7 @@ export const RECIPIENT_GROUPS = [
 ];
 
 export const DEFAULT_FIELDS = [
-  { key: "fullName", label: "Họ và tên khách mời", required: true, enabled: true, desc: "Bắt buộc để in lên bao thư thiệp cưới" },
+  { key: "name", label: "Họ và tên khách mời", required: true, enabled: true, desc: "Bắt buộc để in lên bao thư thiệp cưới" },
   { key: "phone", label: "Số điện thoại di động", required: true, enabled: true, desc: "Gửi SMS nhắc ngày cưới & liên hệ giao thiệp" },
   { key: "address", label: "Địa chỉ nhận thiệp giấy tận nơi", required: false, enabled: true, desc: "Số nhà, tên đường, phường/xã, quận/huyện, tỉnh/thành" },
   { key: "email", label: "Địa chỉ Email", required: false, enabled: true, desc: "Gửi thiệp điện tử (E-invitation) có tương tác" },

@@ -5,6 +5,11 @@ export const getGuestInvitation = async (token) => {
   return response.data;
 };
 
+export const respondGuestRsvp = async (token, payload) => {
+  const response = await api.patch(`/guests/rsvp/${token}`, payload);
+  return response.data;
+};
+
 export const getGuests = async (weddingId, params = {}) => {
   const response = await api.get("/guests", {
     params: {

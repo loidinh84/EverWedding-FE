@@ -1,5 +1,4 @@
-import { useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useEffect, useMemo, useState } from "react";
 import {
   CheckCircle2,
   Copy,
@@ -20,8 +19,8 @@ import {
   Utensils,
 } from "lucide-react";
 import { Modal, useToast } from "../../components/common";
-import { ROUTE_PATHS } from "../../constants/roles";
 import { CLOUD_ASSETS } from "../../constants/cloudAssets";
+import { getGuestStats } from "../../services/guestApi";
 import FeatureShell from "./FeatureShell";
 import { useCurrentWedding, useWeddingFeature } from "./useCurrentWedding";
 import {
@@ -31,8 +30,27 @@ import {
 
 export default function RsvpBuilderPage() {
   const toast = useToast();
-  const navigate = useNavigate();
   const { wedding } = useCurrentWedding();
+  const [dbStats, setDbStats] = useState(null);
+
+  useEffect(() => {
+    const wid = wedding?.id;
+    if (!wid || String(wid).startsWith("local-")) return undefined;
+    let active = true;
+    const loadStats = () => {
+      getGuestStats(wid)
+        .then((stats) => {
+          if (active && stats) setDbStats(stats);
+        })
+        .catch(() => {});
+    };
+    loadStats();
+    window.addEventListener("focus", loadStats);
+    return () => {
+      active = false;
+      window.removeEventListener("focus", loadStats);
+    };
+  }, [wedding?.id]);
 
   const coupleNames = (wedding?.title || "Trần Thanh Khang & Mai Khanh").normalize("NFC");
   const rsvpSlug = wedding?.slug || "khang-an";
@@ -68,19 +86,34 @@ export default function RsvpBuilderPage() {
   const isRsvpOpen = rsvpData.isRsvpOpen ?? true;
   const requirePassword = Boolean(rsvpData.requirePassword);
   const rsvpPassword = rsvpData.rsvpPassword || "";
-  const deadlineDate = rsvpData.deadlineDate || "2027-08-15";
+  const deadlineDate = rsvpData.rsvpDeadline || rsvpData.deadlineDate || "2027-08-15";
   const thankYouMessage = rsvpData.thankYouMessage || "Cảm ơn bạn đã phản hồi!";
 
-  // Metrics
+  // Realtime metrics đồng bộ từ GET /api/guests/stats (Neon PostgreSQL)
   const attendingGuests = useMemo(() => answers.filter((a) => a.attending), [answers]);
   const declinedGuests = useMemo(() => answers.filter((a) => !a.attending), [answers]);
-  const totalAttendingSeats = useMemo(
+  const answersAttendingSeats = useMemo(
     () => attendingGuests.reduce((sum, a) => sum + 1 + (Number(a.companions) || 0), 0),
     [attendingGuests]
   );
-  const awaitingCount = 42;
-  const totalGuests = totalAttendingSeats + declinedGuests.length + awaitingCount;
-  const responsePct = Math.round(((attendingGuests.length + declinedGuests.length) / Math.max(1, totalGuests)) * 100);
+  const attendingCount = dbStats ? dbStats.attendingGuests : attendingGuests.length;
+  const declinedCount = dbStats ? dbStats.declinedGuests : declinedGuests.length;
+  const awaitingCount = dbStats ? dbStats.pendingGuests : 0;
+  const totalGuests = dbStats ? dbStats.totalGuests : attendingCount + declinedCount;
+  const totalAttendingSeats = dbStats
+    ? dbStats.totalAttendeesCount
+    : answersAttendingSeats;
+  const respondedCount = attendingCount + declinedCount;
+  const responsePct =
+    totalGuests > 0 ? Math.round((respondedCount / totalGuests) * 100) : 0;
+
+  const allergyNotes = useMemo(
+    () =>
+      attendingGuests.filter(
+        (a) => a.allergy && a.allergy !== "Không" && String(a.allergy).trim() !== ""
+      ),
+    [attendingGuests]
+  );
 
   // Meal breakdown
   const mealBreakdown = useMemo(() => {
@@ -122,6 +155,13 @@ export default function RsvpBuilderPage() {
   const handleCopy = (text, label) => {
     navigator.clipboard?.writeText(text);
     toast.success(`Đã sao chép ${label}`);
+  };
+
+  const handleRemindRsvp = () => {
+    navigator.clipboard?.writeText(rsvpUrl);
+    toast.info(
+      "Tính năng gửi nhắc tự động dự kiến phát hành ở Sprint 5. Đã sao chép link RSVP để bạn gửi nhanh qua Zalo/Email."
+    );
   };
 
   const toggleQuestionActive = (id) => {
@@ -199,12 +239,8 @@ export default function RsvpBuilderPage() {
           {/* Nút gửi nhắc nhở RSVP */}
           <button
             type="button"
-            onClick={() =>
-              navigate(ROUTE_PATHS.MESSAGING, {
-                state: { wedding, draftType: "rsvp" },
-              })
-            }
-            className="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-stone-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-[#1F1A17] hover:border-[#3B52DE] hover:bg-stone-50 transition"
+            onClick={handleRemindRsvp}
+            className="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-stone-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-[#1F1A17] hover:border-[#3B52DE] hover:bg-stone-50 transition cursor-pointer"
           >
             <MessageSquare size={13} className="text-[#3B52DE]" /> Gửi nhắc RSVP
           </button>
@@ -255,7 +291,7 @@ export default function RsvpBuilderPage() {
             </div>
 
             <p className="mt-1.5 text-xs text-stone-600">
-              Đã nhận phản hồi từ {attendingGuests.length + declinedGuests.length} khách mời · Còn 42 khách đang chờ xác nhận
+              Đã nhận phản hồi từ {respondedCount} / {totalGuests} khách mời · Còn {awaitingCount} khách đang chờ xác nhận
             </p>
 
             {/* Thanh tiến trình đa màu */}
@@ -263,12 +299,12 @@ export default function RsvpBuilderPage() {
               <div className="h-3 w-full rounded-full bg-stone-100 overflow-hidden flex">
                 <div
                   className="h-full bg-[#1F1A17] transition-all duration-500"
-                  style={{ width: `${Math.max(10, Math.round((totalAttendingSeats / totalGuests) * 100))}%` }}
+                  style={{ width: `${totalGuests > 0 ? Math.round((attendingCount / totalGuests) * 100) : 0}%` }}
                   title="Tham dự"
                 />
                 <div
                   className="h-full bg-stone-400 transition-all duration-500"
-                  style={{ width: `${Math.round((declinedGuests.length / totalGuests) * 100)}%` }}
+                  style={{ width: `${totalGuests > 0 ? Math.round((declinedCount / totalGuests) * 100) : 0}%` }}
                   title="Từ chối"
                 />
               </div>
@@ -276,15 +312,15 @@ export default function RsvpBuilderPage() {
               <div className="flex flex-wrap items-center justify-between text-[11px] text-stone-500 pt-1">
                 <span className="flex items-center gap-1.5 font-medium text-[#1F1A17]">
                   <span className="h-2 w-2 rounded-full bg-[#1F1A17]" />
-                  <span>Sẽ tham dự ({totalAttendingSeats} người)</span>
+                  <span>Sẽ tham dự ({attendingCount} khách · {totalAttendingSeats} ghế)</span>
                 </span>
                 <span className="flex items-center gap-1.5">
                   <span className="h-2 w-2 rounded-full bg-stone-400" />
-                  <span>Bận không đến ({declinedGuests.length} người)</span>
+                  <span>Bận không đến ({declinedCount} khách)</span>
                 </span>
                 <span className="flex items-center gap-1.5">
                   <span className="h-2 w-2 rounded-full bg-stone-200" />
-                  <span>Chưa trả lời ({awaitingCount} người)</span>
+                  <span>Chưa trả lời ({awaitingCount} khách)</span>
                 </span>
               </div>
             </div>
@@ -294,20 +330,16 @@ export default function RsvpBuilderPage() {
             <button
               type="button"
               onClick={() => handleCopy(rsvpUrl, "link RSVP")}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-1.5 font-semibold text-stone-700 hover:bg-stone-100 transition"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-1.5 font-semibold text-stone-700 hover:bg-stone-100 transition cursor-pointer"
             >
               <Copy size={13} /> Sao chép link form RSVP
             </button>
             <button
               type="button"
-              onClick={() =>
-                navigate(ROUTE_PATHS.MESSAGING, {
-                  state: { wedding, draftType: "rsvp" },
-                })
-              }
-              className="inline-flex items-center gap-1.5 rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-1.5 font-semibold text-stone-700 hover:bg-stone-100 transition"
+              onClick={handleRemindRsvp}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-1.5 font-semibold text-stone-700 hover:bg-stone-100 transition cursor-pointer"
             >
-              <Send size={13} /> Gửi tin nhắn nhắc 42 khách chưa trả lời
+              <Send size={13} /> Sao chép link nhắc {awaitingCount} khách chưa trả lời
             </button>
           </div>
         </div>
@@ -352,7 +384,12 @@ export default function RsvpBuilderPage() {
                 <Info size={14} className="text-[#3B52DE]" /> Lưu ý kiêng kỵ ẩm thực:
               </span>
               <p className="text-[11px] text-stone-500 leading-relaxed">
-                Có 2 khách kiêng hải sản có vỏ, 1 khách ăn thuần chay không hành tỏi.
+                {allergyNotes.length > 0
+                  ? `Có ${allergyNotes.length} phản hồi ghi chú dị ứng/yêu cầu đặc biệt: ${allergyNotes
+                      .slice(0, 3)
+                      .map((a) => `${a.guest} (${a.allergy})`)
+                      .join(", ")}.`
+                  : "Chưa có ghi chú kiêng kỵ hoặc dị ứng thực phẩm nào từ khách mời."}
               </p>
             </div>
           </div>
@@ -784,7 +821,12 @@ export default function RsvpBuilderPage() {
                 type="date"
                 value={deadlineDate}
                 onChange={(e) => {
-                  saveSection({ deadlineDate: e.target.value });
+                  const val = e.target.value;
+                  saveSection({
+                    deadlineDate: val,
+                    rsvpDeadline: val,
+                    hasDeadline: Boolean(val),
+                  });
                   toast.success("Đã cập nhật ngày hạn chót");
                 }}
                 className="w-full rounded-xl border border-stone-200 px-3.5 py-2.5 font-medium outline-none focus:border-[#3B52DE]"

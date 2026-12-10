@@ -89,13 +89,29 @@ export default function PublicRsvpPage() {
     );
   }
 
+  if (!siteData?.wedding) {
+    return (
+      <div className="min-h-screen bg-[#FAF8F5] flex items-center justify-center p-6">
+        <div className="max-w-md w-full rounded-3xl bg-white border border-stone-200 p-8 text-center space-y-3 shadow-sm">
+          <h1 className="text-lg font-bold text-[#1F1A17]">
+            {error || "Không tìm thấy biểu mẫu RSVP cho đường dẫn này."}
+          </h1>
+          <p className="text-xs text-stone-500">
+            Vui lòng kiểm tra lại đường dẫn hoặc liên hệ cô dâu &amp; chú rể.
+          </p>
+        </div>
+      </div>
+    );
+  }
+
   const wedding = siteData?.wedding;
   const rsvpCfg = siteData?.features?.rsvp_config || {};
   const isRsvpClosed = rsvpCfg.isRsvpOpen === false;
+  const effectiveDeadline =
+    (rsvpCfg.hasDeadline && rsvpCfg.rsvpDeadline) || rsvpCfg.deadlineDate || "";
   const isDeadlinePassed = Boolean(
-    rsvpCfg.hasDeadline &&
-      rsvpCfg.rsvpDeadline &&
-      mountNow > new Date(`${String(rsvpCfg.rsvpDeadline).slice(0, 10)}T23:59:59`).getTime()
+    effectiveDeadline &&
+      mountNow > new Date(`${String(effectiveDeadline).slice(0, 10)}T23:59:59`).getTime()
   );
   const allowPlusOne = rsvpCfg.allowPlusOne !== false;
   const requirePassword = Boolean(rsvpCfg.requirePassword && rsvpCfg.hasRsvpPassword);

@@ -25,7 +25,12 @@ import { CLOUD_ASSETS } from "../../constants/cloudAssets";
 
 const weddingCouple = CLOUD_ASSETS.WEDDING_COUPLE;
 const galleryBouquet = CLOUD_ASSETS.GALLERY_BOUQUET;
-import { PAPER_DIGITAL_CARDS, QUICK_TEMPLATES } from "./messaging/constants";
+import {
+  EMAIL_HTML_TEMPLATES,
+  PAPER_DIGITAL_CARDS,
+  QUICK_TEMPLATES,
+  renderEmailTemplate,
+} from "./messaging/constants";
 import { getGuests } from "../../services/guestApi";
 import { mapDbGuestsToUi } from "../../utils/guestMapper";
 
@@ -158,7 +163,7 @@ export default function MessagingPage() {
     message:
       "Để chuẩn bị chu đáo nhất cho ngày vui sắp tới, tụi mình đang cập nhật thông tin liên lạc của khách mời. Bạn vui lòng chia sẻ thông tin nhé.",
     buttonText: "Xác nhận & Cập nhật thông tin",
-    linkUrl: "https://everweb.vn/rsvp",
+    linkUrl: "",
   });
 
   const currentRecipientsList = useMemo(() => {
@@ -188,21 +193,117 @@ export default function MessagingPage() {
   );
 
   const [previewTab, setPreviewTab] = useState("text");
+  const [selectedEmailTemplateId, setSelectedEmailTemplateId] = useState("");
   const [isSending, setIsSending] = useState(false);
 
-  const handleSelectTemplate = (template) => {
+  const resolvePublicUrls = () => {
     const origin = typeof window !== "undefined" ? window.location.origin : "";
-    const weddingSlug = wedding?.slug || "khang-an";
+    const weddingSlug = wedding?.slug || "";
+    const slugSegment = weddingSlug ? encodeURIComponent(weddingSlug) : "";
+    return {
+      siteUrl: slugSegment ? `${origin}/w/${slugSegment}` : `${origin}/w/`,
+      invitationUrl: slugSegment
+        ? `${origin}/invitation?view=true&slug=${slugSegment}`
+        : wedding?.id
+          ? `${origin}/invitation?view=true&weddingId=${encodeURIComponent(wedding.id)}`
+          : `${origin}/invitation?view=true`,
+      contactUrl: slugSegment ? `${origin}/contact/${slugSegment}` : `${origin}/contact/`,
+      rsvpUrl: slugSegment ? `${origin}/rsvp/${slugSegment}` : `${origin}/rsvp/`,
+    };
+  };
 
-    let targetLink = template.linkUrl;
+  const activeHtmlTemplate = useMemo(
+    () =>
+      EMAIL_HTML_TEMPLATES.find((tpl) => tpl.id === selectedEmailTemplateId) ||
+      null,
+    [selectedEmailTemplateId]
+  );
+
+  const renderedEmailTemplateHtml = useMemo(() => {
+    if (!activeHtmlTemplate) return "";
+    const origin = typeof window !== "undefined" ? window.location.origin : "";
+    const slugSegment = wedding?.slug ? encodeURIComponent(wedding.slug) : "demo";
+    const sampleGuest = currentRecipientsList[0];
+    const sampleGuestName = sampleGuest
+      ? `${sampleGuest.lastName || ""} ${sampleGuest.firstName || ""}`.trim()
+      : "";
+    const personalInviteUrl = sampleGuest?.inviteToken
+      ? `${origin}/invitation/${encodeURIComponent(sampleGuest.inviteToken)}`
+      : `${origin}/invitation?view=true&slug=${slugSegment}`;
+
+    return renderEmailTemplate(
+      activeHtmlTemplate,
+      {
+        groom_name: wedding?.groom_name || "",
+        bride_name: wedding?.bride_name || "",
+        couple_names: composeForm.fromName || defaultCoupleName,
+        guest_name: sampleGuestName,
+        venue_name: wedding?.venue_name || "",
+        venue_address: wedding?.venue_address || "",
+        invitation_url: personalInviteUrl,
+        rsvp_url: `${origin}/rsvp/${slugSegment}`,
+        contact_form_url: `${origin}/contact/${slugSegment}`,
+        wedding_site_url: `${origin}/w/${slugSegment}`,
+      },
+      { useSampleFallback: true }
+    );
+  }, [
+    activeHtmlTemplate,
+    wedding,
+    currentRecipientsList,
+    composeForm.fromName,
+    defaultCoupleName,
+  ]);
+
+  const handleApplyEmailHtmlTemplate = (tpl) => {
+    if (!tpl) {
+      setSelectedEmailTemplateId("");
+      return;
+    }
+    const urls = resolvePublicUrls();
+    const targetUrl =
+      tpl.id === "collect-contacts"
+        ? urls.contactUrl
+        : tpl.id === "rsvp-confirmation-reminder"
+          ? urls.rsvpUrl
+          : urls.invitationUrl;
+    const targetBtn =
+      tpl.id === "collect-contacts"
+        ? "Cập nhật địa chỉ nhận thiệp"
+        : tpl.id === "rsvp-confirmation-reminder"
+          ? "Xác nhận tham dự (RSVP)"
+          : "Mở thiệp cưới 3D & RSVP";
+
+    setSelectedEmailTemplateId(tpl.id);
+    setComposeForm((prev) => ({
+      ...prev,
+      subject: tpl.subject.replace(/\{\{\s*couple_names\s*\}\}/gi, prev.fromName || defaultCoupleName),
+      headline: tpl.name,
+      buttonText: targetBtn,
+      linkUrl: targetUrl,
+    }));
+    setPreviewTab("email");
+  };
+
+  const handleSelectTemplate = (template) => {
+    const urls = resolvePublicUrls();
+
+    let targetLink = urls.siteUrl;
     if (template.id === "collect_contacts") {
-      targetLink = `${origin}/contact/${weddingSlug}`;
-    } else if (template.id === "email" || template.id === "text_blast") {
-      targetLink = `${origin}/preview`;
-    } else if (template.id === "hotel" || template.id === "stay_details") {
-      targetLink = `${origin}/preview`;
+      targetLink = urls.contactUrl;
+    } else if (template.id === "rsvp_reminder") {
+      targetLink = urls.rsvpUrl;
+    } else if (template.id === "email") {
+      targetLink = urls.invitationUrl;
+    } else if (
+      template.id === "text_blast" ||
+      template.id === "hotel" ||
+      template.id === "stay_details"
+    ) {
+      targetLink = urls.siteUrl;
     }
 
+    setSelectedEmailTemplateId("");
     setComposeForm((prev) => ({
       ...prev,
       id: `msg-${Date.now()}`,
@@ -218,7 +319,8 @@ export default function MessagingPage() {
   };
 
   const handleSelectCard = (card) => {
-    const origin = typeof window !== "undefined" ? window.location.origin : "";
+    const urls = resolvePublicUrls();
+    setSelectedEmailTemplateId("official-invitation");
     setComposeForm((prev) => ({
       ...prev,
       id: `card-${Date.now()}`,
@@ -227,7 +329,7 @@ export default function MessagingPage() {
       headline: card.subtitle,
       message: `Tụi mình thân gửi bạn ${card.title}. Mọi thông tin chi tiết và lịch trình ngày cưới đã được cập nhật đầy đủ, mời bạn cùng xem nhé!`,
       buttonText: "Xem chi tiết thiệp cưới",
-      linkUrl: `${origin}/invitation`,
+      linkUrl: urls.invitationUrl,
     }));
     setPreviewTab("email");
     setViewMode("compose");
@@ -256,10 +358,10 @@ export default function MessagingPage() {
       deliveryMethod: composeForm.deliveryMethod,
       recipients:
         composeForm.recipientsGroup === "all"
-          ? "Tất cả khách mời (142 khách)"
+          ? `Tất cả khách mời (${allGuests.length} khách)`
           : composeForm.recipientsGroup === "attending"
-          ? "Khách đã xác nhận (88 khách)"
-          : "Khách chưa phản hồi (45 khách)",
+          ? `Khách đã xác nhận (${attendingGuests.length} khách)`
+          : `Khách chọn lọc (${currentRecipientsList.length} khách)`,
       message: composeForm.message,
     };
 
@@ -283,6 +385,8 @@ export default function MessagingPage() {
       return;
     }
 
+    let sentCountFromApi = null;
+
     if (
       composeForm.sendTime !== "scheduled" &&
       composeForm.deliveryMethod !== "text" &&
@@ -290,12 +394,11 @@ export default function MessagingPage() {
     ) {
       setIsSending(true);
       try {
-        const origin = window.location.origin;
-        const weddingSlug = wedding?.slug || "khang-an";
+        const urls = resolvePublicUrls();
         let ctaUrl = composeForm.linkUrl?.trim();
 
-        // Tự động phân giải link nếu để trống hoặc còn placeholder mặc định
-        if (!ctaUrl || ctaUrl.startsWith("https://everweb.vn")) {
+        // Tự động phân giải link công khai nếu để trống hoặc còn placeholder mặc định
+        if (!ctaUrl || ctaUrl.startsWith("https://everweb.vn") || /\/preview\/?$/i.test(ctaUrl)) {
           const btnLower = (composeForm.buttonText || "").toLowerCase();
           const subjLower = (composeForm.subject || "").toLowerCase();
           if (
@@ -303,14 +406,20 @@ export default function MessagingPage() {
             btnLower.includes("địa chỉ") ||
             subjLower.includes("địa chỉ")
           ) {
-            ctaUrl = `${origin}/contact/${weddingSlug}`;
+            ctaUrl = urls.contactUrl;
+          } else if (
+            btnLower.includes("rsvp") ||
+            btnLower.includes("xác nhận") ||
+            subjLower.includes("rsvp")
+          ) {
+            ctaUrl = urls.rsvpUrl;
           } else if (
             btnLower.includes("thiệp") ||
             subjLower.includes("thiệp")
           ) {
-            ctaUrl = `${origin}/invitation`;
+            ctaUrl = urls.invitationUrl;
           } else {
-            ctaUrl = `${origin}/preview`;
+            ctaUrl = urls.siteUrl;
           }
         }
 
@@ -320,14 +429,16 @@ export default function MessagingPage() {
 
         const res = await weddingApi.sendEmail(wedding.id, {
           senderName: composeForm.fromName,
+          headline: composeForm.headline,
           subject: composeForm.subject || `Thông báo từ ${composeForm.fromName}`,
           body: composeForm.message,
           buttonText: composeForm.buttonText || "Xem Website cưới",
           ctaUrl,
           recipients: targetEmails.length > 0 ? targetEmails : undefined,
         });
+        sentCountFromApi = res?.sentCount ?? targetEmails.length;
         toast.success(
-          `Đã gửi Email thật tới ${res?.sentCount || 1} khách mời!`
+          `Đã gửi Email cá nhân hóa tới ${sentCountFromApi || 1} khách mời!`
         );
       } catch (err) {
         toast.error(
@@ -347,8 +458,8 @@ export default function MessagingPage() {
         deliveryMethod: composeForm.deliveryMethod,
         recipients:
           composeForm.recipientsGroup === "all"
-            ? "Tất cả khách mời"
-            : "Nhóm khách chọn lọc",
+            ? `Tất cả khách mời (${allGuests.length})`
+            : `Nhóm khách chọn lọc (${currentRecipientsList.length})`,
         message: composeForm.message,
       };
       updateScheduled((prev) => [scheduledItem, ...prev]);
@@ -356,20 +467,29 @@ export default function MessagingPage() {
         `Đã lên lịch gửi tin nhắn vào ${composeForm.scheduledDate} lúc ${composeForm.scheduledTime}!`
       );
     } else {
+      const actualCount =
+        sentCountFromApi !== null
+          ? sentCountFromApi
+          : currentRecipientsList.length;
       const sentItem = {
         id: `sent-${Date.now()}`,
         title: composeForm.subject || `Tin nhắn từ ${composeForm.fromName}`,
-        sentAt: "Vừa xong",
+        sentAt: new Date().toLocaleTimeString("vi-VN", {
+          hour: "2-digit",
+          minute: "2-digit",
+        }),
         deliveryMethod: composeForm.deliveryMethod,
         recipients:
           composeForm.recipientsGroup === "all"
-            ? "Tất cả khách mời (142)"
-            : "Khách chọn lọc",
-        deliveredCount: 142,
-        openedCount: 1,
+            ? `Tất cả khách mời (${actualCount})`
+            : `Khách chọn lọc (${actualCount})`,
+        deliveredCount: actualCount,
+        openedCount: 0,
       };
       updateSent((prev) => [sentItem, ...prev]);
-      toast.success("Đã gửi tin nhắn thành công tới khách mời!");
+      if (sentCountFromApi === null) {
+        toast.success("Đã gửi tin nhắn thành công tới khách mời!");
+      }
     }
 
     if (composeForm.id) {
@@ -657,28 +777,62 @@ export default function MessagingPage() {
               />
             </div>
 
-            {/* 5. Tiêu đề Email */}
+            {/* 5. Mẫu Email HTML (EW-65) & Tiêu đề Email */}
             {(composeForm.deliveryMethod === "email" ||
               composeForm.deliveryMethod === "both") && (
-              <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-stone-700 flex items-center justify-between">
-                  <span>Tiêu đề thư Email</span>
-                  <span className="text-[10px] text-stone-400 font-normal">
-                    Chỉ hiển thị trên hộp thư Email
-                  </span>
-                </label>
-                <input
-                  type="text"
-                  value={composeForm.subject}
-                  onChange={(e) =>
-                    setComposeForm((prev) => ({
-                      ...prev,
-                      subject: e.target.value,
-                    }))
-                  }
-                  placeholder="Tiêu đề email gửi khách..."
-                  className="w-full rounded-2xl border border-stone-200 py-3 px-4 text-xs sm:text-sm text-[#1F1A17] bg-white outline-none focus:border-[#3B52DE] transition shadow-2xs"
-                />
+              <div className="space-y-3">
+                <div className="space-y-1.5">
+                  <label className="text-xs font-semibold text-stone-700 block">
+                    Mẫu bố cục Email HTML
+                  </label>
+                  <div className="flex flex-wrap gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => handleApplyEmailHtmlTemplate(null)}
+                      className={`rounded-lg border px-2.5 py-1.5 text-[11px] font-medium transition cursor-pointer ${
+                        !selectedEmailTemplateId
+                          ? "border-[#1F1A17] bg-[#1F1A17] text-white"
+                          : "border-stone-200 bg-white text-stone-600 hover:bg-stone-50"
+                      }`}
+                    >
+                      Tùy chỉnh cơ bản
+                    </button>
+                    {EMAIL_HTML_TEMPLATES.map((tpl) => (
+                      <button
+                        key={tpl.id}
+                        type="button"
+                        onClick={() => handleApplyEmailHtmlTemplate(tpl)}
+                        className={`rounded-lg border px-2.5 py-1.5 text-[11px] font-medium transition cursor-pointer ${
+                          selectedEmailTemplateId === tpl.id
+                            ? "border-[#3B52DE] bg-[#3B52DE] text-white"
+                            : "border-stone-200 bg-white text-stone-700 hover:bg-stone-50"
+                        }`}
+                      >
+                        {tpl.name}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <div className="space-y-1.5">
+                  <label className="text-xs font-semibold text-stone-700 flex items-center justify-between">
+                    <span>Tiêu đề thư Email</span>
+                    <span className="text-[10px] text-stone-400 font-normal">
+                      Chỉ hiển thị trên hộp thư Email
+                    </span>
+                  </label>
+                  <input
+                    type="text"
+                    value={composeForm.subject}
+                    onChange={(e) =>
+                      setComposeForm((prev) => ({
+                        ...prev,
+                        subject: e.target.value,
+                      }))
+                    }
+                    placeholder="Tiêu đề email gửi khách..."
+                    className="w-full rounded-2xl border border-stone-200 py-3 px-4 text-xs sm:text-sm text-[#1F1A17] bg-white outline-none focus:border-[#3B52DE] transition shadow-2xs"
+                  />
+                </div>
               </div>
             )}
 
@@ -744,39 +898,52 @@ export default function MessagingPage() {
                     onClick={() =>
                       setComposeForm((prev) => ({
                         ...prev,
-                        linkUrl: `${window.location.origin}/preview`,
+                        linkUrl: resolvePublicUrls().siteUrl,
                         buttonText: "Xem Website cưới",
                       }))
                     }
                     className="rounded-lg border border-stone-200 bg-stone-50 px-2 py-1 text-[11px] font-medium text-stone-700 hover:bg-stone-100 transition cursor-pointer"
                   >
-                    Website cưới (/preview)
+                    Website cưới (/w/...)
                   </button>
                   <button
                     type="button"
                     onClick={() =>
                       setComposeForm((prev) => ({
                         ...prev,
-                        linkUrl: `${window.location.origin}/invitation`,
+                        linkUrl: resolvePublicUrls().invitationUrl,
                         buttonText: "Xem thiệp cưới",
                       }))
                     }
                     className="rounded-lg border border-stone-200 bg-stone-50 px-2 py-1 text-[11px] font-medium text-stone-700 hover:bg-stone-100 transition cursor-pointer"
                   >
-                    Thiệp cưới online (/invitation)
+                    Thiệp cưới 3D (/invitation)
                   </button>
                   <button
                     type="button"
                     onClick={() =>
                       setComposeForm((prev) => ({
                         ...prev,
-                        linkUrl: `${window.location.origin}/contact/${wedding?.slug || "khang-an"}`,
+                        linkUrl: resolvePublicUrls().rsvpUrl,
+                        buttonText: "Xác nhận tham dự (RSVP)",
+                      }))
+                    }
+                    className="rounded-lg border border-stone-200 bg-stone-50 px-2 py-1 text-[11px] font-medium text-stone-700 hover:bg-stone-100 transition cursor-pointer"
+                  >
+                    Xác nhận RSVP (/rsvp/...)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setComposeForm((prev) => ({
+                        ...prev,
+                        linkUrl: resolvePublicUrls().contactUrl,
                         buttonText: "Cập nhật địa chỉ nhận thiệp",
                       }))
                     }
                     className="rounded-lg border border-stone-200 bg-stone-50 px-2 py-1 text-[11px] font-medium text-stone-700 hover:bg-stone-100 transition cursor-pointer"
                   >
-                    Form thu thập liên hệ (/contact/...)
+                    Thu thập liên hệ (/contact/...)
                   </button>
                 </div>
               </div>
@@ -897,6 +1064,26 @@ export default function MessagingPage() {
                     <span>SMS: {smsCharCount}/308 ký tự</span>
                   </div>
                 </div>
+              </div>
+            ) : renderedEmailTemplateHtml ? (
+              /* XEM TRƯỚC MẪU EMAIL HTML CHUẨN EW-65 (SANDBOXED IFRAME) */
+              <div className="w-full max-w-[440px] bg-white rounded-3xl border border-stone-200/90 shadow-xl overflow-hidden text-xs">
+                <div className="p-3.5 bg-stone-50 border-b border-stone-200/80 space-y-1 text-[11px]">
+                  <p className="text-stone-500">
+                    <span className="font-semibold text-stone-700">Từ:</span>{" "}
+                    {composeForm.fromName} &lt;no-reply@everwedding.vn&gt;
+                  </p>
+                  <p className="text-stone-500 truncate">
+                    <span className="font-semibold text-stone-700">Tiêu đề:</span>{" "}
+                    {composeForm.subject}
+                  </p>
+                </div>
+                <iframe
+                  title="Xem trước mẫu Email HTML"
+                  srcDoc={renderedEmailTemplateHtml}
+                  sandbox=""
+                  className="w-full h-[540px] border-0 bg-[#FAF8F5]"
+                />
               </div>
             ) : (
               /* MOCKUP EMAIL CARD */

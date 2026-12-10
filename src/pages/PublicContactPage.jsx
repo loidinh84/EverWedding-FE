@@ -49,14 +49,18 @@ export default function PublicContactPage() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!values.name.trim()) {
+    const resolvedName = String(values.name || values.fullName || "").trim();
+    if (!resolvedName) {
       setError("Vui lòng nhập họ và tên của bạn.");
       return;
     }
     setError("");
     setSubmitting(true);
     try {
-      await weddingApi.submitPublicContactForm(slug, values);
+      await weddingApi.submitPublicContactForm(slug, {
+        ...values,
+        name: resolvedName,
+      });
       setSubmitted(true);
     } catch (err) {
       setError(
@@ -78,8 +82,27 @@ export default function PublicContactPage() {
     );
   }
 
+  if (!config) {
+    return (
+      <div className="min-h-screen bg-[#FAF8F5] flex items-center justify-center p-6">
+        <div className="max-w-md w-full rounded-3xl bg-white border border-stone-200 p-8 text-center space-y-3 shadow-sm">
+          <h1 className="text-lg font-bold text-[#1F1A17]">
+            {error || "Không tìm thấy trang thu thập thông tin cho đường dẫn này."}
+          </h1>
+          <p className="text-xs text-stone-500">
+            Vui lòng kiểm tra lại đường dẫn hoặc liên hệ cô dâu &amp; chú rể.
+          </p>
+        </div>
+      </div>
+    );
+  }
+
   const cc = config?.collectContacts || {};
-  const fields = Array.isArray(cc.fields) && cc.fields.length > 0 ? cc.fields : DEFAULT_FIELDS;
+  const isCollectorClosed = cc.isCollectorOn === false || cc.isActive === false;
+  const rawFields = Array.isArray(cc.fields) && cc.fields.length > 0 ? cc.fields : DEFAULT_FIELDS;
+  const fields = rawFields.map((f) =>
+    f.key === "fullName" ? { ...f, key: "name" } : f
+  );
   const coverTitle = cc.formCoverTitle || `Mừng Hôn Lễ ${config?.coupleNames || "EverWedding"}`;
   const coverNote =
     cc.formCoverNote ||
@@ -100,7 +123,21 @@ export default function PublicContactPage() {
         </div>
 
         <div className="p-6 sm:p-8">
-          {submitted ? (
+          {isCollectorClosed ? (
+            <div className="text-center py-6 space-y-3">
+              <Heart className="w-10 h-10 text-stone-400 mx-auto" />
+              <h2 className="text-lg font-bold text-[#1F1A17]">
+                Cổng thu thập thông tin liên hệ hiện đang tạm đóng
+              </h2>
+              <p className="text-xs sm:text-sm text-stone-600">
+                Vui lòng liên hệ trực tiếp với{" "}
+                <span className="font-semibold text-[#1F1A17]">
+                  {config?.coupleNames || "cô dâu & chú rể"}
+                </span>{" "}
+                nếu bạn cần cập nhật địa chỉ nhận thiệp.
+              </p>
+            </div>
+          ) : submitted ? (
             <div className="text-center py-6 space-y-3">
               <CheckCircle2 className="w-12 h-12 text-emerald-600 mx-auto" />
               <h2 className="text-lg font-bold text-[#1F1A17]">

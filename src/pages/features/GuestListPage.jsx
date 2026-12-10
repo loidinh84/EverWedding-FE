@@ -2,7 +2,9 @@ import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   Download,
+  ExternalLink,
   FileSpreadsheet,
+  Link2,
   Mail,
   Map,
   Plus,
@@ -432,6 +434,38 @@ export default function GuestListPage() {
     toast.success("Đã xuất file CSV danh sách khách mời");
   };
 
+  const buildPersonalInviteUrl = (guest) => {
+    const origin = typeof window !== "undefined" ? window.location.origin : "";
+    const guestFullName = `${guest.lastName || ""} ${guest.firstName || ""}`.trim();
+    if (guest.inviteToken) {
+      return `${origin}/invitation/${encodeURIComponent(guest.inviteToken)}`;
+    }
+    const params = new URLSearchParams({ view: "true" });
+    if (wedding?.slug) params.set("slug", wedding.slug);
+    else if (wedding?.id) params.set("weddingId", wedding.id);
+    if (guestFullName) params.set("guest", guestFullName);
+    return `${origin}/invitation?${params.toString()}`;
+  };
+
+  const handleCopyInviteLink = async (guest) => {
+    const inviteUrl = buildPersonalInviteUrl(guest);
+    const guestFullName = `${guest.lastName || ""} ${guest.firstName || ""}`.trim() || "khách mời";
+    try {
+      await navigator.clipboard.writeText(inviteUrl);
+      toast.success(`Đã sao chép đường dẫn mời riêng của ${guestFullName}!`);
+    } catch {
+      const textarea = document.createElement("textarea");
+      textarea.value = inviteUrl;
+      textarea.style.position = "fixed";
+      textarea.style.opacity = "0";
+      document.body.appendChild(textarea);
+      textarea.select();
+      document.execCommand("copy");
+      document.body.removeChild(textarea);
+      toast.success(`Đã sao chép đường dẫn mời riêng của ${guestFullName}!`);
+    }
+  };
+
   const handleExcelFileChange = async (e) => {
     const file = e.target.files?.[0];
     e.target.value = "";
@@ -811,14 +845,33 @@ export default function GuestListPage() {
                       </td>
 
                       <td className="py-3.5 pl-3 pr-4 text-right">
-                        <button
-                          type="button"
-                          onClick={() => handleDeleteGuest(g.id)}
-                          className="p-1.5 text-stone-400 hover:text-rose-600 rounded-lg hover:bg-stone-100 transition cursor-pointer"
-                          title="Xóa khách"
-                        >
-                          <Trash2 size={13} />
-                        </button>
+                        <div className="inline-flex items-center justify-end gap-1">
+                          <button
+                            type="button"
+                            onClick={() => handleCopyInviteLink(g)}
+                            className="p-1.5 text-stone-500 hover:text-[#3B52DE] rounded-lg hover:bg-indigo-50 transition cursor-pointer"
+                            title="Sao chép đường dẫn mời riêng"
+                          >
+                            <Link2 size={13} />
+                          </button>
+                          <a
+                            href={buildPersonalInviteUrl(g)}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="p-1.5 text-stone-400 hover:text-stone-800 rounded-lg hover:bg-stone-100 transition"
+                            title="Mở thiệp mời riêng"
+                          >
+                            <ExternalLink size={13} />
+                          </a>
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteGuest(g.id)}
+                            className="p-1.5 text-stone-400 hover:text-rose-600 rounded-lg hover:bg-stone-100 transition cursor-pointer"
+                            title="Xóa khách"
+                          >
+                            <Trash2 size={13} />
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   );

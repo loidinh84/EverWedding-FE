@@ -178,6 +178,11 @@ export const weddingApi = {
     return response.data?.data ?? response.data;
   },
 
+  async getPublicRsvpForm(slug) {
+    const response = await api.get(`/weddings/public/rsvp/${slug}`);
+    return response.data?.data ?? response.data;
+  },
+
   async submitPublicRsvp(slug, payload) {
     const response = await api.post(`/weddings/public/rsvp/${slug}`, payload);
     return response.data?.data ?? response.data;
