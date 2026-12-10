@@ -43,9 +43,11 @@ const CollectContactsPage = lazy(() =>
   import("./pages/features/CollectContactsPage")
 );
 const RsvpBuilderPage = lazy(() => import("./pages/features/RsvpBuilderPage"));
+const MessagingPage = lazy(() => import("./pages/features/MessagingPage"));
 const InvitationsStudioPage = lazy(() =>
   import("./pages/features/InvitationsStudioPage")
 );
+const GuestListPage = lazy(() => import("./pages/features/GuestListPage"));
 const AdminDashboardPage = lazy(() =>
   import("./pages/admin/AdminDashboardPage")
 );
@@ -147,10 +149,12 @@ function App() {
             path={ROUTE_PATHS.RSVP_BUILDER}
             element={<RsvpBuilderPage />}
           />
+          <Route path={ROUTE_PATHS.MESSAGING} element={<MessagingPage />} />
           <Route
             path={ROUTE_PATHS.INVITATIONS_STUDIO}
             element={<InvitationsStudioPage />}
           />
+          <Route path={ROUTE_PATHS.GUEST_LIST} element={<GuestListPage />} />
           <Route
             path="/dashboard"
             element={<Navigate to={ROUTE_PATHS.EVENT_HUB} replace />}
