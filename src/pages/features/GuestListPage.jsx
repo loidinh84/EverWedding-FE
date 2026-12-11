@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
+  AlertTriangle,
+  CheckCircle2,
   Download,
   ExternalLink,
   FileSpreadsheet,
@@ -34,32 +36,16 @@ import {
 } from "../../services/guestApi";
 import { extractApiError } from "../../services/api";
 import {
+  analyzeGuestExcelImport,
   downloadSampleGuestsExcel,
+  exportGuestsToExcel,
   parseGuestsExcelFile,
 } from "../../utils/guestExcel";
-
-function mapDbRsvpToUi(status) {
-  if (status === "attending" || status === "accepted") return "Tham dự";
-  if (status === "declined") return "Từ chối";
-  return "Chờ phản hồi";
-}
-
-function mapUiRsvpToDb(rsvp) {
-  if (rsvp === "Tham dự") return "accepted";
-  if (rsvp === "Từ chối") return "declined";
-  return "pending";
-}
-
-function splitFullName(fullName = "") {
-  const parts = String(fullName).trim().split(/\s+/).filter(Boolean);
-  if (parts.length <= 1) {
-    return { lastName: "", firstName: parts[0] || "" };
-  }
-  return {
-    lastName: parts.slice(0, -1).join(" "),
-    firstName: parts[parts.length - 1],
-  };
-}
+import {
+  mapDbGuestsToUi,
+  mapExcelGuestToCreatePayload,
+  mapUiRsvpToDb,
+} from "../../utils/guestMapper";
 
 const RSVP_BADGE = {
   "Tham dự": "bg-emerald-50 text-emerald-700",
@@ -97,6 +83,7 @@ export default function GuestListPage() {
   const [isImportModalOpen, setIsImportModalOpen] = useState(false);
   const [importRows, setImportRows] = useState([]);
   const [importFileName, setImportFileName] = useState("");
+  const [skipDuplicates, setSkipDuplicates] = useState(true);
   const [isImporting, setIsImporting] = useState(false);
 
   useEffect(() => {
@@ -123,31 +110,26 @@ export default function GuestListPage() {
 
   const guests = useMemo(() => {
     if (wedding?.id && Array.isArray(dbGuests)) {
-      return dbGuests.map((row) => {
-        const meta = guestMetaById[row.id] || {};
-        const { lastName, firstName } = splitFullName(row.full_name);
-        return {
-          id: row.id,
-          lastName: meta.lastName ?? lastName,
-          firstName: meta.firstName ?? firstName,
-          side: meta.side || (row.group?.side === "bride" ? "Nhà gái" : "Nhà trai"),
-          phone: row.phone || "",
-          email: row.email || "",
-          address: meta.address || "",
-          rsvp: mapDbRsvpToUi(row.rsvp_status),
-          companions: Number(row.max_companions) || 0,
-          tag: meta.tag || row.group?.name || "Bạn bè",
-          tableId: meta.tableId || "",
-          tableName: meta.tableName || "Chưa xếp bàn",
-          inviteToken: row.invite_token || "",
-        };
-      });
+      return mapDbGuestsToUi(dbGuests, guestMetaById);
     }
     if (Array.isArray(ccData.guestList) && ccData.guestList.length > 0) {
       return ccData.guestList;
     }
     return wedding?.id ? [] : INITIAL_GUESTS;
   }, [dbGuests, guestMetaById, ccData.guestList, wedding?.id]);
+
+  const importAnalysis = useMemo(
+    () => analyzeGuestExcelImport(importRows, guests),
+    [importRows, guests]
+  );
+
+  const rowsReadyToImport = useMemo(
+    () =>
+      skipDuplicates
+        ? importAnalysis.rows.filter((row) => !row.isDuplicate)
+        : importAnalysis.rows,
+    [importAnalysis.rows, skipDuplicates]
+  );
 
   const tables = useMemo(
     () => (Array.isArray(webConfig.seatingTables) && webConfig.seatingTables.length > 0 ? webConfig.seatingTables : DEFAULT_TABLES),
@@ -416,6 +398,20 @@ export default function GuestListPage() {
     toast.success(targetTable ? `Đã chuyển ${fullName} vào ${targetTable.name}` : `Đã chuyển ${fullName} về Chưa xếp bàn`);
   };
 
+  const handleExportExcel = () => {
+    if (guests.length === 0) {
+      toast.warning("Chưa có khách mời trong danh sách để xuất Excel.");
+      return;
+    }
+    const weddingTitle =
+      wedding?.title ||
+      (wedding?.groom_name && wedding?.bride_name
+        ? `${wedding.groom_name} & ${wedding.bride_name}`
+        : "EverWedding");
+    const fileName = exportGuestsToExcel(guests, { weddingTitle });
+    toast.success(`Đã xuất file Excel đối chiếu "${fileName}" (${guests.length} khách)`);
+  };
+
   const handleExportCsv = () => {
     const header = "Họ và tên lót,Tên,Phía gia đình,Số điện thoại,Email,Địa chỉ,Xác nhận RSVP,Người đi cùng,Phân loại,Bàn tiệc\n";
     const rows = guests
@@ -476,9 +472,16 @@ export default function GuestListPage() {
         toast.error("Không tìm thấy dữ liệu khách mời hợp lệ trong file Excel.");
         return;
       }
+      const analysis = analyzeGuestExcelImport(parsed, guests);
       setImportFileName(file.name);
       setImportRows(parsed);
-      toast.success(`Đã đọc ${parsed.length} khách từ file "${file.name}".`);
+      if (analysis.duplicateCount > 0) {
+        toast.info(
+          `Đã đọc ${analysis.total} khách (${analysis.validCount} hợp lệ, phát hiện ${analysis.duplicateCount} dòng trùng SĐT/tên).`
+        );
+      } else {
+        toast.success(`Đã đọc ${analysis.total} khách hợp lệ từ file "${file.name}".`);
+      }
     } catch (err) {
       console.error(err);
       toast.error("Không thể đọc file Excel. Vui lòng dùng đúng định dạng .xlsx, .xls hoặc .csv.");
@@ -486,8 +489,12 @@ export default function GuestListPage() {
   };
 
   const handleConfirmImport = async () => {
-    if (importRows.length === 0) return;
+    if (rowsReadyToImport.length === 0) {
+      toast.warning("Không có dòng khách mời hợp lệ nào để nhập.");
+      return;
+    }
     setIsImporting(true);
+    const skippedDuplicateCount = skipDuplicates ? importAnalysis.duplicateCount : 0;
 
     try {
       if (wedding?.id && Array.isArray(dbGuests)) {
@@ -495,35 +502,24 @@ export default function GuestListPage() {
         const nextMeta = { ...guestMetaById };
         let failedCount = 0;
 
-        for (const item of importRows) {
+        for (const item of rowsReadyToImport) {
           try {
-            const created = await createGuest({
-              wedding_id: wedding.id,
-              full_name: item.fullName,
-              phone: item.phone || null,
-              email: item.email || null,
-              max_companions: item.companions || 0,
-            });
+            const { payload, dbRsvpStatus, meta } = mapExcelGuestToCreatePayload(
+              item,
+              wedding.id
+            );
+            const created = await createGuest(payload);
             let finalRow = created;
-            const dbStatus = mapUiRsvpToDb(item.rsvp);
-            if (created?.id && dbStatus !== "pending") {
+            if (created?.id && dbRsvpStatus !== "pending") {
               try {
-                finalRow = await updateGuest(created.id, { rsvp_status: dbStatus });
+                finalRow = await updateGuest(created.id, { rsvp_status: dbRsvpStatus });
               } catch {
                 // Giữ nguyên bản ghi đã tạo nếu cập nhật RSVP phụ gặp lỗi
               }
             }
             if (finalRow?.id) {
               createdRows.push(finalRow);
-              nextMeta[finalRow.id] = {
-                lastName: item.lastName,
-                firstName: item.firstName,
-                side: item.side,
-                address: item.address,
-                tag: item.tag,
-                tableId: "",
-                tableName: "Chưa xếp bàn",
-              };
+              nextMeta[finalRow.id] = meta;
             }
           } catch {
             failedCount += 1;
@@ -540,13 +536,20 @@ export default function GuestListPage() {
           setDbGuests((prev) => [...createdRows, ...(Array.isArray(prev) ? prev : [])]);
         }
 
+        const noteParts = [];
+        if (skippedDuplicateCount > 0) {
+          noteParts.push(`bỏ qua ${skippedDuplicateCount} dòng trùng`);
+        }
         if (failedCount > 0) {
-          toast.info(`Đã nhập ${createdRows.length} khách vào Neon (${failedCount} dòng bỏ qua do trùng hoặc sai định dạng SĐT/Email).`);
+          noteParts.push(`${failedCount} dòng lỗi định dạng/hệ thống`);
+        }
+        if (noteParts.length > 0) {
+          toast.info(`Đã nhập ${createdRows.length} khách vào Neon (${noteParts.join(", ")}).`);
         } else {
           toast.success(`Đã nhập thành công ${createdRows.length} khách mời vào Neon Database!`);
         }
       } else {
-        const mappedLocal = importRows.map((item, idx) => ({
+        const mappedLocal = rowsReadyToImport.map((item, idx) => ({
           id: `g-imp-${Date.now()}-${idx}`,
           lastName: item.lastName,
           firstName: item.firstName,
@@ -561,7 +564,11 @@ export default function GuestListPage() {
           tableName: "Chưa xếp bàn",
         }));
         saveGuestData({ guestList: [...mappedLocal, ...guests] });
-        toast.success(`Đã nhập ${mappedLocal.length} khách mời!`);
+        toast.success(
+          skippedDuplicateCount > 0
+            ? `Đã nhập ${mappedLocal.length} khách (bỏ qua ${skippedDuplicateCount} dòng trùng).`
+            : `Đã nhập ${mappedLocal.length} khách mời!`
+        );
       }
 
       setIsImportModalOpen(false);
@@ -603,8 +610,15 @@ export default function GuestListPage() {
           </button>
           <button
             type="button"
+            onClick={handleExportExcel}
+            className="inline-flex items-center gap-1.5 rounded-full border border-indigo-200 bg-indigo-50 px-3.5 py-1.5 text-xs font-semibold text-indigo-800 hover:bg-indigo-100 transition cursor-pointer"
+          >
+            <Download size={13} /> Xuất Excel (.xlsx)
+          </button>
+          <button
+            type="button"
             onClick={handleExportCsv}
-            className="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-stone-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-stone-700 hover:border-[#3B52DE] transition cursor-pointer"
+            className="hidden md:inline-flex items-center gap-1.5 rounded-full border border-stone-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-stone-700 hover:border-[#3B52DE] transition cursor-pointer"
           >
             <Download size={13} /> Xuất CSV
           </button>
@@ -1097,12 +1111,22 @@ export default function GuestListPage() {
             />
           </label>
 
-          {importRows.length > 0 && (
-            <div className="space-y-2">
-              <div className="flex items-center justify-between">
-                <span className="font-bold text-stone-900">
-                  Xem trước danh sách ({importRows.length} khách):
-                </span>
+          {importAnalysis.total > 0 && (
+            <div className="space-y-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-bold text-stone-900">
+                    Xem trước danh sách ({importAnalysis.total} khách):
+                  </span>
+                  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700">
+                    <CheckCircle2 size={12} /> {importAnalysis.validCount} hợp lệ
+                  </span>
+                  {importAnalysis.duplicateCount > 0 && (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold text-amber-800">
+                      <AlertTriangle size={12} /> {importAnalysis.duplicateCount} trùng SĐT/tên
+                    </span>
+                  )}
+                </div>
                 <button
                   type="button"
                   onClick={() => {
@@ -1114,6 +1138,21 @@ export default function GuestListPage() {
                   Xóa chọn lại
                 </button>
               </div>
+
+              {importAnalysis.duplicateCount > 0 && (
+                <label className="flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50/70 px-3 py-2 text-[11px] text-amber-900 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={skipDuplicates}
+                    onChange={(e) => setSkipDuplicates(e.target.checked)}
+                    className="h-3.5 w-3.5 rounded accent-[#1F1A17]"
+                  />
+                  <span>
+                    Tự động bỏ qua <strong>{importAnalysis.duplicateCount}</strong> dòng trùng lặp SĐT/tên khách trước khi nhập
+                  </span>
+                </label>
+              )}
+
               <div className="max-h-60 overflow-y-auto rounded-xl border border-stone-200">
                 <table className="w-full text-left border-collapse text-[11px]">
                   <thead className="bg-stone-100 sticky top-0 text-stone-700 font-semibold">
@@ -1124,12 +1163,16 @@ export default function GuestListPage() {
                       <th className="py-2 px-3">SĐT</th>
                       <th className="py-2 px-3">RSVP</th>
                       <th className="py-2 px-3">Đi cùng</th>
+                      <th className="py-2 px-3">Kiểm tra</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-stone-100 bg-white">
-                    {importRows.map((row, idx) => (
-                      <tr key={idx}>
-                        <td className="py-1.5 px-3 text-stone-400">{idx + 1}</td>
+                    {importAnalysis.rows.map((row) => (
+                      <tr
+                        key={row.rowNumber}
+                        className={row.isDuplicate ? "bg-amber-50/60" : ""}
+                      >
+                        <td className="py-1.5 px-3 text-stone-400">{row.rowNumber}</td>
                         <td className="py-1.5 px-3 font-semibold text-stone-900">
                           {row.fullName}
                         </td>
@@ -1137,6 +1180,17 @@ export default function GuestListPage() {
                         <td className="py-1.5 px-3 font-mono">{row.phone || "-"}</td>
                         <td className="py-1.5 px-3">{row.rsvp}</td>
                         <td className="py-1.5 px-3">+{row.companions}</td>
+                        <td className="py-1.5 px-3">
+                          {row.isDuplicate ? (
+                            <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-900">
+                              <AlertTriangle size={10} /> {row.duplicateReason}
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">
+                              <CheckCircle2 size={10} /> Hợp lệ
+                            </span>
+                          )}
+                        </td>
                       </tr>
                     ))}
                   </tbody>
@@ -1156,13 +1210,13 @@ export default function GuestListPage() {
             </button>
             <button
               type="button"
-              disabled={importRows.length === 0 || isImporting}
+              disabled={rowsReadyToImport.length === 0 || isImporting}
               onClick={handleConfirmImport}
               className="rounded-full bg-[#1F1A17] hover:bg-black disabled:opacity-50 px-5 py-2 text-xs font-semibold text-white transition cursor-pointer"
             >
               {isImporting
                 ? "Đang nhập vào Neon..."
-                : `Nhập ${importRows.length} khách vào danh sách`}
+                : `Nhập ${rowsReadyToImport.length} khách vào danh sách`}
             </button>
           </div>
         </div>

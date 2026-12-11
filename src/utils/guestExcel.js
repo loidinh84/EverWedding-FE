@@ -1,4 +1,9 @@
 import * as XLSX from "xlsx";
+import {
+  mapUiGuestToPrintRow,
+  normalizeNameKey,
+  normalizePhoneKey,
+} from "./guestMapper";
 
 export const SAMPLE_30_GUESTS_EXCEL_ROWS = [
   { "Họ và tên lót": "Nguyễn Văn", Tên: "An", "Phía gia đình": "Nhà trai", "Số điện thoại": "0901234501", Email: "an.nguyen@gmail.com", "Địa chỉ": "Q.1, TP.HCM", "Xác nhận RSVP": "Tham dự", "Người đi cùng": 1, "Phân loại": "Bạn đại học" },
@@ -35,6 +40,17 @@ export const SAMPLE_30_GUESTS_EXCEL_ROWS = [
 
 export function downloadSampleGuestsExcel(filename = "test-danh-sach-30-khach-moi.xlsx") {
   const ws = XLSX.utils.json_to_sheet(SAMPLE_30_GUESTS_EXCEL_ROWS);
+  ws["!cols"] = [
+    { wch: 18 },
+    { wch: 10 },
+    { wch: 14 },
+    { wch: 14 },
+    { wch: 24 },
+    { wch: 24 },
+    { wch: 16 },
+    { wch: 14 },
+    { wch: 16 },
+  ];
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, "KhachMoi");
   XLSX.writeFile(wb, filename);
@@ -99,11 +115,8 @@ export async function parseGuestsExcelFile(file) {
       const fullName = `${lastName} ${firstName}`.trim();
       if (!fullName) return null;
 
-      let phone = pickField(row, ["Số điện thoại", "SĐT", "Điện thoại", "phone", "Phone"]);
-      // Excel đôi khi mất số 0 đầu nếu lưu dạng số (VD: 901234501)
-      if (phone && /^\d{9}$/.test(phone) && !phone.startsWith("0")) {
-        phone = `0${phone}`;
-      }
+      const rawPhone = pickField(row, ["Số điện thoại", "SĐT", "Điện thoại", "phone", "Phone"]);
+      const phone = rawPhone ? normalizePhoneKey(rawPhone) || rawPhone : "";
 
       const companionsRaw = pickField(row, ["Người đi cùng", "companions", "max_companions"]);
       const companions = Math.min(10, Math.max(0, parseInt(companionsRaw, 10) || 0));
@@ -124,3 +137,179 @@ export async function parseGuestsExcelFile(file) {
     .filter(Boolean);
 }
 
+/**
+ * Kiểm tra trùng lặp SĐT và họ tên khách mời (trùng với hệ thống & trùng nội bộ trong file Excel)
+ */
+export function analyzeGuestExcelImport(parsedRows = [], existingGuests = []) {
+  const existingPhoneSet = new Set();
+  const existingNameSet = new Set();
+
+  for (const g of existingGuests) {
+    const phoneKey = normalizePhoneKey(g?.phone);
+    if (phoneKey) existingPhoneSet.add(phoneKey);
+
+    const existingFullName =
+      `${g?.lastName || ""} ${g?.firstName || ""}`.trim() || g?.fullName || g?.full_name || "";
+    const nameKey = normalizeNameKey(existingFullName);
+    if (nameKey) existingNameSet.add(nameKey);
+  }
+
+  const seenPhoneInFile = new Map();
+  const seenNameInFile = new Map();
+
+  let validCount = 0;
+  let duplicateCount = 0;
+  let existingDuplicateCount = 0;
+  let fileDuplicateCount = 0;
+
+  const rows = parsedRows.map((item, idx) => {
+    const rowNumber = idx + 1;
+    const phoneKey = normalizePhoneKey(item?.phone);
+    const nameKey = normalizeNameKey(item?.fullName);
+
+    let duplicateType = null;
+    let duplicateReason = "";
+
+    if (phoneKey && existingPhoneSet.has(phoneKey)) {
+      duplicateType = "existing_phone";
+      duplicateReason = "Trùng SĐT đã có";
+      existingDuplicateCount += 1;
+    } else if (nameKey && existingNameSet.has(nameKey)) {
+      duplicateType = "existing_name";
+      duplicateReason = "Trùng tên đã có";
+      existingDuplicateCount += 1;
+    } else if (phoneKey && seenPhoneInFile.has(phoneKey)) {
+      duplicateType = "file_phone";
+      duplicateReason = `Trùng SĐT với dòng #${seenPhoneInFile.get(phoneKey)}`;
+      fileDuplicateCount += 1;
+    } else if (nameKey && seenNameInFile.has(nameKey)) {
+      duplicateType = "file_name";
+      duplicateReason = `Trùng tên với dòng #${seenNameInFile.get(nameKey)}`;
+      fileDuplicateCount += 1;
+    }
+
+    if (phoneKey && !seenPhoneInFile.has(phoneKey)) {
+      seenPhoneInFile.set(phoneKey, rowNumber);
+    }
+    if (nameKey && !seenNameInFile.has(nameKey)) {
+      seenNameInFile.set(nameKey, rowNumber);
+    }
+
+    const isDuplicate = Boolean(duplicateType);
+    if (isDuplicate) {
+      duplicateCount += 1;
+    } else {
+      validCount += 1;
+    }
+
+    return {
+      ...item,
+      rowNumber,
+      isDuplicate,
+      duplicateType,
+      duplicateReason,
+    };
+  });
+
+  return {
+    rows,
+    total: rows.length,
+    validCount,
+    duplicateCount,
+    existingDuplicateCount,
+    fileDuplicateCount,
+  };
+}
+
+/**
+ * Xuất danh sách khách mời đối chiếu in ấn ra tệp Excel (.xlsx) gồm 2 sheet: DanhSachDoiChieu & ThongKe
+ */
+export function exportGuestsToExcel(
+  guests = [],
+  { weddingTitle = "EverWedding", filename } = {}
+) {
+  const safeSlug = String(weddingTitle || "everwedding")
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+  const dateStamp = new Date().toISOString().slice(0, 10);
+  const resolvedFilename =
+    filename || `danh-sach-khach-moi-doi-chieu-${safeSlug || "everwedding"}-${dateStamp}.xlsx`;
+
+  const printRows = guests.map((guest, idx) => mapUiGuestToPrintRow(guest, idx));
+  const listSheet = XLSX.utils.json_to_sheet(
+    printRows.length > 0
+      ? printRows
+      : [
+          {
+            STT: "",
+            "Họ và tên": "",
+            "Phía gia đình": "",
+            "Số điện thoại": "",
+            Email: "",
+            "Địa chỉ": "",
+            "Phân loại": "",
+            "Bàn tiệc": "",
+            "Xác nhận RSVP": "",
+            "Người đi cùng": "",
+            "Tổng số người": "",
+            "Check-in": "",
+            "Ghi chú": "",
+          },
+        ]
+  );
+
+  listSheet["!cols"] = [
+    { wch: 6 },
+    { wch: 24 },
+    { wch: 13 },
+    { wch: 15 },
+    { wch: 24 },
+    { wch: 24 },
+    { wch: 15 },
+    { wch: 18 },
+    { wch: 15 },
+    { wch: 13 },
+    { wch: 14 },
+    { wch: 10 },
+    { wch: 20 },
+  ];
+
+  const groomSideCount = guests.filter((g) => g.side !== "Nhà gái").length;
+  const brideSideCount = guests.filter((g) => g.side === "Nhà gái").length;
+  const attendingCount = guests.filter((g) => g.rsvp === "Tham dự").length;
+  const pendingCount = guests.filter((g) => g.rsvp === "Chờ phản hồi").length;
+  const declinedCount = guests.filter((g) => g.rsvp === "Từ chối").length;
+  const totalSeatsAttending = guests
+    .filter((g) => g.rsvp === "Tham dự")
+    .reduce((sum, g) => sum + 1 + Math.max(0, Number(g.companions) || 0), 0);
+  const totalSeatsAll = guests.reduce(
+    (sum, g) => sum + 1 + Math.max(0, Number(g.companions) || 0),
+    0
+  );
+
+  const summaryRows = [
+    { "Chỉ tiêu đối chiếu": "Sự kiện cưới", "Giá trị": weddingTitle || "EverWedding" },
+    { "Chỉ tiêu đối chiếu": "Ngày xuất danh sách", "Giá trị": new Date().toLocaleString("vi-VN") },
+    { "Chỉ tiêu đối chiếu": "Tổng số khách mời", "Giá trị": guests.length },
+    { "Chỉ tiêu đối chiếu": "Khách nhà trai", "Giá trị": groomSideCount },
+    { "Chỉ tiêu đối chiếu": "Khách nhà gái", "Giá trị": brideSideCount },
+    { "Chỉ tiêu đối chiếu": "Xác nhận tham dự", "Giá trị": attendingCount },
+    { "Chỉ tiêu đối chiếu": "Chờ phản hồi", "Giá trị": pendingCount },
+    { "Chỉ tiêu đối chiếu": "Từ chối tham dự", "Giá trị": declinedCount },
+    { "Chỉ tiêu đối chiếu": "Tổng số ghế (khách xác nhận + đi cùng)", "Giá trị": totalSeatsAttending },
+    { "Chỉ tiêu đối chiếu": "Tổng số ghế dự phòng (toàn bộ danh sách)", "Giá trị": totalSeatsAll },
+  ];
+
+  const summarySheet = XLSX.utils.json_to_sheet(summaryRows);
+  summarySheet["!cols"] = [{ wch: 40 }, { wch: 28 }];
+
+  const workbook = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(workbook, listSheet, "DanhSachDoiChieu");
+  XLSX.utils.book_append_sheet(workbook, summarySheet, "ThongKe");
+  XLSX.writeFile(workbook, resolvedFilename);
+
+  return resolvedFilename;
+}
