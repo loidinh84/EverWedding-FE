@@ -38,6 +38,7 @@ export function normalizePhoneKey(phone = "") {
 
 export function normalizeNameKey(fullName = "") {
   return String(fullName || "")
+    .normalize("NFC")
     .trim()
     .replace(/\s+/g, " ")
     .toLocaleLowerCase("vi-VN");
@@ -97,7 +98,8 @@ export function mapUiGuestToPrintRow(guest, index = 0) {
   const fullName =
     `${guest?.lastName || ""} ${guest?.firstName || ""}`.trim() ||
     String(guest?.fullName || "").trim();
-  const companions = Math.max(0, Number(guest?.companions) || 0);
+  const isDeclined = guest?.rsvp === "Từ chối";
+  const companions = isDeclined ? 0 : Math.max(0, Number(guest?.companions) || 0);
 
   return {
     STT: index + 1,
@@ -110,7 +112,7 @@ export function mapUiGuestToPrintRow(guest, index = 0) {
     "Bàn tiệc": guest?.tableName || "Chưa xếp bàn",
     "Xác nhận RSVP": guest?.rsvp || "Chờ phản hồi",
     "Người đi cùng": companions,
-    "Tổng số người": 1 + companions,
+    "Tổng số người": isDeclined ? 0 : 1 + companions,
     "Check-in": "[ ]",
     "Ghi chú": "",
   };

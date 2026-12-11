@@ -125,9 +125,9 @@ export default function GuestListPage() {
 
   const rowsReadyToImport = useMemo(
     () =>
-      skipDuplicates
-        ? importAnalysis.rows.filter((row) => !row.isDuplicate)
-        : importAnalysis.rows,
+      importAnalysis.rows.filter(
+        (row) => !row.isInvalid && (!skipDuplicates || !row.isDuplicate)
+      ),
     [importAnalysis.rows, skipDuplicates]
   );
 
@@ -412,12 +412,33 @@ export default function GuestListPage() {
     toast.success(`Đã xuất file Excel đối chiếu "${fileName}" (${guests.length} khách)`);
   };
 
+  const escapeCsvCell = (value = "") => {
+    let str = String(value ?? "");
+    // Chống Excel CSV Formula Injection (=, +, -, @ ở đầu ô)
+    if (/^[=+\-@\t\r]/.test(str)) {
+      str = `'${str}`;
+    }
+    return `"${str.replace(/"/g, '""')}"`;
+  };
+
   const handleExportCsv = () => {
     const header = "Họ và tên lót,Tên,Phía gia đình,Số điện thoại,Email,Địa chỉ,Xác nhận RSVP,Người đi cùng,Phân loại,Bàn tiệc\n";
     const rows = guests
-      .map(
-        (g) =>
-          `"${g.lastName}","${g.firstName}","${g.side}","${g.phone}","${g.email}","${g.address || ""}","${g.rsvp}","${g.companions}","${g.tag}","${g.tableName || ""}"`
+      .map((g) =>
+        [
+          g.lastName,
+          g.firstName,
+          g.side,
+          g.phone,
+          g.email,
+          g.address || "",
+          g.rsvp,
+          g.companions,
+          g.tag,
+          g.tableName || "",
+        ]
+          .map(escapeCsvCell)
+          .join(",")
       )
       .join("\n");
     const blob = new Blob([`\uFEFF${header}${rows}`], { type: "text/csv;charset=utf-8;" });
@@ -466,6 +487,14 @@ export default function GuestListPage() {
     const file = e.target.files?.[0];
     e.target.value = "";
     if (!file) return;
+    if (!/\.(xlsx|xls|csv)$/i.test(file.name || "")) {
+      toast.error("Định dạng tệp không được hỗ trợ. Vui lòng chọn tệp .xlsx, .xls hoặc .csv.");
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      toast.error("Kích thước tệp vượt quá giới hạn 5MB. Vui lòng chia nhỏ danh sách.");
+      return;
+    }
     try {
       const parsed = await parseGuestsExcelFile(file);
       if (parsed.length === 0) {
@@ -475,9 +504,12 @@ export default function GuestListPage() {
       const analysis = analyzeGuestExcelImport(parsed, guests);
       setImportFileName(file.name);
       setImportRows(parsed);
-      if (analysis.duplicateCount > 0) {
+      if (analysis.duplicateCount > 0 || analysis.invalidCount > 0) {
+        const issues = [];
+        if (analysis.duplicateCount > 0) issues.push(`${analysis.duplicateCount} trùng SĐT/tên`);
+        if (analysis.invalidCount > 0) issues.push(`${analysis.invalidCount} lỗi định dạng`);
         toast.info(
-          `Đã đọc ${analysis.total} khách (${analysis.validCount} hợp lệ, phát hiện ${analysis.duplicateCount} dòng trùng SĐT/tên).`
+          `Đã đọc ${analysis.total} khách (${analysis.validCount} hợp lệ, phát hiện ${issues.join(", ")}).`
         );
       } else {
         toast.success(`Đã đọc ${analysis.total} khách hợp lệ từ file "${file.name}".`);
@@ -596,7 +628,11 @@ export default function GuestListPage() {
           </button>
           <button
             type="button"
-            onClick={() => navigate(ROUTE_PATHS.SEATING_CHART)}
+            onClick={() =>
+              toast.info(
+                "Tính năng Sơ đồ bàn tiệc đang được hoàn thiện ở Sprint 5. Bạn vẫn có thể gán bàn trực tiếp ở cột Bàn tiệc bên dưới!"
+              )
+            }
             className="inline-flex items-center gap-1.5 rounded-full border border-stone-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-stone-700 hover:border-[#1F1A17] hover:bg-stone-50 transition cursor-pointer"
           >
             <Map size={13} /> Sơ đồ bàn tiệc →
@@ -1126,6 +1162,11 @@ export default function GuestListPage() {
                       <AlertTriangle size={12} /> {importAnalysis.duplicateCount} trùng SĐT/tên
                     </span>
                   )}
+                  {importAnalysis.invalidCount > 0 && (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-rose-50 px-2.5 py-0.5 text-[11px] font-semibold text-rose-700">
+                      <AlertTriangle size={12} /> {importAnalysis.invalidCount} lỗi định dạng
+                    </span>
+                  )}
                 </div>
                 <button
                   type="button"
@@ -1170,7 +1211,13 @@ export default function GuestListPage() {
                     {importAnalysis.rows.map((row) => (
                       <tr
                         key={row.rowNumber}
-                        className={row.isDuplicate ? "bg-amber-50/60" : ""}
+                        className={
+                          row.isInvalid
+                            ? "bg-rose-50/60"
+                            : row.isDuplicate
+                              ? "bg-amber-50/60"
+                              : ""
+                        }
                       >
                         <td className="py-1.5 px-3 text-stone-400">{row.rowNumber}</td>
                         <td className="py-1.5 px-3 font-semibold text-stone-900">
@@ -1181,7 +1228,11 @@ export default function GuestListPage() {
                         <td className="py-1.5 px-3">{row.rsvp}</td>
                         <td className="py-1.5 px-3">+{row.companions}</td>
                         <td className="py-1.5 px-3">
-                          {row.isDuplicate ? (
+                          {row.isInvalid ? (
+                            <span className="inline-flex items-center gap-1 rounded-full bg-rose-100 px-2 py-0.5 text-[10px] font-semibold text-rose-800">
+                              <AlertTriangle size={10} /> {row.validationReason}
+                            </span>
+                          ) : row.isDuplicate ? (
                             <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-900">
                               <AlertTriangle size={10} /> {row.duplicateReason}
                             </span>
