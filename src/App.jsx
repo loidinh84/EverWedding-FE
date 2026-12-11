@@ -1,5 +1,11 @@
 import { Suspense, lazy } from "react";
-import { Navigate, Route, Routes, useNavigate } from "react-router-dom";
+import {
+  Navigate,
+  Route,
+  Routes,
+  useNavigate,
+  useSearchParams,
+} from "react-router-dom";
 import {
   ADMIN_ALLOWED_ROLES,
   DASHBOARD_ALLOWED_ROLES,
@@ -12,7 +18,10 @@ import ProtectedRoute from "./routes/ProtectedRoute";
 import PublicOnlyRoute from "./routes/PublicOnlyRoute";
 
 const Landing = lazy(() => import("./pages/landing/Landing"));
+const InvitationPreview = lazy(() => import("./pages/InvitationPreview"));
+const PublicContactPage = lazy(() => import("./pages/PublicContactPage"));
 const PublicWeddingPage = lazy(() => import("./pages/PublicWeddingPage"));
+const PublicRsvpPage = lazy(() => import("./pages/PublicRsvpPage"));
 const LoginPage = lazy(() => import("./pages/auth/LoginPage"));
 const RegisterPage = lazy(() => import("./pages/auth/RegisterPage"));
 const ForgotPasswordPage = lazy(() =>
@@ -30,6 +39,15 @@ const EventSettingsPage = lazy(() =>
 const WebsiteDesignPage = lazy(() =>
   import("./pages/features/WebsiteDesignPage")
 );
+const CollectContactsPage = lazy(() =>
+  import("./pages/features/CollectContactsPage")
+);
+const RsvpBuilderPage = lazy(() => import("./pages/features/RsvpBuilderPage"));
+const MessagingPage = lazy(() => import("./pages/features/MessagingPage"));
+const InvitationsStudioPage = lazy(() =>
+  import("./pages/features/InvitationsStudioPage")
+);
+const GuestListPage = lazy(() => import("./pages/features/GuestListPage"));
 const AdminDashboardPage = lazy(() =>
   import("./pages/admin/AdminDashboardPage")
 );
@@ -51,8 +69,13 @@ function PageLoader() {
 }
 
 function HomeRoute() {
+  const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const { user, isAuthenticated } = useAuth();
+
+  if (searchParams.has("token")) {
+    return <InvitationPreview />;
+  }
 
   return (
     <Landing
@@ -70,7 +93,14 @@ function App() {
     <Suspense fallback={<PageLoader />}>
       <Routes>
         <Route path={ROUTE_PATHS.HOME} element={<HomeRoute />} />
+        <Route path={ROUTE_PATHS.INVITATION} element={<InvitationPreview />} />
+        <Route
+          path={`${ROUTE_PATHS.INVITATION}/:token`}
+          element={<InvitationPreview />}
+        />
+        <Route path="/contact/:slug" element={<PublicContactPage />} />
         <Route path="/w/:slug" element={<PublicWeddingPage />} />
+        <Route path="/rsvp/:slug" element={<PublicRsvpPage />} />
         <Route
           path={ROUTE_PATHS.WEBSITE_PREVIEW}
           element={<WebsitePreviewPage />}
@@ -111,6 +141,20 @@ function App() {
             path={ROUTE_PATHS.WEBSITE_DESIGN}
             element={<WebsiteDesignPage />}
           />
+          <Route
+            path={ROUTE_PATHS.COLLECT_CONTACTS}
+            element={<CollectContactsPage />}
+          />
+          <Route
+            path={ROUTE_PATHS.RSVP_BUILDER}
+            element={<RsvpBuilderPage />}
+          />
+          <Route path={ROUTE_PATHS.MESSAGING} element={<MessagingPage />} />
+          <Route
+            path={ROUTE_PATHS.INVITATIONS_STUDIO}
+            element={<InvitationsStudioPage />}
+          />
+          <Route path={ROUTE_PATHS.GUEST_LIST} element={<GuestListPage />} />
           <Route
             path="/dashboard"
             element={<Navigate to={ROUTE_PATHS.EVENT_HUB} replace />}
