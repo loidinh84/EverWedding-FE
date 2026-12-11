@@ -137,8 +137,11 @@ export async function parseGuestsExcelFile(file) {
     .filter(Boolean);
 }
 
+const VN_PHONE_REGEX = /^0[35789]\d{8}$/;
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
 /**
- * Kiểm tra trùng lặp SĐT và họ tên khách mời (trùng với hệ thống & trùng nội bộ trong file Excel)
+ * Kiểm tra định dạng SĐT/Email và trùng lặp SĐT/họ tên khách mời (trùng với hệ thống & trùng nội bộ trong file Excel)
  */
 export function analyzeGuestExcelImport(parsedRows = [], existingGuests = []) {
   const existingPhoneSet = new Set();
@@ -159,44 +162,61 @@ export function analyzeGuestExcelImport(parsedRows = [], existingGuests = []) {
 
   let validCount = 0;
   let duplicateCount = 0;
+  let invalidCount = 0;
   let existingDuplicateCount = 0;
   let fileDuplicateCount = 0;
 
   const rows = parsedRows.map((item, idx) => {
     const rowNumber = idx + 1;
-    const phoneKey = normalizePhoneKey(item?.phone);
+    const rawPhone = String(item?.phone || "").trim();
+    const rawEmail = String(item?.email || "").trim();
+    const phoneKey = normalizePhoneKey(rawPhone);
     const nameKey = normalizeNameKey(item?.fullName);
+
+    const validationErrors = [];
+    if (rawPhone && !VN_PHONE_REGEX.test(phoneKey)) {
+      validationErrors.push("SĐT sai định dạng");
+    }
+    if (rawEmail && !EMAIL_REGEX.test(rawEmail)) {
+      validationErrors.push("Email sai định dạng");
+    }
+    const isInvalid = validationErrors.length > 0;
+    const validationReason = validationErrors.join(" · ");
 
     let duplicateType = null;
     let duplicateReason = "";
 
-    if (phoneKey && existingPhoneSet.has(phoneKey)) {
-      duplicateType = "existing_phone";
-      duplicateReason = "Trùng SĐT đã có";
-      existingDuplicateCount += 1;
-    } else if (nameKey && existingNameSet.has(nameKey)) {
-      duplicateType = "existing_name";
-      duplicateReason = "Trùng tên đã có";
-      existingDuplicateCount += 1;
-    } else if (phoneKey && seenPhoneInFile.has(phoneKey)) {
-      duplicateType = "file_phone";
-      duplicateReason = `Trùng SĐT với dòng #${seenPhoneInFile.get(phoneKey)}`;
-      fileDuplicateCount += 1;
-    } else if (nameKey && seenNameInFile.has(nameKey)) {
-      duplicateType = "file_name";
-      duplicateReason = `Trùng tên với dòng #${seenNameInFile.get(nameKey)}`;
-      fileDuplicateCount += 1;
-    }
+    if (!isInvalid) {
+      if (phoneKey && existingPhoneSet.has(phoneKey)) {
+        duplicateType = "existing_phone";
+        duplicateReason = "Trùng SĐT đã có";
+        existingDuplicateCount += 1;
+      } else if (nameKey && existingNameSet.has(nameKey)) {
+        duplicateType = "existing_name";
+        duplicateReason = "Trùng tên đã có";
+        existingDuplicateCount += 1;
+      } else if (phoneKey && seenPhoneInFile.has(phoneKey)) {
+        duplicateType = "file_phone";
+        duplicateReason = `Trùng SĐT với dòng #${seenPhoneInFile.get(phoneKey)}`;
+        fileDuplicateCount += 1;
+      } else if (nameKey && seenNameInFile.has(nameKey)) {
+        duplicateType = "file_name";
+        duplicateReason = `Trùng tên với dòng #${seenNameInFile.get(nameKey)}`;
+        fileDuplicateCount += 1;
+      }
 
-    if (phoneKey && !seenPhoneInFile.has(phoneKey)) {
-      seenPhoneInFile.set(phoneKey, rowNumber);
-    }
-    if (nameKey && !seenNameInFile.has(nameKey)) {
-      seenNameInFile.set(nameKey, rowNumber);
+      if (phoneKey && !seenPhoneInFile.has(phoneKey)) {
+        seenPhoneInFile.set(phoneKey, rowNumber);
+      }
+      if (nameKey && !seenNameInFile.has(nameKey)) {
+        seenNameInFile.set(nameKey, rowNumber);
+      }
     }
 
     const isDuplicate = Boolean(duplicateType);
-    if (isDuplicate) {
+    if (isInvalid) {
+      invalidCount += 1;
+    } else if (isDuplicate) {
       duplicateCount += 1;
     } else {
       validCount += 1;
@@ -205,6 +225,9 @@ export function analyzeGuestExcelImport(parsedRows = [], existingGuests = []) {
     return {
       ...item,
       rowNumber,
+      isInvalid,
+      validationErrors,
+      validationReason,
       isDuplicate,
       duplicateType,
       duplicateReason,
@@ -215,6 +238,7 @@ export function analyzeGuestExcelImport(parsedRows = [], existingGuests = []) {
     rows,
     total: rows.length,
     validCount,
+    invalidCount,
     duplicateCount,
     existingDuplicateCount,
     fileDuplicateCount,
