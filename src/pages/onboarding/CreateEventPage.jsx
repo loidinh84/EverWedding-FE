@@ -143,65 +143,67 @@ export default function CreateEventPage() {
 
   return (
     <div className="flex min-h-screen flex-col bg-stone-50 text-[#1F1A17]">
-      {/* Minimal Header */}
-      <header className="sticky top-0 z-20 flex h-16 items-center justify-between border-b border-[#EAE3DB] bg-white/95 px-6 sm:px-10 backdrop-blur-md">
-        <button
-          type="button"
-          onClick={() => navigate(-1)}
-          title={t("Quay lại trang trước", "Go back")}
-          className="flex cursor-pointer items-center gap-2.5 transition hover:opacity-80"
-        >
-          <img
-            src={everwebLogo}
-            alt="EverWedding Logo"
-            className="h-8 w-8 rounded-lg object-cover shadow-2xs"
-          />
-          <span className="text-base font-bold tracking-tight text-[#1F1A17]">
-            EverWedding
-          </span>
-        </button>
+      {/* Minimal Header — thẳng lề tuyệt đối với <main> (max-w-6xl) */}
+      <header className="sticky top-0 z-20 border-b border-[#EAE3DB] bg-white/95 backdrop-blur-md">
+        <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between gap-2 px-4 sm:px-8">
+          <button
+            type="button"
+            onClick={() => navigate(-1)}
+            title={t("Quay lại trang trước", "Go back")}
+            className="flex cursor-pointer items-center gap-2.5 transition hover:opacity-80 shrink-0"
+          >
+            <img
+              src={everwebLogo}
+              alt="EverWedding Logo"
+              className="h-8 w-8 rounded-lg object-cover shadow-2xs"
+            />
+            <span className="text-base font-bold tracking-tight text-[#1F1A17]">
+              EverWedding
+            </span>
+          </button>
 
-        <div className="flex items-center gap-3">
-          {weddings.length > 0 && (
+          <div className="flex items-center gap-2 sm:gap-3">
+            {weddings.length > 0 && (
+              <button
+                type="button"
+                onClick={() => handleOpenWedding(weddings[0])}
+                className="hidden md:inline-flex items-center gap-1.5 rounded-full border border-stone-200 bg-stone-50 px-3.5 py-1.5 text-xs font-semibold text-stone-700 transition hover:border-[#3B52DE] hover:text-[#3B52DE] cursor-pointer"
+              >
+                <Search size={13} />
+                {t("Vào sự kiện gần nhất", "Open latest event")}
+              </button>
+            )}
+
+            <LanguageSwitcher />
+
             <button
               type="button"
-              onClick={() => handleOpenWedding(weddings[0])}
-              className="inline-flex items-center gap-1.5 rounded-full border border-stone-200 bg-stone-50 px-3.5 py-1.5 text-xs font-semibold text-stone-700 transition hover:border-[#3B52DE] hover:text-[#3B52DE]"
+              onClick={() => setIsProfileModalOpen(true)}
+              className="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-stone-200 bg-white px-3 py-1.5 text-xs font-semibold text-[#1F1A17] transition hover:border-[#3B52DE] hover:text-[#3B52DE] cursor-pointer"
             >
-              <Search size={13} />
-              {t("Vào sự kiện gần nhất", "Open latest event")}
+              <User size={13} className="text-[#3B52DE]" />
+              <span>{t("Xem hồ sơ", "Profile")}</span>
             </button>
-          )}
 
-          <LanguageSwitcher />
+            <button
+              type="button"
+              onClick={() => setIsProfileModalOpen(true)}
+              title={t("Xem hồ sơ tài khoản", "View account profile")}
+              className="flex h-8 w-8 items-center justify-center rounded-full bg-[#3B52DE] text-xs font-bold text-white shadow-xs transition hover:ring-2 hover:ring-[#3B52DE]/30 cursor-pointer shrink-0"
+            >
+              {initials}
+            </button>
 
-          <button
-            type="button"
-            onClick={() => setIsProfileModalOpen(true)}
-            className="inline-flex items-center gap-1.5 rounded-full border border-stone-200 bg-white px-3 py-1.5 text-xs font-semibold text-[#1F1A17] transition hover:border-[#3B52DE] hover:text-[#3B52DE] cursor-pointer"
-          >
-            <User size={13} className="text-[#3B52DE]" />
-            <span>{t("Xem hồ sơ", "Profile")}</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setIsProfileModalOpen(true)}
-            title={t("Xem hồ sơ tài khoản", "View account profile")}
-            className="flex h-8 w-8 items-center justify-center rounded-full bg-[#3B52DE] text-xs font-bold text-white shadow-xs transition hover:ring-2 hover:ring-[#3B52DE]/30 cursor-pointer"
-          >
-            {initials}
-          </button>
-
-          <button
-            type="button"
-            onClick={handleLogout}
-            title={t("Đăng xuất", "Sign out")}
-            aria-label={t("Đăng xuất", "Sign out")}
-            className="rounded-lg p-1.5 text-stone-500 hover:bg-stone-50 hover:text-[#1F1A17] transition"
-          >
-            <LogOut size={16} />
-          </button>
+            <button
+              type="button"
+              onClick={handleLogout}
+              title={t("Đăng xuất", "Sign out")}
+              aria-label={t("Đăng xuất", "Sign out")}
+              className="rounded-lg p-1.5 text-stone-500 hover:bg-stone-50 hover:text-[#1F1A17] transition cursor-pointer"
+            >
+              <LogOut size={16} />
+            </button>
+          </div>
         </div>
       </header>
 

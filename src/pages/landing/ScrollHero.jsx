@@ -231,7 +231,7 @@ export default function ScrollHero({ onOpenDashboard }) {
             </div>
           </motion.div>
 
-          <div className="absolute inset-0 z-20 pointer-events-none w-full h-full">
+          <div className="hidden md:block absolute inset-0 z-20 pointer-events-none w-full h-full">
             <motion.div
               style={{
                 opacity: constellationOpacity,

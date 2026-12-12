@@ -511,7 +511,7 @@ export default function MessagingPage() {
     return (
       <div className="min-h-screen bg-white text-[#1F1A17] font-sans antialiased flex flex-col">
         {/* Header trình soạn thảo chuyên biệt toàn màn hình: 1 header duy nhất */}
-        <header className="h-14 flex items-center justify-between px-6 sm:px-10 border-b border-stone-200 bg-white sticky top-0 z-30 shadow-2xs">
+        <header className="sticky top-0 z-30 min-h-14 flex flex-wrap items-center justify-between gap-2 px-4 sm:px-6 lg:px-10 py-2 border-b border-stone-200 bg-white shadow-2xs">
           <div className="flex items-center gap-3">
             <button
               type="button"
@@ -552,7 +552,7 @@ export default function MessagingPage() {
         {/* Thân 2 cột: Cột trái Form, Cột phải Live Preview */}
         <div className="flex-1 grid grid-cols-1 lg:grid-cols-12 min-h-[calc(100vh-56px)]">
           {/* CỘT TRÁI: FORM CẤU HÌNH */}
-          <div className="lg:col-span-6 p-8 lg:p-12 space-y-6 overflow-y-auto border-r border-stone-200">
+          <div className="lg:col-span-6 p-5 sm:p-8 lg:p-10 space-y-6 overflow-y-auto lg:border-r border-stone-200">
             <div>
               <h2 className="text-2xl font-bold tracking-tight text-[#1F1A17]">
                 Soạn tin nhắn gửi khách
@@ -1189,7 +1189,7 @@ export default function MessagingPage() {
           LEFT SIDEBAR: VIỆT HÓA TOÀN BỘ MENU
          ========================================================================= */}
       {isSidebarOpen && (
-        <aside className="w-64 border-r border-stone-200 bg-white flex flex-col justify-between shrink-0 select-none z-20">
+        <aside className="fixed inset-y-0 left-0 md:static w-64 border-r border-stone-200 bg-white flex flex-col justify-between shrink-0 select-none z-30 shadow-xl md:shadow-none">
           <div>
             {/* Top Logo: Hamburger Menu + .EverWedding Tin nhắn */}
             <div className="h-14 flex items-center gap-3 px-6 border-b border-stone-100">
@@ -1300,63 +1300,65 @@ export default function MessagingPage() {
           RIGHT MAIN CONTENT AREA: CĂN ĐỀU VỚI HEADER
          ========================================================================= */}
       <div className="flex-1 flex flex-col min-w-0 min-h-screen overflow-x-hidden">
-        {/* TOP UTILITY HEADER: 1 NÚT BACK DUY NHẤT */}
-        <header className="h-14 flex items-center justify-between px-8 lg:px-12 border-b border-stone-200 bg-white sticky top-0 z-10">
-          <div className="flex items-center gap-3">
-            {/* Nút quay lại Trung tâm sự kiện duy nhất */}
-            <button
-              type="button"
-              onClick={() => navigate(ROUTE_PATHS.EVENT_HUB, { state: { wedding } })}
-              className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold text-stone-700 hover:bg-stone-100 hover:text-black transition cursor-pointer"
-              title="Quay lại Trung tâm sự kiện"
-            >
-              <ArrowLeft size={15} />
-              <span>Trung tâm sự kiện</span>
-            </button>
+        {/* TOP UTILITY HEADER: 1 NÚT BACK DUY NHẤT — thẳng lề tuyệt đối với <main> */}
+        <header className="border-b border-stone-200 bg-white sticky top-0 z-10">
+          <div className="mx-auto w-full max-w-[1440px] min-h-14 flex flex-wrap items-center justify-between gap-2 px-4 sm:px-6 lg:px-10 py-2">
+            <div className="flex items-center gap-3">
+              {/* Nút quay lại Trung tâm sự kiện duy nhất */}
+              <button
+                type="button"
+                onClick={() => navigate(ROUTE_PATHS.EVENT_HUB, { state: { wedding } })}
+                className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold text-stone-700 hover:bg-stone-100 hover:text-black transition cursor-pointer"
+                title="Quay lại Trung tâm sự kiện"
+              >
+                <ArrowLeft size={15} />
+                <span className="hidden sm:inline">Trung tâm sự kiện</span>
+              </button>
 
-            <span className="h-4 w-px bg-stone-200" />
+              <span className="hidden sm:block h-4 w-px bg-stone-200" />
 
-            <button
-              type="button"
-              onClick={() => setIsSidebarOpen((prev) => !prev)}
-              className="text-stone-700 hover:text-black transition cursor-pointer"
-              title={isSidebarOpen ? "Ẩn thanh bên" : "Mở thanh bên"}
-            >
-              <PanelLeft size={19} />
-            </button>
+              <button
+                type="button"
+                onClick={() => setIsSidebarOpen((prev) => !prev)}
+                className="text-stone-700 hover:text-black transition cursor-pointer"
+                title={isSidebarOpen ? "Ẩn thanh bên" : "Mở thanh bên"}
+              >
+                <PanelLeft size={19} />
+              </button>
 
-            {/* Pill Badge */}
-            <span className="rounded-md border border-stone-300 px-2.5 py-0.5 text-[10px] font-bold tracking-wider text-stone-500 uppercase">
-              TIN NHẮN+
-            </span>
-          </div>
+              {/* Pill Badge */}
+              <span className="rounded-md border border-stone-300 px-2.5 py-0.5 text-[10px] font-bold tracking-wider text-stone-500 uppercase">
+                TIN NHẮN+
+              </span>
+            </div>
 
-          {/* Nút soạn tin mới bên phải */}
-          <div className="flex items-center gap-3">
-            <button
-              type="button"
-              onClick={() => {
-                setComposeForm((prev) => ({
-                  ...prev,
-                  id: `msg-${Date.now()}`,
-                  deliveryMethod: "both",
-                  subject: "Thông báo từ tiệc cưới",
-                  message: "",
-                }));
-                setViewMode("compose");
-              }}
-              className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-[#1F1A17] text-white text-xs font-semibold hover:bg-stone-800 transition cursor-pointer shadow-xs"
-            >
-              <Plus size={14} />
-              <span>Soạn tin mới</span>
-            </button>
+            {/* Nút soạn tin mới bên phải */}
+            <div className="flex items-center gap-3">
+              <button
+                type="button"
+                onClick={() => {
+                  setComposeForm((prev) => ({
+                    ...prev,
+                    id: `msg-${Date.now()}`,
+                    deliveryMethod: "both",
+                    subject: "Thông báo từ tiệc cưới",
+                    message: "",
+                  }));
+                  setViewMode("compose");
+                }}
+                className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-[#1F1A17] text-white text-xs font-semibold hover:bg-stone-800 transition cursor-pointer shadow-xs"
+              >
+                <Plus size={14} />
+                <span>Soạn tin mới</span>
+              </button>
+            </div>
           </div>
         </header>
 
         {/* =========================================================================
             GIAO DIỆN CHÍNH: VIỆT HÓA TOÀN DIỆN, CĂN ĐỀU 6 CỘT
            ========================================================================= */}
-        <main className="flex-1 w-full px-8 lg:px-12 py-8 sm:py-10 space-y-10">
+        <main className="flex-1 w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 py-6 sm:py-8 space-y-10">
             {/* 1. KHỐI: Mẫu tin nhắn nhanh (6 CỘT) */}
             <section className="space-y-4">
               <h2 className="text-2xl font-bold tracking-tight text-[#1F1A17]">

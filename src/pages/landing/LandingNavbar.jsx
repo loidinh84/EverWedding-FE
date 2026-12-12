@@ -83,25 +83,25 @@ export default function LandingNavbar({ onOpenDashboard }) {
   return (
     <div className="fixed top-0 left-0 right-0 z-50 w-full select-none">
       <div className="bg-[#3446EB] text-white text-xs font-medium relative w-full h-10 shrink-0">
-        <div className="w-full flex h-10 items-center justify-between px-4 sm:px-8 lg:px-12">
+        <div className="mx-auto w-full max-w-6xl flex h-10 items-center justify-between px-4 sm:px-8 lg:px-10">
           <div className="flex items-center gap-1.5 overflow-x-auto ew-no-scrollbar">
             <span className="rounded-full bg-white/20 px-3 py-1 font-semibold text-white whitespace-nowrap">
               {t("EverWedding Cưới", "EverWedding")}
             </span>
             <a
-              href="#pillars"
+              href="#scene-invites"
               className="rounded-full px-2.5 py-1 text-white/80 hover:text-white hover:bg-white/10 transition whitespace-nowrap"
             >
               {t("Thiệp số", "Invitations")}
             </a>
             <a
-              href="#pillars"
+              href="#scene-rsvp"
               className="rounded-full px-2.5 py-1 text-white/80 hover:text-white hover:bg-white/10 transition whitespace-nowrap"
             >
               {t("Xác nhận tham dự", "RSVP")}
             </a>
             <a
-              href="#pillars"
+              href="#ai-assistant"
               className="hidden sm:inline-block rounded-full px-2.5 py-1 text-white/80 hover:text-white hover:bg-white/10 transition whitespace-nowrap"
             >
               {t("Trợ lý AI", "AI Assistant")}
@@ -197,7 +197,7 @@ export default function LandingNavbar({ onOpenDashboard }) {
             : "bg-transparent border-b border-transparent"
         }`}
       >
-        <div className="w-full flex h-18 items-center justify-between px-4 sm:px-8 lg:px-12">
+        <div className="mx-auto w-full max-w-6xl flex h-18 items-center justify-between px-4 sm:px-8 lg:px-10">
           <a href="#cover" className="flex items-center gap-2.5 group">
             <img
               src={everwebLogo}
@@ -239,18 +239,7 @@ export default function LandingNavbar({ onOpenDashboard }) {
               <ChevronDown className="h-4 w-4 opacity-70" />
             </a>
             <a
-              href="#lookbook"
-              className={`flex items-center gap-1 transition ${
-                isScrolled
-                  ? "hover:text-[#5239D8]"
-                  : "hover:text-white/80 drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)]"
-              }`}
-            >
-              <span>{t("Bộ sưu tập Mẫu", "Templates & Lookbook")}</span>
-              <ChevronDown className="h-4 w-4 opacity-70" />
-            </a>
-            <a
-              href="#journey"
+              href="#ai-assistant"
               className={`flex items-center gap-1 transition ${
                 isScrolled
                   ? "hover:text-[#5239D8]"
@@ -258,6 +247,17 @@ export default function LandingNavbar({ onOpenDashboard }) {
               }`}
             >
               <span>{t("Cố vấn cưới AI", "AI Wedding Advisor")}</span>
+              <ChevronDown className="h-4 w-4 opacity-70" />
+            </a>
+            <a
+              href="#messaging"
+              className={`flex items-center gap-1 transition ${
+                isScrolled
+                  ? "hover:text-[#5239D8]"
+                  : "hover:text-white/80 drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)]"
+              }`}
+            >
+              <span>{t("Nhắn tin & Sơ đồ bàn", "Messaging & Seating")}</span>
               <ChevronDown className="h-4 w-4 opacity-70" />
             </a>
             <a
@@ -442,18 +442,18 @@ export default function LandingNavbar({ onOpenDashboard }) {
                   {t("Kế hoạch & Thiệp cưới", "Planning & Invites")}
                 </a>
                 <a
-                  href="#lookbook"
-                  onClick={() => setIsMobileMenuOpen(false)}
-                  className="py-1.5"
-                >
-                  {t("Bộ sưu tập Mẫu", "Templates & Lookbook")}
-                </a>
-                <a
-                  href="#journey"
+                  href="#ai-assistant"
                   onClick={() => setIsMobileMenuOpen(false)}
                   className="py-1.5"
                 >
                   {t("Cố vấn cưới AI", "AI Wedding Advisor")}
+                </a>
+                <a
+                  href="#messaging"
+                  onClick={() => setIsMobileMenuOpen(false)}
+                  className="py-1.5"
+                >
+                  {t("Nhắn tin & Sơ đồ bàn", "Messaging & Seating")}
                 </a>
                 <a
                   href="#pricing"

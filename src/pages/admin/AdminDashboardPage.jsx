@@ -148,7 +148,7 @@ export default function AdminDashboardPage() {
   return (
     <div className="min-h-screen bg-[#FAF8F5] text-[#1F1A17] flex flex-col">
       <header className="sticky top-0 z-20 bg-white border-b border-stone-200">
-        <div className="max-w-6xl mx-auto px-6 h-16 flex items-center justify-between gap-4">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 min-h-16 py-2 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <span className="font-display italic font-bold text-2xl text-[#1F1A17]">
               .EverWedding
@@ -188,7 +188,7 @@ export default function AdminDashboardPage() {
         </div>
       </header>
 
-      <main className="flex-1 max-w-6xl w-full mx-auto px-6 py-8 space-y-6">
+      <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div>
             <h1 className="font-display text-3xl font-semibold text-[#1F1A17]">

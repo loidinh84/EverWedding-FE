@@ -271,7 +271,7 @@ export default function EventSettingsPage() {
   return (
     <div className="flex min-h-screen flex-col bg-[#FAF8F5] text-[#1F1A17]">
       {/* Top Bar */}
-      <header className="sticky top-0 z-20 flex h-14 items-center justify-between border-b border-stone-200 bg-white px-4 sm:px-6">
+      <header className="sticky top-0 z-20 flex min-h-14 flex-wrap items-center justify-between gap-2 border-b border-stone-200 bg-white px-4 py-2 sm:px-6 lg:px-8">
         <div className="flex items-center gap-3">
           <button
             type="button"

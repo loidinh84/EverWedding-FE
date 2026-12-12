@@ -218,11 +218,11 @@ export default function FeatureShowcase() {
     <section
       id="pillars"
       ref={containerRef}
-      className="relative w-full bg-[#FAF8F5] text-[#231F1C]"
+      className="relative w-full scroll-mt-28 bg-[#FAF8F5] text-[#231F1C]"
     >
       <div className="relative w-full flex flex-col lg:flex-row">
         <div className="w-full lg:w-[45%] xl:w-[42%] shrink-0">
-          <div className="sticky top-[112px] h-[calc(100vh-112px)] flex flex-col justify-center bg-[#FAF8F5] pl-6 sm:pl-10 md:pl-16 lg:pl-16 xl:pl-24 pr-6 sm:pr-8 lg:pr-10 z-20 select-none">
+          <div className="lg:sticky lg:top-[112px] lg:h-[calc(100vh-112px)] flex flex-col justify-center bg-[#FAF8F5] px-4 sm:px-8 lg:pl-14 xl:pl-20 lg:pr-10 py-12 lg:py-0 z-20 select-none">
             <nav className="flex flex-col space-y-4 lg:space-y-5 xl:space-y-6">
               {features.map((item) => {
                 const isActive = activeId === item.id;
