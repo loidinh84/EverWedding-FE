@@ -66,6 +66,7 @@ import {
 } from "./hubThemePresets";
 
 const FEATURE_TILES = [
+  // Hàng 1: Thiết kế Website & Thiệp mời
   {
     key: "website-design",
     label: "Website",
@@ -80,6 +81,96 @@ const FEATURE_TILES = [
       { label: "Cài đặt đường dẫn", labelEn: "URL Settings", route: ROUTE_PATHS.EVENT_SETTINGS },
     ],
   },
+  {
+    key: "invitations-studio",
+    label: "Thiệp mời",
+    labelEn: "Invitations",
+    icon: Mail,
+    bg: "bg-gradient-to-br from-teal-400 to-cyan-500 text-white",
+    route: ROUTE_PATHS.INVITATIONS_STUDIO,
+    state: { category: "Thiệp mời" },
+    subItems: [
+      { label: "Mẫu thiệp cưới (Studio)", labelEn: "Invitation Templates (Studio)", route: ROUTE_PATHS.INVITATIONS_STUDIO, state: { category: "Thiệp mời" } },
+      { label: "Thiệp mời điện tử (Lễ Thành Hôn)", labelEn: "Digital Invitation Card", route: ROUTE_PATHS.INVITATION },
+    ],
+  },
+  {
+    key: "save-the-dates",
+    label: "Save the Dates",
+    labelEn: "Save the Dates",
+    icon: Bookmark,
+    bg: "bg-gradient-to-br from-sky-400 to-blue-500 text-white",
+    route: ROUTE_PATHS.INVITATIONS_STUDIO,
+    state: { category: "Save the Dates" },
+  },
+  // Hàng 2: Thu thập liên hệ, Khách mời & RSVP
+  {
+    key: "collect-contacts",
+    label: "Thu thập liên hệ",
+    labelEn: "Collect Contacts",
+    icon: Contact,
+    bg: "bg-gradient-to-br from-amber-400 to-orange-400 text-white",
+    route: ROUTE_PATHS.COLLECT_CONTACTS,
+  },
+  {
+    key: "guests",
+    label: "Khách mời",
+    labelEn: "Guest List",
+    badge: "Mới",
+    badgeEn: "New",
+    icon: Users,
+    bg: "bg-gradient-to-br from-indigo-500 to-violet-600 text-white",
+    subItems: [
+      { label: "Danh sách khách mời", labelEn: "Guest List", route: ROUTE_PATHS.GUEST_LIST },
+      { label: "Sơ đồ bàn tiệc (Seating)", labelEn: "Seating Chart", route: ROUTE_PATHS.SEATING_CHART },
+      { label: "Theo dõi RSVP", labelEn: "Track RSVPs", route: ROUTE_PATHS.RSVP_BUILDER },
+    ],
+  },
+  {
+    key: "rsvp-builder",
+    label: "RSVP",
+    labelEn: "RSVP",
+    icon: CheckSquare,
+    bg: "bg-gradient-to-br from-orange-400 to-amber-500 text-white",
+    route: ROUTE_PATHS.RSVP_BUILDER,
+    subItems: [
+      { label: "Câu hỏi RSVP", labelEn: "RSVP Questions", route: ROUTE_PATHS.RSVP_BUILDER },
+      { label: "Phản hồi khách mời", labelEn: "Guest Responses", route: ROUTE_PATHS.RSVP_BUILDER },
+      { label: "Gửi nhắc RSVP", labelEn: "Send RSVP Reminders", route: ROUTE_PATHS.MESSAGING },
+    ],
+  },
+  // Hàng 3: Gửi tin nhắn, Ấn phẩm & Lịch trình
+  {
+    key: "messaging",
+    label: "Nhắn tin",
+    labelEn: "Messaging",
+    icon: MessageSquare,
+    bg: "bg-gradient-to-br from-emerald-500 to-green-600 text-white",
+    route: ROUTE_PATHS.MESSAGING,
+  },
+  {
+    key: "stationery",
+    label: "Thiệp & Menu",
+    labelEn: "Cards & Menus",
+    icon: FileText,
+    bg: "bg-gradient-to-br from-emerald-400 to-teal-500 text-white",
+    route: ROUTE_PATHS.INVITATIONS_STUDIO,
+    subItems: [
+      { label: "Save the Dates", labelEn: "Save the Dates", route: ROUTE_PATHS.INVITATIONS_STUDIO, state: { category: "Save the Dates" } },
+      { label: "Thiệp mời", labelEn: "Invitations", route: ROUTE_PATHS.INVITATIONS_STUDIO, state: { category: "Thiệp mời" } },
+      { label: "Thiệp cảm ơn", labelEn: "Thank You Cards", route: ROUTE_PATHS.INVITATIONS_STUDIO, state: { category: "Thiệp cảm ơn" } },
+      { label: "Thực đơn & Bảng tên", labelEn: "Menus & Place Cards", route: ROUTE_PATHS.INVITATIONS_STUDIO, state: { category: "Thực đơn & Bảng tên" } },
+    ],
+  },
+  {
+    key: "schedule",
+    label: "Lịch trình",
+    labelEn: "Schedule",
+    icon: CalendarDays,
+    bg: "bg-gradient-to-br from-yellow-400 to-amber-500 text-white",
+    route: ROUTE_PATHS.SCHEDULE_EDITOR,
+  },
+  // Hàng 4: Hậu cần & Kỷ niệm (Sprint 5)
   {
     key: "registry",
     label: "Quà mừng",
@@ -108,99 +199,12 @@ const FEATURE_TILES = [
     ],
   },
   {
-    key: "collect-contacts",
-    label: "Thu thập liên hệ",
-    labelEn: "Collect Contacts",
-    icon: Contact,
-    bg: "bg-gradient-to-br from-amber-400 to-orange-400 text-white",
-    route: ROUTE_PATHS.COLLECT_CONTACTS,
-  },
-  {
-    key: "schedule",
-    label: "Lịch trình",
-    labelEn: "Schedule",
-    icon: CalendarDays,
-    bg: "bg-gradient-to-br from-yellow-400 to-amber-500 text-white",
-    route: ROUTE_PATHS.SCHEDULE_EDITOR,
-  },
-  {
-    key: "guests",
-    label: "Khách mời",
-    labelEn: "Guest List",
-    badge: "Mới",
-    badgeEn: "New",
-    icon: Users,
-    bg: "bg-gradient-to-br from-indigo-500 to-violet-600 text-white",
-    subItems: [
-      { label: "Danh sách khách mời", labelEn: "Guest List", route: ROUTE_PATHS.GUEST_LIST },
-      { label: "Sơ đồ bàn tiệc (Seating)", labelEn: "Seating Chart", route: ROUTE_PATHS.SEATING_CHART },
-      { label: "Theo dõi RSVP", labelEn: "Track RSVPs", route: ROUTE_PATHS.RSVP_BUILDER },
-    ],
-  },
-  {
-    key: "save-the-dates",
-    label: "Save the Dates",
-    labelEn: "Save the Dates",
-    icon: Bookmark,
-    bg: "bg-gradient-to-br from-sky-400 to-blue-500 text-white",
-    route: ROUTE_PATHS.INVITATIONS_STUDIO,
-    state: { category: "Save the Dates" },
-  },
-  {
-    key: "invitations-studio",
-    label: "Thiệp mời",
-    labelEn: "Invitations",
-    icon: Mail,
-    bg: "bg-gradient-to-br from-teal-400 to-cyan-500 text-white",
-    route: ROUTE_PATHS.INVITATIONS_STUDIO,
-    state: { category: "Thiệp mời" },
-    subItems: [
-      { label: "Mẫu thiệp cưới (Studio)", labelEn: "Invitation Templates (Studio)", route: ROUTE_PATHS.INVITATIONS_STUDIO, state: { category: "Thiệp mời" } },
-      { label: "Thiệp mời điện tử (Lễ Thành Hôn)", labelEn: "Digital Invitation Card", route: ROUTE_PATHS.INVITATION },
-    ],
-  },
-  {
-    key: "stationery",
-    label: "Thiệp & Menu",
-    labelEn: "Cards & Menus",
-    icon: FileText,
-    bg: "bg-gradient-to-br from-emerald-400 to-teal-500 text-white",
-    route: ROUTE_PATHS.INVITATIONS_STUDIO,
-    subItems: [
-      { label: "Save the Dates", labelEn: "Save the Dates", route: ROUTE_PATHS.INVITATIONS_STUDIO, state: { category: "Save the Dates" } },
-      { label: "Thiệp mời", labelEn: "Invitations", route: ROUTE_PATHS.INVITATIONS_STUDIO, state: { category: "Thiệp mời" } },
-      { label: "Thiệp cảm ơn", labelEn: "Thank You Cards", route: ROUTE_PATHS.INVITATIONS_STUDIO, state: { category: "Thiệp cảm ơn" } },
-      { label: "Thực đơn & Bảng tên", labelEn: "Menus & Place Cards", route: ROUTE_PATHS.INVITATIONS_STUDIO, state: { category: "Thực đơn & Bảng tên" } },
-    ],
-  },
-  {
-    key: "rsvp-builder",
-    label: "RSVP",
-    labelEn: "RSVP",
-    icon: CheckSquare,
-    bg: "bg-gradient-to-br from-orange-400 to-amber-500 text-white",
-    route: ROUTE_PATHS.RSVP_BUILDER,
-    subItems: [
-      { label: "Câu hỏi RSVP", labelEn: "RSVP Questions", route: ROUTE_PATHS.RSVP_BUILDER },
-      { label: "Phản hồi khách mời", labelEn: "Guest Responses", route: ROUTE_PATHS.RSVP_BUILDER },
-      { label: "Gửi nhắc RSVP", labelEn: "Send RSVP Reminders", route: ROUTE_PATHS.MESSAGING },
-    ],
-  },
-  {
     key: "album",
     label: "Album & QR",
     labelEn: "Album & QR",
     icon: ImageIcon,
     bg: "bg-gradient-to-br from-pink-500 to-rose-600 text-white",
     route: ROUTE_PATHS.PHOTO_MOMENTS,
-  },
-  {
-    key: "messaging",
-    label: "Nhắn tin",
-    labelEn: "Messaging",
-    icon: MessageSquare,
-    bg: "bg-gradient-to-br from-emerald-500 to-green-600 text-white",
-    route: ROUTE_PATHS.MESSAGING,
   },
 ];
 
@@ -468,7 +472,7 @@ export default function EventHubPage() {
   return (
     <div className="grid min-h-screen grid-cols-1 bg-stone-50 text-[#1F1A17] lg:grid-cols-12">
       {/* Left Half: Couple Info + Search & Settings + 3x4 App Grid */}
-      <div className="flex flex-col justify-between border-r border-stone-200 bg-white px-8 py-8 sm:px-12 sm:py-10 lg:col-span-6">
+      <div className="flex flex-col justify-between border-b border-stone-200 bg-white px-5 py-6 sm:px-10 sm:py-10 lg:border-b-0 lg:border-r lg:px-12 lg:col-span-6">
         <div className="flex flex-1 flex-col">
           <button
             type="button"
@@ -695,7 +699,7 @@ export default function EventHubPage() {
           {/* App Icon Grid (3x4 circular icons matching WithJoy) */}
           <div
             ref={gridRef}
-            className="mx-auto my-auto grid w-full max-w-xl grid-cols-3 gap-x-8 gap-y-11 py-8"
+            className="mx-auto my-auto grid w-full max-w-xl grid-cols-3 gap-x-4 gap-y-8 sm:gap-x-8 sm:gap-y-11 py-8"
           >
             {filteredTiles.map((tile, index) => {
               const { key, icon: Icon, bg, subItems } = tile;

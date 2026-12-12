@@ -200,7 +200,7 @@ export default function PricingShowcase({ onOpenDashboard }) {
   return (
     <section
       id="pricing"
-      className="relative py-20 sm:py-28 px-4 sm:px-8 lg:px-12 bg-[#FAF8F5] overflow-hidden border-t border-[#EAE3DB]"
+      className="relative scroll-mt-28 py-20 sm:py-28 px-4 sm:px-8 lg:px-10 bg-[#FAF8F5] overflow-hidden border-t border-[#EAE3DB]"
     >
       {/* Background Glow */}
       <div
