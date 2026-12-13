@@ -1,18 +1,66 @@
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import { CheckCircle2, Heart, Loader2, Send } from "lucide-react";
+import { LanguageSwitcher } from "../components/common";
+import { useLanguage } from "../hooks/useLanguage";
 import weddingApi from "../services/weddingApi";
 
 const DEFAULT_FIELDS = [
-  { key: "name", label: "Họ và tên", enabled: true, required: true, placeholder: "Nguyễn Văn A" },
-  { key: "phone", label: "Số điện thoại", enabled: true, required: true, placeholder: "0901 234 567" },
-  { key: "email", label: "Địa chỉ Email", enabled: true, required: false, placeholder: "email@example.com" },
-  { key: "address", label: "Địa chỉ nhận thiệp giấy", enabled: true, required: true, placeholder: "Số nhà, tên đường, phường/xã, quận/huyện, tỉnh/TP" },
-  { key: "wishes", label: "Lời chúc gửi đến cô dâu chú rể", enabled: true, required: false, placeholder: "Chúc hai bạn trăm năm hạnh phúc!" },
+  {
+    key: "name",
+    label: "Họ và tên",
+    labelEn: "Full Name",
+    enabled: true,
+    required: true,
+    placeholder: "Nguyễn Văn A",
+    placeholderEn: "John Doe",
+  },
+  {
+    key: "phone",
+    label: "Số điện thoại",
+    labelEn: "Phone Number",
+    enabled: true,
+    required: true,
+    placeholder: "0901 234 567",
+    placeholderEn: "0901 234 567",
+  },
+  {
+    key: "email",
+    label: "Địa chỉ Email",
+    labelEn: "Email Address",
+    enabled: true,
+    required: false,
+    placeholder: "email@example.com",
+    placeholderEn: "email@example.com",
+  },
+  {
+    key: "address",
+    label: "Địa chỉ nhận thiệp giấy",
+    labelEn: "Mailing Address",
+    enabled: true,
+    required: true,
+    placeholder: "Số nhà, tên đường, phường/xã, quận/huyện, tỉnh/TP",
+    placeholderEn: "Street address, ward, district, city",
+  },
+  {
+    key: "wishes",
+    label: "Lời chúc gửi đến cô dâu chú rể",
+    labelEn: "Wishes for the Couple",
+    enabled: true,
+    required: false,
+    placeholder: "Chúc hai bạn trăm năm hạnh phúc!",
+    placeholderEn: "Wishing you a lifetime of love and happiness!",
+  },
 ];
+
+const FIELD_FALLBACK_BY_KEY = DEFAULT_FIELDS.reduce((acc, item) => {
+  acc[item.key] = item;
+  return acc;
+}, {});
 
 export default function PublicContactPage() {
   const { slug } = useParams();
+  const { isEnglish, t } = useLanguage();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [config, setConfig] = useState(null);
@@ -37,7 +85,7 @@ export default function PublicContactPage() {
       })
       .catch(() => {
         if (!active) return;
-        setError("Không tìm thấy trang thu thập thông tin cho đường dẫn này.");
+        setError("NOT_FOUND");
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -51,7 +99,9 @@ export default function PublicContactPage() {
     e.preventDefault();
     const resolvedName = String(values.name || values.fullName || "").trim();
     if (!resolvedName) {
-      setError("Vui lòng nhập họ và tên của bạn.");
+      setError(
+        t("Vui lòng nhập họ và tên của bạn.", "Please enter your full name.")
+      );
       return;
     }
     setError("");
@@ -64,7 +114,11 @@ export default function PublicContactPage() {
       setSubmitted(true);
     } catch (err) {
       setError(
-        err?.response?.data?.message || "Không thể gửi thông tin, vui lòng thử lại."
+        err?.response?.data?.message ||
+          t(
+            "Không thể gửi thông tin, vui lòng thử lại.",
+            "Could not submit your details. Please try again."
+          )
       );
     } finally {
       setSubmitting(false);
@@ -76,7 +130,7 @@ export default function PublicContactPage() {
       <div className="min-h-screen bg-[#FAF8F5] flex items-center justify-center p-6">
         <div className="flex items-center gap-2 text-sm text-stone-600">
           <Loader2 className="w-4 h-4 animate-spin" />
-          <span>Đang tải biểu mẫu...</span>
+          <span>{t("Đang tải biểu mẫu...", "Loading form...")}</span>
         </div>
       </div>
     );
@@ -86,11 +140,22 @@ export default function PublicContactPage() {
     return (
       <div className="min-h-screen bg-[#FAF8F5] flex items-center justify-center p-6">
         <div className="max-w-md w-full rounded-3xl bg-white border border-stone-200 p-8 text-center space-y-3 shadow-sm">
+          <div className="flex justify-end">
+            <LanguageSwitcher />
+          </div>
           <h1 className="text-lg font-bold text-[#1F1A17]">
-            {error || "Không tìm thấy trang thu thập thông tin cho đường dẫn này."}
+            {error && error !== "NOT_FOUND"
+              ? error
+              : t(
+                  "Không tìm thấy trang thu thập thông tin cho đường dẫn này.",
+                  "Contact collection page not found for this link."
+                )}
           </h1>
           <p className="text-xs text-stone-500">
-            Vui lòng kiểm tra lại đường dẫn hoặc liên hệ cô dâu &amp; chú rể.
+            {t(
+              "Vui lòng kiểm tra lại đường dẫn hoặc liên hệ cô dâu & chú rể.",
+              "Please double-check the URL or contact the couple."
+            )}
           </p>
         </div>
       </div>
@@ -99,22 +164,52 @@ export default function PublicContactPage() {
 
   const cc = config?.collectContacts || {};
   const isCollectorClosed = cc.isCollectorOn === false || cc.isActive === false;
-  const rawFields = Array.isArray(cc.fields) && cc.fields.length > 0 ? cc.fields : DEFAULT_FIELDS;
-  const fields = rawFields.map((f) =>
-    f.key === "fullName" ? { ...f, key: "name" } : f
-  );
-  const coverTitle = cc.formCoverTitle || `Mừng Hôn Lễ ${config?.coupleNames || "EverWedding"}`;
+  const rawFields =
+    Array.isArray(cc.fields) && cc.fields.length > 0 ? cc.fields : DEFAULT_FIELDS;
+  const fields = rawFields.map((f) => {
+    const normalized = f.key === "fullName" ? { ...f, key: "name" } : f;
+    const def = FIELD_FALLBACK_BY_KEY[normalized.key];
+    const resolvedLabel =
+      isEnglish && def && (!normalized.label || normalized.label === def.label)
+        ? def.labelEn
+        : normalized.label || (def ? (isEnglish ? def.labelEn : def.label) : normalized.key);
+    const resolvedPlaceholder =
+      isEnglish &&
+      def &&
+      (!normalized.placeholder || normalized.placeholder === def.placeholder)
+        ? def.placeholderEn
+        : normalized.placeholder || (def ? (isEnglish ? def.placeholderEn : def.placeholder) : "");
+    return {
+      ...normalized,
+      label: resolvedLabel,
+      placeholder: resolvedPlaceholder,
+    };
+  });
+  const coverTitle =
+    cc.formCoverTitle ||
+    t(
+      `Mừng Hôn Lễ ${config?.coupleNames || "EverWedding"}`,
+      `Celebrating ${config?.coupleNames || "EverWedding"}`
+    );
   const coverNote =
     cc.formCoverNote ||
-    "Sự hiện diện của bạn là niềm vinh hạnh lớn nhất của gia đình chúng mình. Vui lòng cập nhật thông tin liên hệ để nhận thiệp mời trang trọng.";
+    t(
+      "Sự hiện diện của bạn là niềm vinh hạnh lớn nhất của gia đình chúng mình. Vui lòng cập nhật thông tin liên hệ để nhận thiệp mời trang trọng.",
+      "Your presence means the world to us. Please share your contact details so we can send you our official wedding invitation."
+    );
 
   return (
     <div className="min-h-screen bg-[#FAF8F5] py-10 px-4 flex items-center justify-center">
       <div className="w-full max-w-lg rounded-3xl bg-white border border-stone-200 shadow-lg overflow-hidden">
-        <div className="bg-[#1F1A17] text-white px-6 py-7 text-center">
+        <div className="relative bg-[#1F1A17] text-white px-6 py-7 text-center">
+          <div className="absolute top-4 right-4">
+            <LanguageSwitcher variant="dark" />
+          </div>
           <div className="inline-flex items-center gap-1.5 text-[11px] uppercase tracking-widest text-amber-200/90 mb-2">
             <Heart className="w-3.5 h-3.5 fill-amber-200/90" />
-            <span>EverWedding · Thiệp & Liên hệ</span>
+            <span>
+              {t("EverWedding · Thiệp & Liên hệ", "EverWedding · Invites & Contacts")}
+            </span>
           </div>
           <h1 className="text-xl sm:text-2xl font-bold">{coverTitle}</h1>
           <p className="mt-2 text-xs sm:text-sm text-stone-300 leading-relaxed">
@@ -127,33 +222,45 @@ export default function PublicContactPage() {
             <div className="text-center py-6 space-y-3">
               <Heart className="w-10 h-10 text-stone-400 mx-auto" />
               <h2 className="text-lg font-bold text-[#1F1A17]">
-                Cổng thu thập thông tin liên hệ hiện đang tạm đóng
+                {t(
+                  "Cổng thu thập thông tin liên hệ hiện đang tạm đóng",
+                  "Contact collection is currently closed"
+                )}
               </h2>
               <p className="text-xs sm:text-sm text-stone-600">
-                Vui lòng liên hệ trực tiếp với{" "}
+                {t("Vui lòng liên hệ trực tiếp với", "Please contact")}{" "}
                 <span className="font-semibold text-[#1F1A17]">
-                  {config?.coupleNames || "cô dâu & chú rể"}
+                  {config?.coupleNames || t("cô dâu & chú rể", "the couple")}
                 </span>{" "}
-                nếu bạn cần cập nhật địa chỉ nhận thiệp.
+                {t(
+                  "nếu bạn cần cập nhật địa chỉ nhận thiệp.",
+                  "directly if you need to update your mailing address."
+                )}
               </p>
             </div>
           ) : submitted ? (
             <div className="text-center py-6 space-y-3">
               <CheckCircle2 className="w-12 h-12 text-emerald-600 mx-auto" />
               <h2 className="text-lg font-bold text-[#1F1A17]">
-                Cảm ơn bạn đã gửi thông tin!
+                {t(
+                  "Cảm ơn bạn đã gửi thông tin!",
+                  "Thank you for sharing your details!"
+                )}
               </h2>
               <p className="text-xs sm:text-sm text-stone-600">
-                Thông tin của bạn đã được lưu vào danh bạ khách mời của{" "}
+                {t(
+                  "Thông tin của bạn đã được lưu vào danh bạ khách mời của",
+                  "Your information has been saved to the guest list of"
+                )}{" "}
                 <span className="font-semibold text-[#1F1A17]">
-                  {config?.coupleNames || "cô dâu & chú rể"}
+                  {config?.coupleNames || t("cô dâu & chú rể", "the couple")}
                 </span>
                 .
               </p>
             </div>
           ) : (
             <form onSubmit={handleSubmit} className="space-y-4">
-              {error && (
+              {error && error !== "NOT_FOUND" && (
                 <div className="rounded-xl bg-rose-50 border border-rose-200 px-3.5 py-2.5 text-xs text-rose-700">
                   {error}
                 </div>
@@ -213,12 +320,14 @@ export default function PublicContactPage() {
                 {submitting ? (
                   <>
                     <Loader2 className="w-4 h-4 animate-spin" />
-                    <span>Đang gửi thông tin...</span>
+                    <span>{t("Đang gửi thông tin...", "Submitting...")}</span>
                   </>
                 ) : (
                   <>
                     <Send className="w-4 h-4" />
-                    <span>Gửi thông tin liên hệ</span>
+                    <span>
+                      {t("Gửi thông tin liên hệ", "Submit Contact Details")}
+                    </span>
                   </>
                 )}
               </button>

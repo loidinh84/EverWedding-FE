@@ -29,11 +29,13 @@ import {
   UserCheck,
   Mail,
 } from "lucide-react";
-import { Modal, useToast } from "../components/common";
+import { LanguageSwitcher, Modal, useToast } from "../components/common";
 import {
-  INVITATION_TEMPLATES,
+  CEREMONY_TYPE_OPTIONS,
   getInvitationTemplateById,
+  getLocalizedInvitationTemplates,
 } from "../constants/invitationTemplates";
+import { useLanguage } from "../hooks/useLanguage";
 import {
   getGuestInvitation,
   getGuests,
@@ -57,20 +59,33 @@ const galleryBouquet = CLOUD_ASSETS.GALLERY_BOUQUET;
 const slurpeeCouple = CLOUD_ASSETS.SLURPEE_COUPLE;
 import {
   INITIAL_GUEST_TRACKING,
-  INITIAL_INVITATION_DATA,
   INITIAL_WISHES,
+  getInitialInvitationData,
 } from "./invitation/constants";
 import { compressImageFile } from "./invitation/imageUtils";
 import InvitationToolbar from "./invitation/InvitationToolbar";
 import EnvelopeIntro from "./invitation/EnvelopeIntro";
 import TemplateLayouts from "./invitation/TemplateLayouts";
 
+const DEFAULT_PERSONALIZED_NAME_VI = "Anh Hoàng Nam & Bạn gái";
+const DEFAULT_PERSONALIZED_NAME_EN = "Mr. Hoang Nam & Partner";
+
 export default function InvitationPreview() {
   const navigate = useNavigate();
   const toast = useToast();
+  const { language, isEnglish, t } = useLanguage();
   const { token: paramToken } = useParams();
   const [searchParams] = useSearchParams();
   const token = paramToken || searchParams.get("token");
+
+  const initialInvitationData = useMemo(
+    () => getInitialInvitationData(language),
+    [language]
+  );
+  const localizedTemplates = useMemo(
+    () => getLocalizedInvitationTemplates(language),
+    [language]
+  );
 
   // Âm thanh nền đám cưới du dương
   const [isPlayingAudio, setIsPlayingAudio] = useState(false);
@@ -104,7 +119,12 @@ export default function InvitationPreview() {
       const imgs = await uploadApi.getCloudinaryImages("everweb/images");
       setCloudinaryPhotos(Array.isArray(imgs) ? imgs : []);
     } catch {
-      toast.error("Không thể tải ảnh từ thư mục everweb/images trên Cloudinary.");
+      toast.error(
+        t(
+          "Không thể tải ảnh từ thư mục everweb/images trên Cloudinary.",
+          "Could not load photos from the everweb/images folder on Cloudinary."
+        )
+      );
     } finally {
       setIsLoadingCloudinary(false);
     }
@@ -216,12 +236,12 @@ export default function InvitationPreview() {
       bride: bride || null,
       title:
         currentWedding.title ||
-        (groom && bride ? `${groom} & ${bride}` : "LỄ THÀNH HÔN"),
+        (groom && bride ? `${groom} & ${bride}` : initialInvitationData.title),
       venue_name: currentWedding.venue_name || null,
       venue_address: currentWedding.venue_address || null,
       wedding_date: currentWedding.wedding_date || null,
     };
-  }, [currentWedding]);
+  }, [currentWedding, initialInvitationData.title]);
 
   // 3. Cấu hình customCard đồng bộ từ Database PostgreSQL (stationery_config)
   const [customCard, setCustomCard] = useState(null);
@@ -249,9 +269,10 @@ export default function InvitationPreview() {
       getInvitationTemplateById(
         paramTemplateId ||
           (isCustomCardForThisEvent ? customCard?.template_id : null) ||
-          customCard?.template_id
+          customCard?.template_id,
+        language
       ),
-    [paramTemplateId, isCustomCardForThisEvent, customCard?.template_id]
+    [paramTemplateId, isCustomCardForThisEvent, customCard?.template_id, language]
   );
 
   // 4. Tổng hợp dữ liệu đám cưới hiển thị trên thiệp:
@@ -260,32 +281,32 @@ export default function InvitationPreview() {
     const resolvedGroom =
       (isCustomCardForThisEvent && customCard?.groom_name) ||
       eventCoupleNames?.groom ||
-      INITIAL_INVITATION_DATA.groom_name;
+      initialInvitationData.groom_name;
 
     const resolvedBride =
       (isCustomCardForThisEvent && customCard?.bride_name) ||
       eventCoupleNames?.bride ||
-      INITIAL_INVITATION_DATA.bride_name;
+      initialInvitationData.bride_name;
 
     const resolvedTitle =
       (isCustomCardForThisEvent && customCard?.title) ||
       eventCoupleNames?.title ||
-      INITIAL_INVITATION_DATA.title;
+      initialInvitationData.title;
 
     const resolvedDate =
       (isCustomCardForThisEvent && customCard?.wedding_date) ||
       eventCoupleNames?.wedding_date ||
-      INITIAL_INVITATION_DATA.wedding_date;
+      initialInvitationData.wedding_date;
 
     const resolvedVenue =
       (isCustomCardForThisEvent && customCard?.venue_name) ||
       eventCoupleNames?.venue_name ||
-      INITIAL_INVITATION_DATA.venue_name;
+      initialInvitationData.venue_name;
 
     const resolvedAddress =
       (isCustomCardForThisEvent && customCard?.venue_address) ||
       eventCoupleNames?.venue_address ||
-      INITIAL_INVITATION_DATA.venue_address;
+      initialInvitationData.venue_address;
 
     // Chuẩn hóa tên viết hoa cho tài khoản ngân hàng mừng cưới
     const groomUpper = resolvedGroom
@@ -303,8 +324,8 @@ export default function InvitationPreview() {
       .toUpperCase();
 
     // Format ngày cưới hiển thị
-    let dateDisplay = INITIAL_INVITATION_DATA.wedding_date_display;
-    let dateBadge = INITIAL_INVITATION_DATA.date_badge;
+    let dateDisplay = initialInvitationData.wedding_date_display;
+    let dateBadge = initialInvitationData.date_badge;
     if (resolvedDate) {
       try {
         const d = new Date(resolvedDate);
@@ -313,16 +334,27 @@ export default function InvitationPreview() {
           const month = String(d.getMonth() + 1).padStart(2, "0");
           const year = d.getFullYear();
           dateBadge = `${day}.${month}.${year}`;
-          const weekdayNames = [
-            "CHỦ NHẬT",
-            "THỨ HAI",
-            "THỨ BA",
-            "THỨ TƯ",
-            "THỨ NĂM",
-            "THỨ SÁU",
-            "THỨ BẢY",
-          ];
-          const weekday = weekdayNames[d.getDay()] || "THỨ SÁU";
+          const weekdayNames = isEnglish
+            ? [
+                "SUNDAY",
+                "MONDAY",
+                "TUESDAY",
+                "WEDNESDAY",
+                "THURSDAY",
+                "FRIDAY",
+                "SATURDAY",
+              ]
+            : [
+                "CHỦ NHẬT",
+                "THỨ HAI",
+                "THỨ BA",
+                "THỨ TƯ",
+                "THỨ NĂM",
+                "THỨ SÁU",
+                "THỨ BẢY",
+              ];
+          const weekday =
+            weekdayNames[d.getDay()] || (isEnglish ? "FRIDAY" : "THỨ SÁU");
           dateDisplay = `11:00 · ${weekday}, ${dateBadge}`;
         }
       } catch {
@@ -334,7 +366,7 @@ export default function InvitationPreview() {
       title: resolvedTitle,
       groom_name: resolvedGroom,
       bride_name: resolvedBride,
-      quote: customCard?.quote || INITIAL_INVITATION_DATA.quote,
+      quote: customCard?.quote || initialInvitationData.quote,
       hero_photo:
         (isCustomCardForThisEvent && customCard?.hero_photo) ||
         activeTemplate.defaultPhotos.hero_photo,
@@ -345,82 +377,94 @@ export default function InvitationPreview() {
         (isCustomCardForThisEvent && customCard?.bride_photo) ||
         activeTemplate.defaultPhotos.bride_photo,
       groom_parents:
-        customCard?.groom_parents || INITIAL_INVITATION_DATA.groom_parents,
+        customCard?.groom_parents || initialInvitationData.groom_parents,
       bride_parents:
-        customCard?.bride_parents || INITIAL_INVITATION_DATA.bride_parents,
+        customCard?.bride_parents || initialInvitationData.bride_parents,
       groom_address:
         customCard?.groom_address ||
         resolvedAddress ||
-        INITIAL_INVITATION_DATA.groom_address,
+        initialInvitationData.groom_address,
       bride_address:
-        customCard?.bride_address || INITIAL_INVITATION_DATA.bride_address,
+        customCard?.bride_address || initialInvitationData.bride_address,
       wedding_date: resolvedDate,
       wedding_date_display: customCard?.wedding_date_display || dateDisplay,
       date_badge: customCard?.date_badge || dateBadge,
-      lunar_date: customCard?.lunar_date || INITIAL_INVITATION_DATA.lunar_date,
+      lunar_date: customCard?.lunar_date || initialInvitationData.lunar_date,
       venue_name: resolvedVenue,
-      hall_name: customCard?.hall_name || INITIAL_INVITATION_DATA.hall_name,
+      hall_name: customCard?.hall_name || initialInvitationData.hall_name,
       venue_address: resolvedAddress,
-      map_url: customCard?.map_url || INITIAL_INVITATION_DATA.map_url,
+      map_url: customCard?.map_url || initialInvitationData.map_url,
       groom_bank: {
         bank_name:
           customCard?.groom_bank?.bank_name ||
-          INITIAL_INVITATION_DATA.groom_bank.bank_name,
+          initialInvitationData.groom_bank.bank_name,
         bank_id:
           customCard?.groom_bank?.bank_id ||
-          INITIAL_INVITATION_DATA.groom_bank.bank_id,
+          initialInvitationData.groom_bank.bank_id,
         account_no:
           customCard?.groom_bank?.account_no ||
-          INITIAL_INVITATION_DATA.groom_bank.account_no,
+          initialInvitationData.groom_bank.account_no,
         account_name:
           (isCustomCardForThisEvent && customCard?.groom_bank?.account_name) ||
           groomUpper ||
-          INITIAL_INVITATION_DATA.groom_bank.account_name,
+          initialInvitationData.groom_bank.account_name,
       },
       bride_bank: {
         bank_name:
           customCard?.bride_bank?.bank_name ||
-          INITIAL_INVITATION_DATA.bride_bank.bank_name,
+          initialInvitationData.bride_bank.bank_name,
         bank_id:
           customCard?.bride_bank?.bank_id ||
-          INITIAL_INVITATION_DATA.bride_bank.bank_id,
+          initialInvitationData.bride_bank.bank_id,
         account_no:
           customCard?.bride_bank?.account_no ||
-          INITIAL_INVITATION_DATA.bride_bank.account_no,
+          initialInvitationData.bride_bank.account_no,
         account_name:
           (isCustomCardForThisEvent && customCard?.bride_bank?.account_name) ||
           brideUpper ||
-          INITIAL_INVITATION_DATA.bride_bank.account_name,
+          initialInvitationData.bride_bank.account_name,
       },
       events: customCard?.events || [
         {
-          title: "LỄ THÀNH HÔN",
+          title: isEnglish
+            ? CEREMONY_TYPE_OPTIONS[0].labelEn
+            : CEREMONY_TYPE_OPTIONS[0].label,
           time: `11:00 ${dateBadge}`,
-          venue: resolvedVenue || "Tư gia Nhà Trai - Sảnh Hoa Mai",
-          address:
-            resolvedAddress || "Số 2, Đại Lộ Xô Viết Nghệ Tĩnh, TP. Hà Tĩnh",
+          venue: resolvedVenue || initialInvitationData.events[0].venue,
+          address: resolvedAddress || initialInvitationData.events[0].address,
           photo:
-            customCard?.hero_photo || INITIAL_INVITATION_DATA.events[0].photo,
+            customCard?.hero_photo || initialInvitationData.events[0].photo,
         },
         {
-          title: "TIỆC CƯỚI NHÀ TRAI",
+          title: isEnglish
+            ? "GROOM'S FAMILY RECEPTION"
+            : "TIỆC CƯỚI NHÀ TRAI",
           time: `11:30 ${dateBadge}`,
-          venue: resolvedVenue || "Tư gia Nhà Trai",
-          address: resolvedAddress || "SN 73, Đường Đồng Quế, TP. Hà Tĩnh",
+          venue: resolvedVenue || initialInvitationData.events[1].venue,
+          address: resolvedAddress || initialInvitationData.events[1].address,
           photo:
-            customCard?.bride_photo || INITIAL_INVITATION_DATA.events[1].photo,
+            customCard?.bride_photo || initialInvitationData.events[1].photo,
         },
         {
-          title: "TIỆC CƯỚI NHÀ GÁI",
-          time: "09:00 Ngày hôm trước",
-          venue: "Tư gia Nhà Gái",
-          address: "Đường Nguyễn Công Trứ, TP. Hà Tĩnh",
-          photo: INITIAL_INVITATION_DATA.events[2].photo,
+          title: isEnglish
+            ? "BRIDE'S FAMILY RECEPTION"
+            : "TIỆC CƯỚI NHÀ GÁI",
+          time: isEnglish ? "09:00 Previous day" : "09:00 Ngày hôm trước",
+          venue: initialInvitationData.events[2].venue,
+          address: initialInvitationData.events[2].address,
+          photo: initialInvitationData.events[2].photo,
         },
       ],
-      timeline: customCard?.timeline || INITIAL_INVITATION_DATA.timeline,
+      timeline: customCard?.timeline || initialInvitationData.timeline,
     };
-  }, [eventCoupleNames, customCard, isCustomCardForThisEvent, activeTemplate]);
+  }, [
+    eventCoupleNames,
+    customCard,
+    isCustomCardForThisEvent,
+    activeTemplate,
+    initialInvitationData,
+    isEnglish,
+  ]);
 
   const [invitationGuest, setInvitationGuest] = useState(null);
   const [loading, setLoading] = useState(Boolean(token));
@@ -451,7 +495,23 @@ export default function InvitationPreview() {
   // Modal Xuất bản & Lấy Link QR Thiệp Cưới
   const [isShareModalOpen, setIsShareModalOpen] = useState(false);
   const [activeShareTab, setActiveShareTab] = useState("public"); // "public" | "personalized"
-  const [personalizedName, setPersonalizedName] = useState("Anh Hoàng Nam & Bạn gái");
+  const [personalizedName, setPersonalizedName] = useState(() =>
+    isEnglish ? DEFAULT_PERSONALIZED_NAME_EN : DEFAULT_PERSONALIZED_NAME_VI
+  );
+
+  useEffect(() => {
+    setPersonalizedName((prev) => {
+      if (
+        prev === DEFAULT_PERSONALIZED_NAME_VI ||
+        prev === DEFAULT_PERSONALIZED_NAME_EN
+      ) {
+        return isEnglish
+          ? DEFAULT_PERSONALIZED_NAME_EN
+          : DEFAULT_PERSONALIZED_NAME_VI;
+      }
+      return prev;
+    });
+  }, [isEnglish]);
 
   // Modal Thống kê Lượt xem & Khách chưa phản hồi RSVP
   const [isStatsModalOpen, setIsStatsModalOpen] = useState(false);
@@ -568,16 +628,28 @@ export default function InvitationPreview() {
         .catch(() => {});
     }
     if (nextState) {
-      toast.success("Thiệp cưới đã được XUẤT BẢN công khai! Khách mời có thể truy cập qua link và mã QR.");
+      toast.success(
+        t(
+          "Thiệp cưới đã được XUẤT BẢN công khai! Khách mời có thể truy cập qua link và mã QR.",
+          "Your wedding invitation is now PUBLISHED (Live)! Guests can access it via link and QR code."
+        )
+      );
     } else {
-      toast.info("Đã chuyển thiệp cưới về chế độ Bản nháp riêng tư.");
+      toast.info(
+        t(
+          "Đã chuyển thiệp cưới về chế độ Bản nháp riêng tư.",
+          "Switched invitation to private Draft mode."
+        )
+      );
     }
   };
 
   // Tải mã QR về máy (PNG)
   const handleDownloadQr = async (qrUrl, filename) => {
     try {
-      toast.info("Đang tải ảnh mã QR về máy...");
+      toast.info(
+        t("Đang tải ảnh mã QR về máy...", "Downloading QR code image...")
+      );
       const response = await fetch(qrUrl);
       const blob = await response.blob();
       const blobUrl = window.URL.createObjectURL(blob);
@@ -588,11 +660,18 @@ export default function InvitationPreview() {
       a.click();
       document.body.removeChild(a);
       window.URL.revokeObjectURL(blobUrl);
-      toast.success("Đã tải mã QR thành công!");
+      toast.success(
+        t("Đã tải mã QR thành công!", "QR code downloaded successfully!")
+      );
     } catch (e) {
       console.error(e);
       window.open(qrUrl, "_blank");
-      toast.info("Đã mở ảnh mã QR trong tab mới để lưu.");
+      toast.info(
+        t(
+          "Đã mở ảnh mã QR trong tab mới để lưu.",
+          "Opened QR code image in a new tab to save."
+        )
+      );
     }
   };
 
@@ -623,9 +702,12 @@ export default function InvitationPreview() {
         return {
           id: row.id,
           name: row.full_name,
-          role: row.group?.name || "Khách mời",
-          phone: row.phone || "Chưa cập nhật",
-          group: row.group?.side === "bride" ? "Nhà gái" : "Nhà trai",
+          role: row.group?.name || t("Khách mời", "Guest"),
+          phone: row.phone || t("Chưa cập nhật", "Not provided"),
+          group:
+            row.group?.side === "bride"
+              ? t("Nhà gái", "Bride's side")
+              : t("Nhà trai", "Groom's side"),
           status: isAtt
             ? "attending"
             : row.rsvp_status === "declined"
@@ -633,13 +715,16 @@ export default function InvitationPreview() {
             : "pending",
           attendingCount: isAtt ? Number(row.attending_count) || 1 : 0,
           hasOpened: row.rsvp_status !== "pending",
-          lastOpenedAt: row.rsvp_status !== "pending" ? "Đã phản hồi" : "Chưa mở",
+          lastOpenedAt:
+            row.rsvp_status !== "pending"
+              ? t("Đã phản hồi", "Responded")
+              : t("Chưa mở", "Not opened"),
           viewsCount: row.rsvp_status !== "pending" ? 1 : 0,
         };
       });
     }
     return trackingGuests;
-  }, [realDbGuests, trackingGuests]);
+  }, [realDbGuests, trackingGuests, t]);
 
   // Tính toán thống kê khách & RSVP realtime trực tiếp từ Neon DB
   const guestStats = useMemo(() => {
@@ -771,7 +856,7 @@ export default function InvitationPreview() {
         setLoading(false);
       })
       .catch((err) => {
-        setError(err.response?.data?.message || "Không thể tìm thấy thiệp mời này.");
+        setError(err.response?.data?.message || "__INVITATION_NOT_FOUND__");
         setLoading(false);
       });
   }, [token]);
@@ -805,7 +890,12 @@ export default function InvitationPreview() {
 
   const toggleAudio = () => {
     if (!audioRef.current) {
-      toast.info("Chưa cấu hình đường dẫn nhạc nền cho thiệp cưới này.");
+      toast.info(
+        t(
+          "Chưa cấu hình đường dẫn nhạc nền cho thiệp cưới này.",
+          "No background music URL is configured for this invitation."
+        )
+      );
       return;
     }
     if (isPlayingAudio) {
@@ -815,12 +905,20 @@ export default function InvitationPreview() {
       audioRef.current.play().then(() => {
         setIsPlayingAudio(true);
       }).catch(() => {
-        toast.info("Vui lòng chạm vào màn hình để bật nhạc nền.");
+        toast.info(
+          t(
+            "Vui lòng chạm vào màn hình để bật nhạc nền.",
+            "Please tap the screen to play background music."
+          )
+        );
       });
     }
   };
 
-  const copyToClipboard = (text, message = "Đã sao chép vào bộ nhớ tạm!") => {
+  const copyToClipboard = (
+    text,
+    message = t("Đã sao chép vào bộ nhớ tạm!", "Copied to clipboard!")
+  ) => {
     navigator.clipboard?.writeText(text);
     toast.success(message);
   };
@@ -846,7 +944,12 @@ export default function InvitationPreview() {
           customCard: updated,
         })
         .catch(() => {
-          toast.error("Không thể đồng bộ cấu hình thiệp lên máy chủ.");
+          toast.error(
+            t(
+              "Không thể đồng bộ cấu hình thiệp lên máy chủ.",
+              "Could not sync invitation settings to the server."
+            )
+          );
         });
     }
   };
@@ -876,14 +979,21 @@ export default function InvitationPreview() {
     };
     await persistCustomCard(updated);
     setIsTemplateModalOpen(false);
-    toast.success(`Đã đổi sang mẫu "${tpl.code} - ${tpl.name}" và lưu lên hệ thống!`);
+    toast.success(
+      t(
+        `Đã đổi sang mẫu "${tpl.code} - ${tpl.name}" và lưu lên hệ thống!`,
+        `Switched to template "${tpl.code} - ${tpl.name}" and saved!`
+      )
+    );
   };
 
   // Xử lý thay đổi ảnh nhanh trực tiếp từ giao diện (đẩy thẳng lên Cloudinary + lưu DB)
   const handleQuickImageUpload = async (file, photoKey) => {
     if (!file) return;
     try {
-      toast.info("Đang tải ảnh lên Cloudinary...");
+      toast.info(
+        t("Đang tải ảnh lên Cloudinary...", "Uploading photo to Cloudinary...")
+      );
       const photoUrl = await uploadPhotoToCloud(file);
       const updated = {
         ...wedding,
@@ -892,17 +1002,27 @@ export default function InvitationPreview() {
         [photoKey]: photoUrl,
       };
       await persistCustomCard(updated);
-      toast.success("Đã tải ảnh lên Cloudinary & lưu vào Database thành công!");
+      toast.success(
+        t(
+          "Đã tải ảnh lên Cloudinary & lưu vào Database thành công!",
+          "Photo uploaded to Cloudinary & saved successfully!"
+        )
+      );
     } catch (err) {
       console.error(err);
-      toast.error("Không thể tải ảnh lên. Vui lòng thử lại!");
+      toast.error(
+        t(
+          "Không thể tải ảnh lên. Vui lòng thử lại!",
+          "Could not upload photo. Please try again!"
+        )
+      );
     }
   };
 
   const guestName =
     invitationGuest?.full_name ||
     searchParams.get("guest") ||
-    "Quý Khách";
+    t("Quý Khách", "Honored Guest");
 
   if (loading) {
     return (
@@ -910,7 +1030,7 @@ export default function InvitationPreview() {
         <div className="flex flex-col items-center gap-3">
           <div className="w-10 h-10 rounded-full border-2 border-[#D4A034]/30 border-t-[#D4A034] animate-spin" />
           <p className="text-stone-700 font-display italic text-lg">
-            Đang mở thiệp cưới...
+            {t("Đang mở thiệp cưới...", "Opening wedding invitation...")}
           </p>
         </div>
       </div>
@@ -925,9 +1045,16 @@ export default function InvitationPreview() {
             <X className="w-6 h-6" />
           </div>
           <h2 className="text-xl font-display font-semibold text-stone-900">
-            Không Thể Mở Thiệp
+            {t("Không Thể Mở Thiệp", "Unable to Open Invitation")}
           </h2>
-          <p className="text-stone-600 mt-2 text-sm leading-relaxed">{error}</p>
+          <p className="text-stone-600 mt-2 text-sm leading-relaxed">
+            {error === "__INVITATION_NOT_FOUND__"
+              ? t(
+                  "Không thể tìm thấy thiệp mời này.",
+                  "Could not find this wedding invitation."
+                )
+              : error}
+          </p>
         </div>
       </div>
     );
@@ -997,7 +1124,7 @@ export default function InvitationPreview() {
           THANH CÔNG CỤ DÀNH CHO CÔ DÂU CHÚ RỂ (NỔI PHÍA TRÊN)
           CHỈ HIỂN THỊ TRONG CHẾ ĐỘ QUẢN TRỊ / CHỈNH SỬA (!isGuestMode)
           ============================================================ */}
-      {!isGuestMode && (
+      {!isGuestMode ? (
         <InvitationToolbar
           navigate={navigate}
           wedding={wedding}
@@ -1012,6 +1139,10 @@ export default function InvitationPreview() {
             setIsEditOpen(true);
           }}
         />
+      ) : (
+        <div className="fixed top-3 right-3 z-50">
+          <LanguageSwitcher className="shadow-lg bg-white/95 backdrop-blur-md" />
+        </div>
       )}
 
       {/* ============================================================
@@ -1067,7 +1198,7 @@ export default function InvitationPreview() {
               className="hover:underline font-medium inline-flex items-center gap-1 cursor-pointer text-xs"
               style={{ color: activeTemplate.accent }}
             >
-              <span>← Đóng lại phong bì thiệp</span>
+              <span>← {t("Đóng lại phong bì thiệp", "Close invitation envelope")}</span>
             </button>
           </div>
 
@@ -1075,7 +1206,7 @@ export default function InvitationPreview() {
           <section id="cover-section" className="relative w-full aspect-[9/13] overflow-hidden bg-stone-900 group">
             <img
               src={wedding.hero_photo}
-              alt="Ảnh cưới bìa chính"
+              alt={t("Ảnh cưới bìa chính", "Wedding cover photo")}
               className="w-full h-full object-cover object-top"
             />
             <div className="absolute inset-0 bg-gradient-to-b from-black/45 via-transparent to-black/35" />
@@ -1086,10 +1217,10 @@ export default function InvitationPreview() {
                 type="button"
                 onClick={() => heroFileInputRef.current?.click()}
                 className="absolute bottom-3 right-3 bg-black/60 hover:bg-black text-white px-2.5 py-1.5 rounded-full text-[11px] backdrop-blur-md flex items-center gap-1.5 cursor-pointer shadow-lg z-20 transition"
-                title="Thay ảnh bìa chính"
+                title={t("Thay ảnh bìa chính", "Change cover photo")}
               >
                 <Camera size={13} />
-                <span>Đổi ảnh bìa</span>
+                <span>{t("Đổi ảnh bìa", "Change cover")}</span>
               </button>
             )}
 
@@ -1118,7 +1249,7 @@ export default function InvitationPreview() {
                 >
                   <img
                     src={wedding.groom_photo}
-                    alt="Chú rể"
+                    alt={t("Chú rể", "Groom")}
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                   />
                 </div>
@@ -1127,13 +1258,13 @@ export default function InvitationPreview() {
                     type="button"
                     onClick={() => groomFileInputRef.current?.click()}
                     className="absolute bottom-2 right-2 bg-black/60 hover:bg-black text-white p-1.5 rounded-full text-xs shadow-md z-20 cursor-pointer"
-                    title="Đổi ảnh Chú rể"
+                    title={t("Đổi ảnh Chú rể", "Change Groom photo")}
                   >
                     <Camera size={12} />
                   </button>
                 )}
                 <p className="text-[11px] font-medium text-stone-600 mt-1.5">
-                  Chú rể ({wedding.groom_name})
+                  {t("Chú rể", "Groom")} ({wedding.groom_name})
                 </p>
               </div>
 
@@ -1144,7 +1275,7 @@ export default function InvitationPreview() {
                 >
                   <img
                     src={wedding.bride_photo}
-                    alt="Cô dâu"
+                    alt={t("Cô dâu", "Bride")}
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                   />
                 </div>
@@ -1153,13 +1284,13 @@ export default function InvitationPreview() {
                     type="button"
                     onClick={() => brideFileInputRef.current?.click()}
                     className="absolute bottom-2 right-2 bg-black/60 hover:bg-black text-white p-1.5 rounded-full text-xs shadow-md z-20 cursor-pointer"
-                    title="Đổi ảnh Cô dâu"
+                    title={t("Đổi ảnh Cô dâu", "Change Bride photo")}
                   >
                     <Camera size={12} />
                   </button>
                 )}
                 <p className="text-[11px] font-medium text-stone-600 mt-1.5">
-                  Cô dâu ({wedding.bride_name})
+                  {t("Cô dâu", "Bride")} ({wedding.bride_name})
                 </p>
               </div>
             </div>
@@ -1179,7 +1310,7 @@ export default function InvitationPreview() {
                 Wedding Celebration
               </p>
               <h3 className="text-xl font-display font-semibold mt-0.5">
-                Sự Kiện Cưới
+                {t("Sự Kiện Cưới", "Wedding Events")}
               </h3>
             </div>
 
@@ -1220,7 +1351,7 @@ export default function InvitationPreview() {
                       className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-stone-700 hover:text-black border border-stone-300 px-3.5 py-1.5 rounded-full shadow-2xs transition"
                     >
                       <Navigation size={11} />
-                      <span>Xem chỉ đường</span>
+                      <span>{t("Xem chỉ đường", "Get directions")}</span>
                     </a>
                   </div>
                 </div>
@@ -1240,7 +1371,7 @@ export default function InvitationPreview() {
                   Program Schedule
                 </p>
                 <h3 className="text-2xl font-['Dancing_Script'] font-semibold">
-                  Lịch Trình Hôn Lễ
+                  {t("Lịch Trình Hôn Lễ", "Wedding Schedule")}
                 </h3>
               </div>
 
@@ -1265,7 +1396,7 @@ export default function InvitationPreview() {
               <div className="bg-white rounded-xl overflow-hidden p-2 shadow-lg max-w-xs mx-auto text-stone-900">
                 <div className="w-full h-32 bg-stone-100 rounded-lg flex items-center justify-center text-xs text-stone-500 border border-stone-200 relative overflow-hidden">
                   <iframe
-                    title="Bản đồ chỉ đường"
+                    title={t("Bản đồ chỉ đường", "Directions map")}
                     src={mapEmbedUrl}
                     className="w-full h-full border-0 pointer-events-none opacity-85"
                     loading="lazy"
@@ -1278,7 +1409,7 @@ export default function InvitationPreview() {
                       rel="noopener noreferrer"
                       className="bg-white px-3 py-1.5 rounded-full text-xs font-semibold shadow-md text-stone-900 hover:bg-stone-50"
                     >
-                      Mở Google Maps →
+                      {t("Mở Google Maps →", "Open Google Maps →")}
                     </a>
                   </div>
                 </div>
@@ -1298,7 +1429,7 @@ export default function InvitationPreview() {
                   {timeLeft.days}
                 </span>
                 <span className="text-[10px] uppercase text-stone-500 font-medium">
-                  Ngày
+                  {t("Ngày", "Days")}
                 </span>
               </div>
               <div className="bg-white p-2.5 rounded-xl border border-[#DFD8C8] shadow-2xs">
@@ -1306,7 +1437,7 @@ export default function InvitationPreview() {
                   {timeLeft.hours}
                 </span>
                 <span className="text-[10px] uppercase text-stone-500 font-medium">
-                  Giờ
+                  {t("Giờ", "Hours")}
                 </span>
               </div>
               <div className="bg-white p-2.5 rounded-xl border border-[#DFD8C8] shadow-2xs">
@@ -1314,7 +1445,7 @@ export default function InvitationPreview() {
                   {timeLeft.minutes}
                 </span>
                 <span className="text-[10px] uppercase text-stone-500 font-medium">
-                  Phút
+                  {t("Phút", "Mins")}
                 </span>
               </div>
               <div className="bg-white p-2.5 rounded-xl border border-[#DFD8C8] shadow-2xs">
@@ -1322,7 +1453,7 @@ export default function InvitationPreview() {
                   {timeLeft.seconds}
                 </span>
                 <span className="text-[10px] uppercase text-stone-500 font-medium">
-                  Giây
+                  {t("Giây", "Secs")}
                 </span>
               </div>
             </div>
@@ -1392,10 +1523,10 @@ export default function InvitationPreview() {
           <section id="rsvp-section" className="p-6 bg-[#FAF9F5] border-b border-[#EAE5D9]">
             <div className="text-center mb-5">
               <p className="text-[10px] uppercase tracking-[0.2em] text-[#8C6D3F] font-semibold">
-                Hôn lễ {wedding.groom_name} & {wedding.bride_name}
+                {t("Hôn lễ", "The Wedding of")} {wedding.groom_name} & {wedding.bride_name}
               </p>
               <h3 className="text-2xl font-display font-bold text-stone-900 mt-1">
-                Xác nhận tham dự hôn lễ
+                {t("Xác nhận tham dự hôn lễ", "Wedding RSVP")}
               </h3>
               <p className="text-xs text-stone-500 mt-0.5">
                 {wedding.date_badge} · {wedding.hall_name}
@@ -1406,17 +1537,29 @@ export default function InvitationPreview() {
               <div className="bg-white border border-[#DFD8C8] rounded-xl p-6 text-center space-y-2 shadow-xs">
                 <CheckCircle2 className="w-9 h-9 text-[#8C6D3F] mx-auto" />
                 <h4 className="text-base font-display font-bold text-stone-900">
-                  Gửi phản hồi thành công!
+                  {t("Gửi phản hồi thành công!", "RSVP submitted successfully!")}
                 </h4>
                 <p className="text-xs text-stone-600 leading-relaxed">
-                  Cảm ơn <strong>{rsvpFullName || guestName}</strong> đã gửi phản hồi. Chúng mình rất mong chờ được đón tiếp bạn trong ngày vui!
+                  {isEnglish ? (
+                    <>
+                      Thank you <strong>{rsvpFullName || guestName}</strong> for
+                      your response. We cannot wait to celebrate with you on our
+                      special day!
+                    </>
+                  ) : (
+                    <>
+                      Cảm ơn <strong>{rsvpFullName || guestName}</strong> đã gửi
+                      phản hồi. Chúng mình rất mong chờ được đón tiếp bạn trong
+                      ngày vui!
+                    </>
+                  )}
                 </p>
                 <button
                   type="button"
                   onClick={() => setIsSubmitted(false)}
                   className="text-xs text-[#8C6D3F] hover:underline pt-2 font-medium cursor-pointer"
                 >
-                  Gửi lại phản hồi khác
+                  {t("Gửi lại phản hồi khác", "Submit another response")}
                 </button>
               </div>
             ) : (
@@ -1424,7 +1567,12 @@ export default function InvitationPreview() {
                 onSubmit={async (e) => {
                   e.preventDefault();
                   if (!rsvpFullName.trim()) {
-                    toast.error("Vui lòng nhập họ và tên của bạn");
+                    toast.error(
+                      t(
+                        "Vui lòng nhập họ và tên của bạn",
+                        "Please enter your full name"
+                      )
+                    );
                     return;
                   }
                   const isAtt = rsvpStatus === "attending";
@@ -1465,21 +1613,29 @@ export default function InvitationPreview() {
                           time: "Vừa xong",
                           relation:
                             rsvpRelation === "nha_trai"
-                              ? "Nhà trai"
+                              ? t("Nhà trai", "Groom's side")
                               : rsvpRelation === "nha_gai"
-                              ? "Nhà gái"
-                              : "Bạn bè",
+                              ? t("Nhà gái", "Bride's side")
+                              : t("Bạn bè", "Friends"),
                           content: wish.trim(),
                         },
                         ...wishesList,
                       ]);
                     }
                     setIsSubmitted(true);
-                    toast.success("Đã gửi & lưu phản hồi RSVP lên hệ thống!");
+                    toast.success(
+                      t(
+                        "Đã gửi & lưu phản hồi RSVP lên hệ thống!",
+                        "Your RSVP has been submitted and saved!"
+                      )
+                    );
                   } catch (err) {
                     toast.error(
                       err?.response?.data?.message ||
-                        "Không thể gửi phản hồi RSVP, vui lòng kiểm tra lại thông tin."
+                        t(
+                          "Không thể gửi phản hồi RSVP, vui lòng kiểm tra lại thông tin.",
+                          "Could not submit RSVP. Please check your information and try again."
+                        )
                     );
                   } finally {
                     setIsSubmittingRsvp(false);
@@ -1491,33 +1647,33 @@ export default function InvitationPreview() {
                 <div className="space-y-2.5">
                   <label className="font-semibold text-stone-800 flex items-center gap-1.5 text-xs">
                     <Users size={13} className="text-[#8C6D3F]" />
-                    <span>1. Thông tin của bạn</span>
+                    <span>{t("1. Thông tin của bạn", "1. Your information")}</span>
                   </label>
 
                   <div className="space-y-2">
                     <div>
                       <span className="block text-[11px] text-stone-600 mb-1">
-                        Họ và tên của bạn *
+                        {t("Họ và tên của bạn *", "Your full name *")}
                       </span>
                       <input
                         type="text"
                         required
                         value={rsvpFullName}
                         onChange={(e) => setRsvpFullName(e.target.value)}
-                        placeholder="VD: Nguyễn Văn Anh"
+                        placeholder={t("VD: Nguyễn Văn Anh", "e.g. Alex Nguyen")}
                         className="w-full rounded-xl border border-stone-200 px-3 py-2 text-xs outline-none focus:border-stone-900 bg-[#FAF9F5]"
                       />
                     </div>
                     <div>
                       <span className="block text-[11px] text-stone-600 mb-1">
-                        Số điện thoại di động *
+                        {t("Số điện thoại di động *", "Mobile phone number *")}
                       </span>
                       <input
                         type="tel"
                         required
                         value={rsvpPhone}
                         onChange={(e) => setRsvpPhone(e.target.value)}
-                        placeholder="VD: 0909 123 456"
+                        placeholder={t("VD: 0909 123 456", "e.g. +84 909 123 456")}
                         className="w-full rounded-xl border border-stone-200 px-3 py-2 text-xs outline-none focus:border-stone-900 bg-[#FAF9F5]"
                       />
                     </div>
@@ -1526,13 +1682,13 @@ export default function InvitationPreview() {
                   {/* Mối quan hệ */}
                   <div>
                     <span className="block text-[11px] text-stone-600 mb-1.5">
-                      Mối quan hệ với cô dâu chú rể
+                      {t("Mối quan hệ với cô dâu chú rể", "Relationship to the couple")}
                     </span>
                     <div className="grid grid-cols-3 gap-2">
                       {[
-                        { id: "nha_trai", label: "Nhà trai" },
-                        { id: "nha_gai", label: "Nhà gái" },
-                        { id: "ban_be", label: "Bạn bè" },
+                        { id: "nha_trai", label: t("Nhà trai", "Groom's side") },
+                        { id: "nha_gai", label: t("Nhà gái", "Bride's side") },
+                        { id: "ban_be", label: t("Bạn bè", "Friends") },
                       ].map((item) => (
                         <button
                           key={item.id}
@@ -1555,7 +1711,12 @@ export default function InvitationPreview() {
                 <div className="space-y-2 pt-2 border-t border-stone-100">
                   <label className="font-semibold text-stone-800 flex items-center gap-1.5 text-xs">
                     <Sparkles size={13} className="text-[#8C6D3F]" />
-                    <span>2. Bạn có thể đến chung vui cùng chúng mình không? *</span>
+                    <span>
+                      {t(
+                        "2. Bạn có thể đến chung vui cùng chúng mình không? *",
+                        "2. Will you be joining our celebration? *"
+                      )}
+                    </span>
                   </label>
 
                   <div className="grid grid-cols-2 gap-2">
@@ -1578,8 +1739,12 @@ export default function InvitationPreview() {
                         {rsvpStatus === "attending" && <Check size={10} />}
                       </div>
                       <div>
-                        <p className="font-semibold text-xs">Sẽ tham dự</p>
-                        <p className="text-[10px] opacity-80">Vui vẻ nhận lời</p>
+                        <p className="font-semibold text-xs">
+                          {t("Sẽ tham dự", "Attending")}
+                        </p>
+                        <p className="text-[10px] opacity-80">
+                          {t("Vui vẻ nhận lời", "Joyfully accepts")}
+                        </p>
                       </div>
                     </button>
 
@@ -1602,8 +1767,12 @@ export default function InvitationPreview() {
                         {rsvpStatus === "declined" && <Check size={10} />}
                       </div>
                       <div>
-                        <p className="font-semibold text-xs">Rất tiếc bận</p>
-                        <p className="text-[10px] opacity-80">Gửi lời chúc từ xa</p>
+                        <p className="font-semibold text-xs">
+                          {t("Rất tiếc bận", "Unable to attend")}
+                        </p>
+                        <p className="text-[10px] opacity-80">
+                          {t("Gửi lời chúc từ xa", "Sending wishes from afar")}
+                        </p>
                       </div>
                     </button>
                   </div>
@@ -1613,14 +1782,17 @@ export default function InvitationPreview() {
                 {rsvpStatus === "attending" && (
                   <div className="space-y-2 pt-2 border-t border-stone-100">
                     <label className="font-semibold text-stone-800 block text-xs">
-                      3. Số lượng người đi cùng bạn (bao gồm người lớn & trẻ em)
+                      {t(
+                        "3. Số lượng người đi cùng bạn (bao gồm người lớn & trẻ em)",
+                        "3. Number of attendees (including adults & children)"
+                      )}
                     </label>
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                       {[
-                        { count: 1, label: "Đi một mình" },
-                        { count: 2, label: "+1 Người" },
-                        { count: 3, label: "+2 Người" },
-                        { count: 4, label: "+3 Người" },
+                        { count: 1, label: t("Đi một mình", "Solo") },
+                        { count: 2, label: t("+1 Người", "+1 Guest") },
+                        { count: 3, label: t("+2 Người", "+2 Guests") },
+                        { count: 4, label: t("+3 Người", "+3 Guests") },
                       ].map((item) => (
                         <button
                           key={item.count}
@@ -1643,7 +1815,7 @@ export default function InvitationPreview() {
                 {rsvpStatus === "attending" && (
                   <div className="space-y-2 pt-2 border-t border-stone-100">
                     <label className="font-semibold text-stone-800 block text-xs">
-                      4. Lựa chọn khẩu phần ăn tiệc
+                      {t("4. Lựa chọn khẩu phần ăn tiệc", "4. Meal preference")}
                     </label>
                     <div className="grid grid-cols-2 gap-2">
                       <button
@@ -1656,8 +1828,10 @@ export default function InvitationPreview() {
                         }`}
                       >
                         <div>
-                          <p className="text-xs">Món mặn</p>
-                          <p className="text-[10px] text-stone-500">Truyền thống</p>
+                          <p className="text-xs">{t("Món mặn", "Standard menu")}</p>
+                          <p className="text-[10px] text-stone-500">
+                            {t("Truyền thống", "Traditional")}
+                          </p>
                         </div>
                         {mealPreference === "man" && <Check size={12} className="text-stone-900" />}
                       </button>
@@ -1672,8 +1846,10 @@ export default function InvitationPreview() {
                         }`}
                       >
                         <div>
-                          <p className="text-xs">Món chay</p>
-                          <p className="text-[10px] text-stone-500">Thanh tịnh</p>
+                          <p className="text-xs">{t("Món chay", "Vegetarian")}</p>
+                          <p className="text-[10px] text-stone-500">
+                            {t("Thanh tịnh", "Plant-based")}
+                          </p>
                         </div>
                         {mealPreference === "chay" && <Check size={12} className="text-stone-900" />}
                       </button>
@@ -1683,7 +1859,10 @@ export default function InvitationPreview() {
                       type="text"
                       value={dietaryNote}
                       onChange={(e) => setDietaryNote(e.target.value)}
-                      placeholder="Ghi chú kiêng hoặc dị ứng thực phẩm (nếu có)..."
+                      placeholder={t(
+                        "Ghi chú kiêng hoặc dị ứng thực phẩm (nếu có)...",
+                        "Dietary restrictions or food allergies (if any)..."
+                      )}
                       className="w-full rounded-xl border border-stone-200 px-3 py-2 text-xs outline-none focus:border-stone-900 bg-[#FAF9F5]"
                     />
                   </div>
@@ -1693,13 +1872,21 @@ export default function InvitationPreview() {
                 <div className="space-y-1.5 pt-2 border-t border-stone-100">
                   <label className="font-semibold text-stone-800 flex items-center gap-1.5 text-xs">
                     <MessageSquare size={13} className="text-[#8C6D3F]" />
-                    <span>5. Gửi lời chúc mừng tới dâu rể:</span>
+                    <span>
+                      {t(
+                        "5. Gửi lời chúc mừng tới dâu rể:",
+                        "5. Send a wedding wish to the couple:"
+                      )}
+                    </span>
                   </label>
                   <textarea
                     rows={3}
                     value={wish}
                     onChange={(e) => setWish(e.target.value)}
-                    placeholder="Chúc hai bạn trăm năm hạnh phúc, vẹn tròn duyên thắm..."
+                    placeholder={t(
+                      "Chúc hai bạn trăm năm hạnh phúc, vẹn tròn duyên thắm...",
+                      "Wishing you both a lifetime of love and happiness..."
+                    )}
                     className="w-full p-3 rounded-xl border border-stone-200 bg-[#FAF9F5] text-stone-900 text-xs placeholder:text-stone-400 focus:outline-none focus:border-stone-900 resize-none"
                   />
                 </div>
@@ -1709,7 +1896,9 @@ export default function InvitationPreview() {
                   disabled={isSubmittingRsvp}
                   className="w-full py-3 bg-[#221F1C] hover:bg-black text-white font-semibold rounded-xl shadow-md text-xs tracking-wide transition cursor-pointer disabled:opacity-60"
                 >
-                  {isSubmittingRsvp ? "Đang gửi phản hồi..." : "Gửi Phản Hồi RSVP"}
+                  {isSubmittingRsvp
+                    ? t("Đang gửi phản hồi...", "Submitting RSVP...")
+                    : t("Gửi Phản Hồi RSVP", "Submit RSVP")}
                 </button>
               </form>
             )}
@@ -1722,7 +1911,7 @@ export default function InvitationPreview() {
           {/* 9. SỔ LƯU BÚT & LỜI CHÚC (GUESTBOOK) */}
           <section id="wishes-section" className="p-6 bg-white border-b border-[#EAE5D9]">
             <h4 className="text-xl font-display font-bold text-stone-900 text-center mb-4">
-              Lời Chúc Mừng
+              {t("Lời Chúc Mừng", "Wedding Wishes")}
             </h4>
             <div className="space-y-2.5 mb-6">
               {wishesList.slice(0, 4).map((w, idx) => (
@@ -1735,7 +1924,7 @@ export default function InvitationPreview() {
                       {w.name}
                     </span>
                     <span className="text-[10px] text-stone-400">
-                      {w.time}
+                      {w.time === "Vừa xong" ? t("Vừa xong", "Just now") : w.time}
                     </span>
                   </div>
                   <p className="text-stone-600 text-[11px] leading-relaxed italic">
@@ -1761,10 +1950,13 @@ export default function InvitationPreview() {
                   Wedding Gift
                 </p>
                 <h3 className="text-3xl font-['Dancing_Script'] font-semibold text-[#1F1B18]">
-                  Hộp Mừng Cưới
+                  {t("Hộp Mừng Cưới", "Wedding Gift Box")}
                 </h3>
                 <p className="text-xs text-stone-600 max-w-xs mx-auto leading-relaxed">
-                  Cảm ơn tất cả tình cảm và sự chúc phúc mà quý vị đã dành cho hai vợ chồng!
+                  {t(
+                    "Cảm ơn tất cả tình cảm và sự chúc phúc mà quý vị đã dành cho hai vợ chồng!",
+                    "Thank you for all the love and warm blessings you have shared with us!"
+                  )}
                 </p>
               </div>
 
@@ -1775,7 +1967,12 @@ export default function InvitationPreview() {
                   className="inline-flex items-center gap-2 bg-[#221F1C] hover:bg-black text-white text-xs font-semibold px-6 py-3 rounded-full shadow-lg transition-transform hover:scale-105 active:scale-95 cursor-pointer"
                 >
                   <Gift size={15} className="text-[#E6C265]" />
-                  <span>Nhấn vào đây để mừng cưới qua mã QR</span>
+                  <span>
+                    {t(
+                      "Nhấn vào đây để mừng cưới qua mã QR",
+                      "Tap here to send a wedding gift via QR"
+                    )}
+                  </span>
                 </button>
               </div>
             </section>
@@ -1791,10 +1988,16 @@ export default function InvitationPreview() {
                 Thank You!
               </h3>
               <p className="text-xs sm:text-sm text-stone-200 max-w-xs mx-auto leading-relaxed drop-shadow italic">
-                "Sự hiện diện của Quý khách là niềm vinh hạnh cho gia đình chúng tôi!"
+                {t(
+                  '"Sự hiện diện của Quý khách là niềm vinh hạnh cho gia đình chúng tôi!"',
+                  '"Your presence is the greatest honor to our families!"'
+                )}
               </p>
               <p className="text-[10px] uppercase tracking-widest text-stone-400 pt-4">
-                EverWedding · Nền tảng thiệp cưới trực tuyến
+                {t(
+                  "EverWedding · Nền tảng thiệp cưới trực tuyến",
+                  "EverWedding · Online Wedding Invitation Platform"
+                )}
               </p>
             </div>
           </section>
@@ -1804,7 +2007,10 @@ export default function InvitationPreview() {
       {/* ============================================================
           HAI NÚT ĐIỀU KHIỂN NỔI GÓC DƯỚI (BOTTOM FLOATING CONTROLS)
           ============================================================ */}
-      <nav aria-label="Điều hướng nhanh thiệp cưới" className="fixed bottom-4 left-0 right-0 z-50 pointer-events-none px-4">
+      <nav
+        aria-label={t("Điều hướng nhanh thiệp cưới", "Quick invitation navigation")}
+        className="fixed bottom-4 left-0 right-0 z-50 pointer-events-none px-4"
+      >
         <div className="max-w-[420px] mx-auto flex items-end justify-between pointer-events-auto relative">
           {/* Nút bật/tắt nhạc nền cưới (góc dưới trái) */}
           <button
@@ -1815,7 +2021,11 @@ export default function InvitationPreview() {
                 ? "border-[#E11D48] text-[#E11D48] animate-pulse"
                 : "border-[#E11D48] text-[#E11D48]/80 hover:bg-rose-50"
             }`}
-            title={isPlayingAudio ? "Tắt nhạc nền" : "Bật nhạc nền"}
+            title={
+              isPlayingAudio
+                ? t("Tắt nhạc nền", "Mute music")
+                : t("Bật nhạc nền", "Play music")
+            }
           >
             {isPlayingAudio ? <Volume2 size={18} /> : <VolumeX size={18} />}
           </button>
@@ -1828,7 +2038,7 @@ export default function InvitationPreview() {
                 {/* 1. Mừng cưới (Top-most) */}
                 <div className="relative flex items-center group">
                   <span className="absolute right-12 px-2.5 py-1.5 bg-[#2B2B2B] text-white text-xs font-medium rounded-md whitespace-nowrap shadow-lg opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none after:content-[''] after:absolute after:top-1/2 after:-translate-y-1/2 after:-right-1.5 after:border-y-4 after:border-y-transparent after:border-l-6 after:border-l-[#2B2B2B]">
-                    Mừng cưới
+                    {t("Mừng cưới", "Wedding Gift")}
                   </span>
                   <button
                     type="button"
@@ -1837,7 +2047,7 @@ export default function InvitationPreview() {
                       setIsGiftModalOpen(true);
                     }}
                     className="w-10 h-10 rounded-full bg-[#968E8C] hover:bg-[#7D7472] text-white shadow-lg flex items-center justify-center transition-transform hover:scale-110 active:scale-95 cursor-pointer"
-                    title="Mừng cưới"
+                    title={t("Mừng cưới", "Wedding Gift")}
                   >
                     <HeartHandshake size={19} />
                   </button>
@@ -1846,13 +2056,13 @@ export default function InvitationPreview() {
                 {/* 2. Gửi lời chúc mừng */}
                 <div className="relative flex items-center group">
                   <span className="absolute right-12 px-2.5 py-1.5 bg-[#2B2B2B] text-white text-xs font-medium rounded-md whitespace-nowrap shadow-lg opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none after:content-[''] after:absolute after:top-1/2 after:-translate-y-1/2 after:-right-1.5 after:border-y-4 after:border-y-transparent after:border-l-6 after:border-l-[#2B2B2B]">
-                    Gửi lời chúc mừng
+                    {t("Gửi lời chúc mừng", "Send Wishes")}
                   </span>
                   <button
                     type="button"
                     onClick={() => scrollToSection("wishes-section")}
                     className="w-10 h-10 rounded-full bg-[#968E8C] hover:bg-[#7D7472] text-white shadow-lg flex items-center justify-center transition-transform hover:scale-110 active:scale-95 cursor-pointer"
-                    title="Gửi lời chúc mừng"
+                    title={t("Gửi lời chúc mừng", "Send Wishes")}
                   >
                     <FileEdit size={19} />
                   </button>
@@ -1861,13 +2071,13 @@ export default function InvitationPreview() {
                 {/* 3. Xác nhận tham dự (RSVP) */}
                 <div className="relative flex items-center group">
                   <span className="absolute right-12 px-2.5 py-1.5 bg-[#2B2B2B] text-white text-xs font-medium rounded-md whitespace-nowrap shadow-lg opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none after:content-[''] after:absolute after:top-1/2 after:-translate-y-1/2 after:-right-1.5 after:border-y-4 after:border-y-transparent after:border-l-6 after:border-l-[#2B2B2B]">
-                    Xác nhận tham dự (RSVP)
+                    {t("Xác nhận tham dự (RSVP)", "RSVP")}
                   </span>
                   <button
                     type="button"
                     onClick={() => scrollToSection("rsvp-section")}
                     className="w-10 h-10 rounded-full bg-[#968E8C] hover:bg-[#7D7472] text-white shadow-lg flex items-center justify-center transition-transform hover:scale-110 active:scale-95 cursor-pointer"
-                    title="Xác nhận tham dự"
+                    title={t("Xác nhận tham dự", "RSVP")}
                   >
                     <UserCheck size={19} />
                   </button>
@@ -1876,7 +2086,7 @@ export default function InvitationPreview() {
                 {/* 4. Danh mục thiệp cưới */}
                 <div className="relative flex items-center group">
                   <span className="absolute right-12 px-2.5 py-1.5 bg-[#2B2B2B] text-white text-xs font-medium rounded-md whitespace-nowrap shadow-lg opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none after:content-[''] after:absolute after:top-1/2 after:-translate-y-1/2 after:-right-1.5 after:border-y-4 after:border-y-transparent after:border-l-6 after:border-l-[#2B2B2B]">
-                    Danh mục thiệp cưới
+                    {t("Danh mục thiệp cưới", "Invitation Sections")}
                   </span>
                   <button
                     type="button"
@@ -1885,7 +2095,7 @@ export default function InvitationPreview() {
                       setIsCatalogModalOpen(true);
                     }}
                     className="w-10 h-10 rounded-full bg-[#968E8C] hover:bg-[#7D7472] text-white shadow-lg flex items-center justify-center transition-transform hover:scale-110 active:scale-95 cursor-pointer"
-                    title="Danh mục thiệp cưới"
+                    title={t("Danh mục thiệp cưới", "Invitation Sections")}
                   >
                     <Mail size={19} />
                   </button>
@@ -1902,7 +2112,11 @@ export default function InvitationPreview() {
                   ? "bg-[#856578] hover:bg-[#745567]"
                   : "bg-[#7E7775] hover:bg-[#686260]"
               }`}
-              title={isSpeedDialOpen ? "Đóng menu" : "Menu danh mục thiệp cưới"}
+              title={
+                isSpeedDialOpen
+                  ? t("Đóng menu", "Close menu")
+                  : t("Menu danh mục thiệp cưới", "Invitation quick menu")
+              }
             >
               {isSpeedDialOpen ? <X size={20} /> : <Menu size={20} />}
             </button>
@@ -1922,7 +2136,7 @@ export default function InvitationPreview() {
           >
             <div className="flex items-center justify-between pb-3 border-b border-stone-100">
               <span className="font-bold text-stone-900 text-sm">
-                Danh mục thiệp cưới
+                {t("Danh mục thiệp cưới", "Invitation Sections")}
               </span>
               <button
                 type="button"
@@ -1936,43 +2150,127 @@ export default function InvitationPreview() {
             <div className="space-y-1 text-[13px] text-stone-700 font-medium">
               {(activeTemplate.layoutType === "royal-ribbon"
                 ? [
-                    { id: "cover-section", label: "1. Bìa thiệp & Đôi uyên ương" },
-                    { id: "countdown-section", label: "2. Đếm ngược & Tháp ly champagne" },
-                    { id: "location-section", label: "3. Địa điểm & Hướng dẫn đi lại" },
-                    { id: "schedule-section", label: "4. Lịch trình hôn lễ" },
-                    { id: "gift-section", label: "5. Mừng cưới & Số tài khoản" },
-                    { id: "rsvp-section", label: "6. Xác nhận tham dự (RSVP)" },
-                    { id: "wishes-section", label: "7. Lời chúc mừng" },
+                    {
+                      id: "cover-section",
+                      label: `1. ${t("Bìa thiệp & Đôi uyên ương", "Cover & Couple")}`,
+                    },
+                    {
+                      id: "countdown-section",
+                      label: `2. ${t("Đếm ngược & Tháp ly champagne", "Countdown & Champagne Tower")}`,
+                    },
+                    {
+                      id: "location-section",
+                      label: `3. ${t("Địa điểm & Hướng dẫn đi lại", "Location & Directions")}`,
+                    },
+                    {
+                      id: "schedule-section",
+                      label: `4. ${t("Lịch trình hôn lễ", "Wedding Schedule")}`,
+                    },
+                    {
+                      id: "gift-section",
+                      label: `5. ${t("Mừng cưới & Số tài khoản", "Wedding Gift & Bank Details")}`,
+                    },
+                    {
+                      id: "rsvp-section",
+                      label: `6. ${t("Xác nhận tham dự (RSVP)", "RSVP")}`,
+                    },
+                    {
+                      id: "wishes-section",
+                      label: `7. ${t("Lời chúc mừng", "Wedding Wishes")}`,
+                    },
                   ]
                 : activeTemplate.layoutType === "editorial"
                 ? [
-                    { id: "cover-section", label: "1. Bìa tạp chí & Song thân" },
-                    { id: "moments-section", label: "2. Polaroid Moments (Ảnh cưới)" },
-                    { id: "schedule-section", label: "3. Lịch trình, Bản đồ & Dress Code" },
-                    { id: "our-story-section", label: "4. Our Story & Gallery" },
-                    { id: "countdown-section", label: "5. Đếm ngược ngày cưới" },
-                    { id: "rsvp-section", label: "6. Xác nhận tham dự (RSVP)" },
-                    { id: "wishes-section", label: "7. Sổ lưu bút & Lời chúc" },
+                    {
+                      id: "cover-section",
+                      label: `1. ${t("Bìa tạp chí & Song thân", "Magazine Cover & Families")}`,
+                    },
+                    {
+                      id: "moments-section",
+                      label: `2. ${t("Polaroid Moments (Ảnh cưới)", "Polaroid Moments")}`,
+                    },
+                    {
+                      id: "schedule-section",
+                      label: `3. ${t("Lịch trình, Bản đồ & Dress Code", "Schedule, Map & Dress Code")}`,
+                    },
+                    {
+                      id: "our-story-section",
+                      label: "4. Our Story & Gallery",
+                    },
+                    {
+                      id: "countdown-section",
+                      label: `5. ${t("Đếm ngược ngày cưới", "Wedding Countdown")}`,
+                    },
+                    {
+                      id: "rsvp-section",
+                      label: `6. ${t("Xác nhận tham dự (RSVP)", "RSVP")}`,
+                    },
+                    {
+                      id: "wishes-section",
+                      label: `7. ${t("Sổ lưu bút & Lời chúc", "Guestbook & Wishes")}`,
+                    },
                   ]
                 : activeTemplate.layoutType === "songhy" ||
                   activeTemplate.layoutType === "botanical"
                 ? [
-                    { id: "cover-section", label: "1. Bìa thiệp cưới & Lời tự sự" },
-                    { id: "moments-section", label: "2. Khoảnh khắc ảnh cưới" },
-                    { id: "arch-events-section", label: "3. Thời gian, Địa điểm & Sự kiện" },
-                    { id: "schedule-section", label: "4. Lịch trình hôn lễ & Dress Code" },
-                    { id: "our-story-section", label: "5. Chặng đường yêu thương & Album" },
-                    { id: "countdown-section", label: "6. Đếm ngược ngày cưới" },
-                    { id: "rsvp-section", label: "7. Xác nhận tham dự (RSVP)" },
+                    {
+                      id: "cover-section",
+                      label: `1. ${t("Bìa thiệp cưới & Lời tự sự", "Invitation Cover & Quote")}`,
+                    },
+                    {
+                      id: "moments-section",
+                      label: `2. ${t("Khoảnh khắc ảnh cưới", "Wedding Moments")}`,
+                    },
+                    {
+                      id: "arch-events-section",
+                      label: `3. ${t("Thời gian, Địa điểm & Sự kiện", "Date, Venue & Events")}`,
+                    },
+                    {
+                      id: "schedule-section",
+                      label: `4. ${t("Lịch trình hôn lễ & Dress Code", "Schedule & Dress Code")}`,
+                    },
+                    {
+                      id: "our-story-section",
+                      label: `5. ${t("Chặng đường yêu thương & Album", "Love Story & Album")}`,
+                    },
+                    {
+                      id: "countdown-section",
+                      label: `6. ${t("Đếm ngược ngày cưới", "Wedding Countdown")}`,
+                    },
+                    {
+                      id: "rsvp-section",
+                      label: `7. ${t("Xác nhận tham dự (RSVP)", "RSVP")}`,
+                    },
                   ]
                 : [
-                    { id: "cover-section", label: "1. Bìa thiệp cưới & Lời tự sự" },
-                    { id: "moments-section", label: "2. The Moments (Ảnh cưới)" },
-                    { id: "arch-events-section", label: "3. Sự kiện cưới (Khung vòm)" },
-                    { id: "dark-timeline-section", label: "4. Lịch trình hôn lễ & Bản đồ" },
-                    { id: "countdown-section", label: "5. Đếm ngược ngày cưới" },
-                    { id: "our-story-section", label: "6. Our Story (Kỷ niệm ảnh)" },
-                    { id: "rsvp-section", label: "7. Xác nhận tham dự (RSVP)" },
+                    {
+                      id: "cover-section",
+                      label: `1. ${t("Bìa thiệp cưới & Lời tự sự", "Invitation Cover & Quote")}`,
+                    },
+                    {
+                      id: "moments-section",
+                      label: `2. ${t("The Moments (Ảnh cưới)", "The Moments")}`,
+                    },
+                    {
+                      id: "arch-events-section",
+                      label: `3. ${t("Sự kiện cưới (Khung vòm)", "Wedding Events")}`,
+                    },
+                    {
+                      id: "dark-timeline-section",
+                      label: `4. ${t("Lịch trình hôn lễ & Bản đồ", "Schedule & Map")}`,
+                    },
+                    {
+                      id: "countdown-section",
+                      label: `5. ${t("Đếm ngược ngày cưới", "Wedding Countdown")}`,
+                    },
+                    {
+                      id: "our-story-section",
+                      label: `6. ${t("Our Story (Kỷ niệm ảnh)", "Our Story & Photos")}`,
+                    },
+                    {
+                      id: "rsvp-section",
+                      label: `7. ${t("Xác nhận tham dự (RSVP)", "RSVP")}`,
+                    },
                   ]
               ).map((item) => (
                 <button
@@ -1993,7 +2291,7 @@ export default function InvitationPreview() {
                 }}
                 className="w-full text-left py-2 px-2.5 rounded-xl hover:bg-stone-100 hover:text-stone-900 transition cursor-pointer"
               >
-                8. Hộp mừng cưới &amp; Mã QR
+                8. {t("Hộp mừng cưới & Mã QR", "Wedding Gift & QR Code")}
               </button>
             </div>
 
@@ -2008,7 +2306,7 @@ export default function InvitationPreview() {
                 }}
                 className="w-full text-center py-2 text-stone-500 hover:text-stone-900 text-xs font-semibold cursor-pointer"
               >
-                Xem lại phong thư mở đầu
+                {t("Xem lại phong thư mở đầu", "Replay opening envelope")}
               </button>
             </div>
           </div>
@@ -2021,7 +2319,7 @@ export default function InvitationPreview() {
       <Modal
         isOpen={isGiftModalOpen}
         onClose={() => setIsGiftModalOpen(false)}
-        title="Mừng cưới Cô Dâu & Chú Rể"
+        title={t("Mừng cưới Cô Dâu & Chú Rể", "Wedding Gift for the Couple")}
         size="md"
       >
         <div className="space-y-4 text-xs">
@@ -2036,7 +2334,7 @@ export default function InvitationPreview() {
                   : "text-stone-600 hover:text-stone-900"
               }`}
             >
-              Mừng Chú Rể ({wedding.groom_name})
+              {t("Mừng Chú Rể", "Gift for Groom")} ({wedding.groom_name})
             </button>
             <button
               type="button"
@@ -2047,7 +2345,7 @@ export default function InvitationPreview() {
                   : "text-stone-600 hover:text-stone-900"
               }`}
             >
-              Mừng Cô Dâu ({wedding.bride_name})
+              {t("Mừng Cô Dâu", "Gift for Bride")} ({wedding.bride_name})
             </button>
           </div>
 
@@ -2063,7 +2361,7 @@ export default function InvitationPreview() {
             <div className="bg-white p-3 rounded-xl border border-stone-200 inline-block shadow-xs">
               <img
                 src={activeGiftTab === "groom" ? groomQrUrl : brideQrUrl}
-                alt="Mã QR mừng cưới"
+                alt={t("Mã QR mừng cưới", "Wedding gift QR code")}
                 className="w-44 h-44 object-contain mx-auto"
               />
             </div>
@@ -2075,7 +2373,7 @@ export default function InvitationPreview() {
                   : wedding.bride_bank.account_name}
               </p>
               <p className="text-stone-600">
-                Ngân hàng:{" "}
+                {t("Ngân hàng:", "Bank:")}{" "}
                 <strong>
                   {activeGiftTab === "groom"
                     ? wedding.groom_bank.bank_name
@@ -2095,21 +2393,24 @@ export default function InvitationPreview() {
                       activeGiftTab === "groom"
                         ? wedding.groom_bank.account_no
                         : wedding.bride_bank.account_no,
-                      "Đã sao chép số tài khoản!"
+                      t("Đã sao chép số tài khoản!", "Account number copied!")
                     )
                   }
                   className="text-stone-900 hover:text-black font-semibold inline-flex items-center gap-1 cursor-pointer"
-                  title="Sao chép số tài khoản"
+                  title={t("Sao chép số tài khoản", "Copy account number")}
                 >
                   <Copy size={13} />
-                  <span>Copy</span>
+                  <span>{t("Sao chép", "Copy")}</span>
                 </button>
               </div>
             </div>
           </div>
 
           <div className="text-center text-[11px] text-stone-500">
-            Quý khách có thể quét mã VietQR bằng bất kỳ ứng dụng ngân hàng hoặc ví điện tử nào.
+            {t(
+              "Quý khách có thể quét mã VietQR bằng bất kỳ ứng dụng ngân hàng hoặc ví điện tử nào.",
+              "You can scan this VietQR code using any supported banking app or e-wallet."
+            )}
           </div>
         </div>
       </Modal>
@@ -2125,7 +2426,7 @@ export default function InvitationPreview() {
           <div className="relative max-w-2xl max-h-[90vh]">
             <img
               src={selectedPhoto}
-              alt="Phóng to ảnh"
+              alt={t("Phóng to ảnh", "Enlarged photo")}
               className="max-h-[85vh] w-auto mx-auto object-contain rounded-xl shadow-2xl"
             />
             <button
@@ -2145,7 +2446,10 @@ export default function InvitationPreview() {
       <Modal
         isOpen={isEditOpen}
         onClose={() => setIsEditOpen(false)}
-        title="Chỉnh sửa thông tin thiệp & Tải ảnh cưới"
+        title={t(
+          "Chỉnh sửa thông tin thiệp & Tải ảnh cưới",
+          "Edit Invitation Details & Wedding Photos"
+        )}
         size="lg"
       >
         <form
@@ -2157,7 +2461,12 @@ export default function InvitationPreview() {
             };
             await persistCustomCard(updated);
             setIsEditOpen(false);
-            toast.success("Đã cập nhật thông tin & lưu lên hệ thống!");
+            toast.success(
+              t(
+                "Đã cập nhật thông tin & lưu lên hệ thống!",
+                "Invitation updated and saved!"
+              )
+            );
           }}
           className="space-y-4 text-xs max-h-[75vh] overflow-y-auto pr-1"
         >
@@ -2166,7 +2475,12 @@ export default function InvitationPreview() {
             <div className="flex items-center justify-between">
               <span className="font-bold text-stone-900 flex items-center gap-1.5 text-xs">
                 <Camera size={14} className="text-[#8C6D3F]" />
-                <span>1. Tải lên và Tùy chỉnh ảnh cưới</span>
+                <span>
+                  {t(
+                    "1. Tải lên và Tùy chỉnh ảnh cưới",
+                    "1. Upload & Customize Wedding Photos"
+                  )}
+                </span>
               </span>
               <button
                 type="button"
@@ -2177,12 +2491,17 @@ export default function InvitationPreview() {
                     groom_photo: slurpeeCouple,
                     bride_photo: beachThumb,
                   });
-                  toast.info("Đã khôi phục các ảnh mẫu ban đầu");
+                  toast.info(
+                    t(
+                      "Đã khôi phục các ảnh mẫu ban đầu",
+                      "Restored default sample photos"
+                    )
+                  );
                 }}
                 className="text-[11px] text-stone-500 hover:text-stone-800 inline-flex items-center gap-1"
               >
                 <RotateCcw size={11} />
-                <span>Khôi phục ảnh mẫu</span>
+                <span>{t("Khôi phục ảnh mẫu", "Restore defaults")}</span>
               </button>
             </div>
 
@@ -2190,14 +2509,14 @@ export default function InvitationPreview() {
               {/* Ảnh bìa chính */}
               <div className="p-2.5 bg-white rounded-xl border border-stone-200 space-y-2 text-center">
                 <span className="block font-semibold text-stone-800 text-[11px]">
-                  Ảnh bìa chính
+                  {t("Ảnh bìa chính", "Cover Photo")}
                 </span>
                 <div className="w-full aspect-[9/13] max-h-36 rounded-lg overflow-hidden border border-stone-200 mx-auto bg-stone-100">
                   <img src={editForm.hero_photo} alt="Hero preview" className="w-full h-full object-cover object-top" />
                 </div>
                 <label className="inline-flex items-center justify-center gap-1.5 w-full bg-stone-100 hover:bg-stone-200 text-stone-800 py-1.5 px-2 rounded-lg cursor-pointer transition text-[11px] font-medium">
                   <Upload size={12} />
-                  <span>Chọn ảnh từ máy</span>
+                  <span>{t("Chọn ảnh từ máy", "Upload from device")}</span>
                   <input
                     type="file"
                     accept="image/*"
@@ -2205,10 +2524,20 @@ export default function InvitationPreview() {
                     onChange={async (e) => {
                       const file = e.target.files?.[0];
                       if (file) {
-                        toast.info("Đang tải ảnh bìa lên Cloudinary...");
+                        toast.info(
+                          t(
+                            "Đang tải ảnh bìa lên Cloudinary...",
+                            "Uploading cover photo to Cloudinary..."
+                          )
+                        );
                         const url = await uploadPhotoToCloud(file);
                         setEditForm((prev) => ({ ...prev, hero_photo: url }));
-                        toast.success("Đã tải ảnh bìa lên Cloudinary!");
+                        toast.success(
+                          t(
+                            "Đã tải ảnh bìa lên Cloudinary!",
+                            "Cover photo uploaded to Cloudinary!"
+                          )
+                        );
                       }
                     }}
                   />
@@ -2218,21 +2547,21 @@ export default function InvitationPreview() {
                   onClick={() => openCloudinaryPicker("hero_photo")}
                   className="w-full bg-indigo-50 hover:bg-indigo-100 text-indigo-800 py-1.5 px-2 rounded-lg text-[11px] font-semibold transition cursor-pointer"
                 >
-                  Chọn từ Cloudinary
+                  {t("Chọn từ Cloudinary", "Pick from Cloudinary")}
                 </button>
               </div>
 
               {/* Ảnh Chú rể */}
               <div className="p-2.5 bg-white rounded-xl border border-stone-200 space-y-2 text-center">
                 <span className="block font-semibold text-stone-800 text-[11px]">
-                  Ảnh Chú rể
+                  {t("Ảnh Chú rể", "Groom Photo")}
                 </span>
                 <div className="w-full aspect-[3/4] max-h-36 rounded-lg overflow-hidden border border-stone-200 mx-auto bg-stone-100">
                   <img src={editForm.groom_photo} alt="Groom preview" className="w-full h-full object-cover" />
                 </div>
                 <label className="inline-flex items-center justify-center gap-1.5 w-full bg-stone-100 hover:bg-stone-200 text-stone-800 py-1.5 px-2 rounded-lg cursor-pointer transition text-[11px] font-medium">
                   <Upload size={12} />
-                  <span>Chọn ảnh Chú rể</span>
+                  <span>{t("Chọn ảnh Chú rể", "Upload Groom photo")}</span>
                   <input
                     type="file"
                     accept="image/*"
@@ -2240,10 +2569,20 @@ export default function InvitationPreview() {
                     onChange={async (e) => {
                       const file = e.target.files?.[0];
                       if (file) {
-                        toast.info("Đang tải ảnh Chú rể lên Cloudinary...");
+                        toast.info(
+                          t(
+                            "Đang tải ảnh Chú rể lên Cloudinary...",
+                            "Uploading groom photo to Cloudinary..."
+                          )
+                        );
                         const url = await uploadPhotoToCloud(file);
                         setEditForm((prev) => ({ ...prev, groom_photo: url }));
-                        toast.success("Đã tải ảnh Chú rể lên Cloudinary!");
+                        toast.success(
+                          t(
+                            "Đã tải ảnh Chú rể lên Cloudinary!",
+                            "Groom photo uploaded to Cloudinary!"
+                          )
+                        );
                       }
                     }}
                   />
@@ -2253,21 +2592,21 @@ export default function InvitationPreview() {
                   onClick={() => openCloudinaryPicker("groom_photo")}
                   className="w-full bg-indigo-50 hover:bg-indigo-100 text-indigo-800 py-1.5 px-2 rounded-lg text-[11px] font-semibold transition cursor-pointer"
                 >
-                  Chọn từ Cloudinary
+                  {t("Chọn từ Cloudinary", "Pick from Cloudinary")}
                 </button>
               </div>
 
               {/* Ảnh Cô dâu */}
               <div className="p-2.5 bg-white rounded-xl border border-stone-200 space-y-2 text-center">
                 <span className="block font-semibold text-stone-800 text-[11px]">
-                  Ảnh Cô dâu
+                  {t("Ảnh Cô dâu", "Bride Photo")}
                 </span>
                 <div className="w-full aspect-[3/4] max-h-36 rounded-lg overflow-hidden border border-stone-200 mx-auto bg-stone-100">
                   <img src={editForm.bride_photo} alt="Bride preview" className="w-full h-full object-cover" />
                 </div>
                 <label className="inline-flex items-center justify-center gap-1.5 w-full bg-stone-100 hover:bg-stone-200 text-stone-800 py-1.5 px-2 rounded-lg cursor-pointer transition text-[11px] font-medium">
                   <Upload size={12} />
-                  <span>Chọn ảnh Cô dâu</span>
+                  <span>{t("Chọn ảnh Cô dâu", "Upload Bride photo")}</span>
                   <input
                     type="file"
                     accept="image/*"
@@ -2275,10 +2614,20 @@ export default function InvitationPreview() {
                     onChange={async (e) => {
                       const file = e.target.files?.[0];
                       if (file) {
-                        toast.info("Đang tải ảnh Cô dâu lên Cloudinary...");
+                        toast.info(
+                          t(
+                            "Đang tải ảnh Cô dâu lên Cloudinary...",
+                            "Uploading bride photo to Cloudinary..."
+                          )
+                        );
                         const url = await uploadPhotoToCloud(file);
                         setEditForm((prev) => ({ ...prev, bride_photo: url }));
-                        toast.success("Đã tải ảnh Cô dâu lên Cloudinary!");
+                        toast.success(
+                          t(
+                            "Đã tải ảnh Cô dâu lên Cloudinary!",
+                            "Bride photo uploaded to Cloudinary!"
+                          )
+                        );
                       }
                     }}
                   />
@@ -2288,7 +2637,7 @@ export default function InvitationPreview() {
                   onClick={() => openCloudinaryPicker("bride_photo")}
                   className="w-full bg-indigo-50 hover:bg-indigo-100 text-indigo-800 py-1.5 px-2 rounded-lg text-[11px] font-semibold transition cursor-pointer"
                 >
-                  Chọn từ Cloudinary
+                  {t("Chọn từ Cloudinary", "Pick from Cloudinary")}
                 </button>
               </div>
             </div>
@@ -2297,11 +2646,11 @@ export default function InvitationPreview() {
           {/* PHẦN 2: TIÊU ĐỀ & ĐÔI UYÊN ƯƠNG */}
           <div className="bg-[#FAF9F5] p-3.5 rounded-xl border border-stone-200 space-y-3">
             <span className="font-bold text-stone-900 block">
-              2. Tiêu đề & Đôi Uyên Ương
+              {t("2. Tiêu đề & Đôi Uyên Ương", "2. Ceremony Title & Couple")}
             </span>
             <div>
               <label className="font-medium text-stone-700 block mb-1">
-                Tiêu đề lễ cưới
+                {t("Tiêu đề lễ cưới", "Ceremony title")}
               </label>
               <input
                 type="text"
@@ -2309,15 +2658,61 @@ export default function InvitationPreview() {
                 onChange={(e) =>
                   setEditForm({ ...editForm, title: e.target.value })
                 }
-                placeholder="VD: LỄ THÀNH HÔN, LỄ VU QUY..."
+                placeholder={t(
+                  "VD: LỄ THÀNH HÔN, LỄ VU QUY...",
+                  "e.g. WEDDING CEREMONY, WEDDING CELEBRATION..."
+                )}
                 className="w-full rounded-xl border border-stone-200 px-3 py-2 outline-none focus:border-stone-900 bg-white"
               />
+              <div className="flex flex-wrap gap-1.5 mt-2">
+                {CEREMONY_TYPE_OPTIONS.map((opt) => {
+                  const displayLabel = isEnglish ? opt.labelEn : opt.label;
+                  const displayDesc = isEnglish
+                    ? opt.descriptionEn
+                    : opt.description;
+                  const isCurrent =
+                    editForm.title === opt.label ||
+                    editForm.title === opt.labelEn;
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      title={displayDesc}
+                      onClick={() =>
+                        setEditForm({ ...editForm, title: displayLabel })
+                      }
+                      className={`px-2.5 py-1 rounded-lg border text-[11px] font-medium transition cursor-pointer ${
+                        isCurrent
+                          ? "bg-stone-900 text-white border-stone-900"
+                          : "bg-white text-stone-700 border-stone-200 hover:bg-stone-100"
+                      }`}
+                    >
+                      {displayLabel}
+                    </button>
+                  );
+                })}
+              </div>
+              {(() => {
+                const matchedCeremony = CEREMONY_TYPE_OPTIONS.find(
+                  (opt) =>
+                    editForm.title === opt.label ||
+                    editForm.title === opt.labelEn
+                );
+                if (!matchedCeremony) return null;
+                return (
+                  <p className="text-[11px] text-stone-500 mt-1.5">
+                    {isEnglish
+                      ? matchedCeremony.descriptionEn
+                      : matchedCeremony.description}
+                  </p>
+                );
+              })()}
             </div>
 
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className="font-medium text-stone-700 block mb-1">
-                  Tên Chú rể
+                  {t("Tên Chú rể", "Groom's name")}
                 </label>
                 <input
                   type="text"
@@ -2330,7 +2725,7 @@ export default function InvitationPreview() {
               </div>
               <div>
                 <label className="font-medium text-stone-700 block mb-1">
-                  Tên Cô dâu
+                  {t("Tên Cô dâu", "Bride's name")}
                 </label>
                 <input
                   type="text"
@@ -2345,7 +2740,7 @@ export default function InvitationPreview() {
 
             <div>
               <label className="font-medium text-stone-700 block mb-1">
-                Câu nói / Trích dẫn tình yêu
+                {t("Câu nói / Trích dẫn tình yêu", "Love quote / tagline")}
               </label>
               <textarea
                 rows={2}
@@ -2361,12 +2756,12 @@ export default function InvitationPreview() {
           {/* PHẦN 3: SONG THÂN HAI HỌ */}
           <div className="bg-[#FAF9F5] p-3.5 rounded-xl border border-stone-200 space-y-3">
             <span className="font-bold text-stone-900 block">
-              3. Đại diện Song Thân Hai Họ
+              {t("3. Đại diện Song Thân Hai Họ", "3. Parents of Both Families")}
             </span>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="space-y-2">
                 <label className="font-medium text-stone-700 block">
-                  Nhà trai (Họ tên Bố & Mẹ)
+                  {t("Nhà trai (Họ tên Bố & Mẹ)", "Groom's family (Parents' names)")}
                 </label>
                 <input
                   type="text"
@@ -2377,7 +2772,7 @@ export default function InvitationPreview() {
                   className="w-full rounded-xl border border-stone-200 px-3 py-2 outline-none focus:border-stone-900 bg-white"
                 />
                 <label className="font-medium text-stone-700 block text-[11px]">
-                  Địa chỉ Nhà trai
+                  {t("Địa chỉ Nhà trai", "Groom's family address")}
                 </label>
                 <input
                   type="text"
@@ -2391,7 +2786,7 @@ export default function InvitationPreview() {
 
               <div className="space-y-2">
                 <label className="font-medium text-stone-700 block">
-                  Nhà gái (Họ tên Bố & Mẹ)
+                  {t("Nhà gái (Họ tên Bố & Mẹ)", "Bride's family (Parents' names)")}
                 </label>
                 <input
                   type="text"
@@ -2402,7 +2797,7 @@ export default function InvitationPreview() {
                   className="w-full rounded-xl border border-stone-200 px-3 py-2 outline-none focus:border-stone-900 bg-white"
                 />
                 <label className="font-medium text-stone-700 block text-[11px]">
-                  Địa chỉ Nhà gái
+                  {t("Địa chỉ Nhà gái", "Bride's family address")}
                 </label>
                 <input
                   type="text"
@@ -2419,12 +2814,12 @@ export default function InvitationPreview() {
           {/* PHẦN 4: THỜI GIAN & ĐỊA ĐIỂM */}
           <div className="bg-[#FAF9F5] p-3.5 rounded-xl border border-stone-200 space-y-3">
             <span className="font-bold text-stone-900 block">
-              4. Thời Gian & Địa Điểm Tiệc Cưới
+              {t("4. Thời Gian & Địa Điểm Tiệc Cưới", "4. Wedding Date & Venue")}
             </span>
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className="font-medium text-stone-700 block mb-1">
-                  Thời gian hiển thị
+                  {t("Thời gian hiển thị", "Display date & time")}
                 </label>
                 <input
                   type="text"
@@ -2440,7 +2835,7 @@ export default function InvitationPreview() {
               </div>
               <div>
                 <label className="font-medium text-stone-700 block mb-1">
-                  Ngày số trên phong bì
+                  {t("Ngày số trên phong bì", "Envelope date badge")}
                 </label>
                 <input
                   type="text"
@@ -2448,7 +2843,7 @@ export default function InvitationPreview() {
                   onChange={(e) =>
                     setEditForm({ ...editForm, date_badge: e.target.value })
                   }
-                  placeholder="VD: 13.11.2026"
+                  placeholder={t("VD: 13.11.2026", "e.g. 13.11.2026")}
                   className="w-full rounded-xl border border-stone-200 px-3 py-2 outline-none focus:border-stone-900 bg-white"
                 />
               </div>
@@ -2457,7 +2852,7 @@ export default function InvitationPreview() {
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className="font-medium text-stone-700 block mb-1">
-                  Tên địa điểm
+                  {t("Tên địa điểm", "Venue name")}
                 </label>
                 <input
                   type="text"
@@ -2470,7 +2865,7 @@ export default function InvitationPreview() {
               </div>
               <div>
                 <label className="font-medium text-stone-700 block mb-1">
-                  Sảnh tiệc
+                  {t("Sảnh tiệc", "Banquet hall")}
                 </label>
                 <input
                   type="text"
@@ -2485,7 +2880,7 @@ export default function InvitationPreview() {
 
             <div>
               <label className="font-medium text-stone-700 block mb-1">
-                Địa chỉ chi tiết
+                {t("Địa chỉ chi tiết", "Full address")}
               </label>
               <input
                 type="text"
@@ -2499,7 +2894,7 @@ export default function InvitationPreview() {
 
             <div>
               <label className="font-medium text-stone-700 block mb-1">
-                Link chỉ đường Google Maps
+                {t("Link chỉ đường Google Maps", "Google Maps directions URL")}
               </label>
               <input
                 type="text"
@@ -2515,13 +2910,13 @@ export default function InvitationPreview() {
           {/* PHẦN 5: TÀI KHOẢN VIETQR MỪNG CƯỚI */}
           <div className="bg-[#FAF9F5] p-3.5 rounded-xl border border-stone-200 space-y-3">
             <span className="font-bold text-stone-900 block">
-              5. Tài khoản VietQR mừng cưới
+              {t("5. Tài khoản VietQR mừng cưới", "5. VietQR Wedding Gift Accounts")}
             </span>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {/* Chú rể */}
               <div className="p-3 bg-white rounded-xl border border-stone-200 space-y-2">
                 <span className="font-semibold text-stone-800 block text-[11px]">
-                  Ngân hàng Chú rể
+                  {t("Ngân hàng Chú rể", "Groom's bank account")}
                 </span>
                 <input
                   type="text"
@@ -2535,7 +2930,7 @@ export default function InvitationPreview() {
                       },
                     })
                   }
-                  placeholder="Tên ngân hàng"
+                  placeholder={t("Tên ngân hàng", "Bank name")}
                   className="w-full rounded-lg border border-stone-200 px-2.5 py-1.5 outline-none text-xs"
                 />
                 <input
@@ -2550,7 +2945,7 @@ export default function InvitationPreview() {
                       },
                     })
                   }
-                  placeholder="Mã VietQR (VD: VCB, MB)"
+                  placeholder={t("Mã VietQR (VD: VCB, MB)", "VietQR Bank ID (e.g. VCB, MB)")}
                   className="w-full rounded-lg border border-stone-200 px-2.5 py-1.5 outline-none text-xs"
                 />
                 <input
@@ -2565,7 +2960,7 @@ export default function InvitationPreview() {
                       },
                     })
                   }
-                  placeholder="Số tài khoản"
+                  placeholder={t("Số tài khoản", "Account number")}
                   className="w-full rounded-lg border border-stone-200 px-2.5 py-1.5 outline-none text-xs font-mono"
                 />
                 <input
@@ -2580,7 +2975,7 @@ export default function InvitationPreview() {
                       },
                     })
                   }
-                  placeholder="Tên chủ tài khoản"
+                  placeholder={t("Tên chủ tài khoản", "Account holder name")}
                   className="w-full rounded-lg border border-stone-200 px-2.5 py-1.5 outline-none text-xs uppercase"
                 />
               </div>
@@ -2588,7 +2983,7 @@ export default function InvitationPreview() {
               {/* Cô dâu */}
               <div className="p-3 bg-white rounded-xl border border-stone-200 space-y-2">
                 <span className="font-semibold text-stone-800 block text-[11px]">
-                  Ngân hàng Cô dâu
+                  {t("Ngân hàng Cô dâu", "Bride's bank account")}
                 </span>
                 <input
                   type="text"
@@ -2602,7 +2997,7 @@ export default function InvitationPreview() {
                       },
                     })
                   }
-                  placeholder="Tên ngân hàng"
+                  placeholder={t("Tên ngân hàng", "Bank name")}
                   className="w-full rounded-lg border border-stone-200 px-2.5 py-1.5 outline-none text-xs"
                 />
                 <input
@@ -2617,7 +3012,7 @@ export default function InvitationPreview() {
                       },
                     })
                   }
-                  placeholder="Mã VietQR (VD: MB, VCB)"
+                  placeholder={t("Mã VietQR (VD: MB, VCB)", "VietQR Bank ID (e.g. MB, VCB)")}
                   className="w-full rounded-lg border border-stone-200 px-2.5 py-1.5 outline-none text-xs"
                 />
                 <input
@@ -2632,7 +3027,7 @@ export default function InvitationPreview() {
                       },
                     })
                   }
-                  placeholder="Số tài khoản"
+                  placeholder={t("Số tài khoản", "Account number")}
                   className="w-full rounded-lg border border-stone-200 px-2.5 py-1.5 outline-none text-xs font-mono"
                 />
                 <input
@@ -2647,7 +3042,7 @@ export default function InvitationPreview() {
                       },
                     })
                   }
-                  placeholder="Tên chủ tài khoản"
+                  placeholder={t("Tên chủ tài khoản", "Account holder name")}
                   className="w-full rounded-lg border border-stone-200 px-2.5 py-1.5 outline-none text-xs uppercase"
                 />
               </div>
@@ -2660,13 +3055,13 @@ export default function InvitationPreview() {
               onClick={() => setIsEditOpen(false)}
               className="rounded-xl border border-stone-200 px-4 py-2 font-medium text-stone-600 hover:bg-stone-50 transition cursor-pointer"
             >
-              Hủy
+              {t("Hủy", "Cancel")}
             </button>
             <button
               type="submit"
               className="rounded-xl bg-[#221F1C] px-5 py-2 font-semibold text-white hover:bg-black transition shadow-xs cursor-pointer"
             >
-              Lưu thay đổi
+              {t("Lưu thay đổi", "Save changes")}
             </button>
           </div>
         </form>
@@ -2678,7 +3073,10 @@ export default function InvitationPreview() {
       <Modal
         isOpen={isShareModalOpen}
         onClose={() => setIsShareModalOpen(false)}
-        title="Xuất bản & Lấy Link QR Thiệp Cưới"
+        title={t(
+          "Xuất bản & Lấy Link QR Thiệp Cưới",
+          "Publish & Get Invitation Link & QR"
+        )}
         size="lg"
       >
         <div className="space-y-5 text-xs text-stone-700">
@@ -2705,8 +3103,14 @@ export default function InvitationPreview() {
                   <div className="flex items-center gap-2">
                     <span className="font-bold text-stone-900 text-sm">
                       {isPublished
-                        ? "Thiệp cưới đang Hoạt động (Live)"
-                        : "Thiệp cưới đang ở chế độ Bản nháp"}
+                        ? t(
+                            "Thiệp cưới đang Hoạt động (Live)",
+                            "Invitation is Live"
+                          )
+                        : t(
+                            "Thiệp cưới đang ở chế độ Bản nháp",
+                            "Invitation is in Draft mode"
+                          )}
                     </span>
                     <span
                       className={`inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full ${
@@ -2722,13 +3126,21 @@ export default function InvitationPreview() {
                             : "bg-stone-500"
                         }`}
                       />
-                      {isPublished ? "Công khai" : "Riêng tư"}
+                      {isPublished
+                        ? t("Công khai", "Public")
+                        : t("Riêng tư", "Private")}
                     </span>
                   </div>
                   <p className="text-[11px] text-stone-600 mt-0.5">
                     {isPublished
-                      ? "Khách mời ở bất cứ đâu đều có thể mở link và quét mã QR để xem thiệp cưới và gửi phản hồi RSVP."
-                      : "Chỉ bạn mới có thể xem trước. Hãy xuất bản để tạo đường link và mã QR gửi khách mời."}
+                      ? t(
+                          "Khách mời ở bất cứ đâu đều có thể mở link và quét mã QR để xem thiệp cưới và gửi phản hồi RSVP.",
+                          "Guests anywhere can open the link or scan the QR code to view your invitation and submit their RSVP."
+                        )
+                      : t(
+                          "Chỉ bạn mới có thể xem trước. Hãy xuất bản để tạo đường link và mã QR gửi khách mời.",
+                          "Only you can preview right now. Publish to generate a shareable link and QR code for guests."
+                        )}
                   </p>
                 </div>
               </div>
@@ -2742,7 +3154,9 @@ export default function InvitationPreview() {
                     : "bg-emerald-600 text-white hover:bg-emerald-700"
                 }`}
               >
-                {isPublished ? "Chuyển về Bản nháp" : "Xuất bản thiệp ngay"}
+                {isPublished
+                  ? t("Chuyển về Bản nháp", "Switch to Draft")
+                  : t("Xuất bản thiệp ngay", "Publish Now")}
               </button>
             </div>
           </div>
@@ -2759,7 +3173,9 @@ export default function InvitationPreview() {
               }`}
             >
               <QrCode size={14} />
-              <span>1. Link Chung & Mã QR Thiệp</span>
+              <span>
+                {t("1. Link Chung & Mã QR Thiệp", "1. Public Link & QR Code")}
+              </span>
             </button>
             <button
               type="button"
@@ -2771,7 +3187,12 @@ export default function InvitationPreview() {
               }`}
             >
               <Users size={14} />
-              <span>2. Tạo Link Riêng Có Tên Khách</span>
+              <span>
+                {t(
+                  "2. Tạo Link Riêng Có Tên Khách",
+                  "2. Personalized Guest Link"
+                )}
+              </span>
             </button>
           </div>
 
@@ -2783,10 +3204,18 @@ export default function InvitationPreview() {
                 <div className="flex items-center justify-between">
                   <label className="font-bold text-stone-800 flex items-center gap-1.5 text-xs">
                     <Globe size={13} className="text-[#8C6D3F]" />
-                    <span>Đường link xuất bản thiệp cưới (Dành cho khách mời):</span>
+                    <span>
+                      {t(
+                        "Đường link xuất bản thiệp cưới (Dành cho khách mời):",
+                        "Published invitation link (For guests):"
+                      )}
+                    </span>
                   </label>
                   <span className="text-[10px] font-semibold text-emerald-800 bg-emerald-100/80 px-2 py-0.5 rounded-full">
-                    Bản sạch 100% · Không có nút chỉnh sửa
+                    {t(
+                      "Bản sạch 100% · Không có nút chỉnh sửa",
+                      "100% clean view · No edit controls"
+                    )}
                   </span>
                 </div>
                 <div className="flex items-center gap-2">
@@ -2801,44 +3230,63 @@ export default function InvitationPreview() {
                     onClick={() =>
                       copyToClipboard(
                         publicInvitationUrl,
-                        "Đã sao chép đường link xuất bản gửi khách!"
+                        t(
+                          "Đã sao chép đường link xuất bản gửi khách!",
+                          "Public guest link copied!"
+                        )
                       )
                     }
                     className="inline-flex items-center gap-1.5 bg-[#221F1C] hover:bg-black text-white px-3.5 py-2 rounded-xl font-bold text-xs shrink-0 cursor-pointer shadow-xs transition"
                   >
                     <Copy size={13} />
-                    <span>Copy</span>
+                    <span>{t("Sao chép", "Copy")}</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => window.open(publicInvitationUrl, "_blank")}
                     className="inline-flex items-center gap-1 bg-white hover:bg-stone-50 text-stone-800 border border-stone-200 px-3 py-2 rounded-xl font-bold text-xs shrink-0 cursor-pointer transition"
-                    title="Mở link trong tab mới để kiểm tra giao diện khách xem"
+                    title={t(
+                      "Mở link trong tab mới để kiểm tra giao diện khách xem",
+                      "Open link in a new tab to preview guest view"
+                    )}
                   >
                     <ExternalLink size={13} />
-                    <span>Mở thử bản khách</span>
+                    <span>{t("Mở thử bản khách", "Preview guest view")}</span>
                   </button>
                 </div>
                 <p className="text-[11px] text-stone-500 italic">
-                  * Khách mở link này hoặc quét mã QR sẽ xem thiệp cưới hoàn chỉnh, không có thanh công cụ quản trị hay các nút đổi ảnh của dâu rể.
+                  {t(
+                    "* Khách mở link này hoặc quét mã QR sẽ xem thiệp cưới hoàn chỉnh, không có thanh công cụ quản trị hay các nút đổi ảnh của dâu rể.",
+                    "* Guests opening this link or scanning the QR code will view the full invitation without management toolbars or photo editing controls."
+                  )}
                 </p>
               </div>
 
               {/* Khung Mã QR Thiệp cưới */}
               <div className="p-4 bg-white rounded-2xl border border-stone-200 text-center space-y-3 shadow-xs">
                 <span className="text-[11px] uppercase tracking-wider text-[#8C6D3F] font-bold block">
-                  Mã QR Truy Cập Thiệp Cưới
+                  {t("Mã QR Truy Cập Thiệp Cưới", "Wedding Invitation QR Code")}
                 </span>
                 <p className="text-stone-600 text-xs max-w-sm mx-auto leading-relaxed">
-                  Khách mời chỉ cần dùng <strong>Camera điện thoại</strong> hoặc{" "}
-                  <strong>ứng dụng Zalo</strong> để quét mã là xem được thiệp
-                  ngay.
+                  {isEnglish ? (
+                    <>
+                      Guests simply scan with their <strong>phone camera</strong>{" "}
+                      or <strong>Zalo app</strong> to open the invitation right
+                      away.
+                    </>
+                  ) : (
+                    <>
+                      Khách mời chỉ cần dùng <strong>Camera điện thoại</strong>{" "}
+                      hoặc <strong>ứng dụng Zalo</strong> để quét mã là xem được
+                      thiệp ngay.
+                    </>
+                  )}
                 </p>
 
                 <div className="inline-block p-4 bg-[#FAF9F5] rounded-2xl border-2 border-[#DFD8C8] shadow-sm">
                   <img
                     src={publicQrUrl}
-                    alt="Mã QR Thiệp cưới"
+                    alt={t("Mã QR Thiệp cưới", "Wedding Invitation QR Code")}
                     className="w-52 h-52 object-contain mx-auto rounded-lg bg-white p-2"
                   />
                   <div className="mt-2 text-center">
@@ -2846,7 +3294,7 @@ export default function InvitationPreview() {
                       {wedding.groom_name} & {wedding.bride_name}
                     </p>
                     <p className="text-[10px] text-stone-500 font-medium">
-                      {wedding.date_badge} · Lễ Thành Hôn
+                      {wedding.date_badge} · {t("Lễ Thành Hôn", "Wedding Ceremony")}
                     </p>
                   </div>
                 </div>
@@ -2863,20 +3311,25 @@ export default function InvitationPreview() {
                     className="inline-flex items-center gap-1.5 bg-[#8C6D3F] hover:bg-[#6E542D] text-white px-5 py-2.5 rounded-xl font-bold text-xs shadow-md transition cursor-pointer"
                   >
                     <Download size={14} />
-                    <span>Tải ảnh mã QR về máy (PNG)</span>
+                    <span>
+                      {t("Tải ảnh mã QR về máy (PNG)", "Download QR Code (PNG)")}
+                    </span>
                   </button>
                   <button
                     type="button"
                     onClick={() =>
                       copyToClipboard(
                         publicInvitationUrl,
-                        "Đã sao chép link để gửi khách!"
+                        t(
+                          "Đã sao chép link để gửi khách!",
+                          "Invitation link copied to share!"
+                        )
                       )
                     }
                     className="inline-flex items-center gap-1.5 bg-stone-100 hover:bg-stone-200 text-stone-800 px-4 py-2.5 rounded-xl font-semibold text-xs transition cursor-pointer"
                   >
                     <Share2 size={13} />
-                    <span>Gửi qua Zalo / Facebook</span>
+                    <span>{t("Gửi qua Zalo / Facebook", "Share via Zalo / Facebook")}</span>
                   </button>
                 </div>
               </div>
@@ -2887,55 +3340,98 @@ export default function InvitationPreview() {
           {activeShareTab === "personalized" && (
             <div className="space-y-4 animate-fade-in">
               <div className="p-3.5 bg-amber-50/70 rounded-xl border border-amber-200 text-amber-900 text-xs leading-relaxed">
-                <strong>Đặc quyền cá nhân hóa:</strong> Khi bạn tạo link riêng
-                kèm tên, màn hình bìa phong thư sẽ in trang trọng tên người nhận{" "}
-                <em>(ví dụ: "TRÂN TRỌNG KÍNH MỜI Quý Khách / Anh Hoàng Nam & Bạn gái")</em>.
+                {isEnglish ? (
+                  <>
+                    <strong>Personalized touch:</strong> When you create a
+                    personalized link, the opening envelope displays the
+                    guest&apos;s name{" "}
+                    <em>
+                      (e.g., &quot;CORDIALLY INVITING Honored Guest / Mr. Hoang
+                      Nam &amp; Partner&quot;)
+                    </em>
+                    .
+                  </>
+                ) : (
+                  <>
+                    <strong>Đặc quyền cá nhân hóa:</strong> Khi bạn tạo link riêng
+                    kèm tên, màn hình bìa phong thư sẽ in trang trọng tên người
+                    nhận{" "}
+                    <em>
+                      (ví dụ: &quot;TRÂN TRỌNG KÍNH MỜI Quý Khách / Anh Hoàng Nam
+                      &amp; Bạn gái&quot;)
+                    </em>
+                    .
+                  </>
+                )}
               </div>
 
               <div className="p-3.5 bg-[#FAF9F5] rounded-xl border border-stone-200 space-y-3">
                 <label className="font-bold text-stone-800 block text-xs">
-                  Nhập tên khách mời muốn gửi thiệp:
+                  {t(
+                    "Nhập tên khách mời muốn gửi thiệp:",
+                    "Enter guest name for this invitation:"
+                  )}
                 </label>
                 <div className="flex gap-2">
                   <input
                     type="text"
                     value={personalizedName}
                     onChange={(e) => setPersonalizedName(e.target.value)}
-                    placeholder="VD: Anh Hoàng Nam & Bạn gái, Gia đình Bác Hải..."
+                    placeholder={t(
+                      "VD: Anh Hoàng Nam & Bạn gái, Gia đình Bác Hải...",
+                      "e.g. Mr. Hoang Nam & Partner, The Nguyen Family..."
+                    )}
                     className="w-full bg-white border border-stone-300 rounded-xl px-3 py-2 text-xs font-semibold text-stone-900 outline-none focus:border-stone-900"
                   />
                   <button
                     type="button"
                     onClick={() => {
                       if (!personalizedName.trim()) {
-                        toast.error("Vui lòng nhập tên khách mời");
+                        toast.error(
+                          t("Vui lòng nhập tên khách mời", "Please enter a guest name")
+                        );
                         return;
                       }
                       copyToClipboard(
                         personalizedInvitationUrl,
-                        `Đã sao chép link riêng dành cho "${personalizedName}"!`
+                        t(
+                          `Đã sao chép link riêng dành cho "${personalizedName}"!`,
+                          `Copied personalized link for "${personalizedName}"!`
+                        )
                       );
                     }}
                     className="inline-flex items-center gap-1 bg-[#221F1C] hover:bg-black text-white px-4 py-2 rounded-xl font-bold text-xs shrink-0 cursor-pointer shadow-xs transition"
                   >
                     <Copy size={13} />
-                    <span>Copy Link Riêng</span>
+                    <span>{t("Copy Link Riêng", "Copy Custom Link")}</span>
                   </button>
                 </div>
 
                 {/* Gợi ý khách mời nhanh */}
                 <div className="space-y-1">
                   <span className="text-[11px] text-stone-500 font-medium">
-                    Gợi ý nhanh từ danh sách khách:
+                    {t(
+                      "Gợi ý nhanh từ danh sách khách:",
+                      "Quick guest suggestions:"
+                    )}
                   </span>
                   <div className="flex flex-wrap gap-1.5 pt-0.5">
-                    {[
-                      "Anh Hoàng Nam & Bạn gái",
-                      "Minh Thư (Phù dâu)",
-                      "Lan Anh & Minh Trí",
-                      "Cô Chú Bảy (Nhà Trai)",
-                      "Bác Văn & Gia đình",
-                    ].map((nameSuggestion, idx) => (
+                    {(isEnglish
+                      ? [
+                          "Mr. Hoang Nam & Partner",
+                          "Minh Thu (Bridesmaid)",
+                          "Lan Anh & Minh Tri",
+                          "Uncle & Aunt Bay (Groom's Side)",
+                          "Uncle Van & Family",
+                        ]
+                      : [
+                          "Anh Hoàng Nam & Bạn gái",
+                          "Minh Thư (Phù dâu)",
+                          "Lan Anh & Minh Trí",
+                          "Cô Chú Bảy (Nhà Trai)",
+                          "Bác Văn & Gia đình",
+                        ]
+                    ).map((nameSuggestion, idx) => (
                       <button
                         key={idx}
                         type="button"
@@ -2953,9 +3449,9 @@ export default function InvitationPreview() {
               <div className="p-4 bg-white rounded-2xl border border-stone-200 space-y-3 shadow-xs">
                 <div className="flex items-center justify-between">
                   <span className="font-bold text-stone-900 text-xs">
-                    Link riêng cho:{" "}
+                    {t("Link riêng cho:", "Custom link for:")}{" "}
                     <span className="text-[#8C6D3F]">
-                      {personalizedName || "Quý Khách"}
+                      {personalizedName || t("Quý Khách", "Honored Guest")}
                     </span>
                   </span>
                   <button
@@ -2964,7 +3460,7 @@ export default function InvitationPreview() {
                     className="text-stone-600 hover:text-black inline-flex items-center gap-1 font-semibold text-[11px]"
                   >
                     <ExternalLink size={12} />
-                    <span>Mở xem thử bìa thư</span>
+                    <span>{t("Mở xem thử bìa thư", "Preview envelope")}</span>
                   </button>
                 </div>
 
@@ -2979,17 +3475,22 @@ export default function InvitationPreview() {
                   <div className="w-24 h-24 bg-[#FAF9F5] p-1.5 rounded-xl border border-stone-200 shrink-0">
                     <img
                       src={personalizedQrUrl}
-                      alt="QR cá nhân"
+                      alt={t("QR cá nhân", "Personalized QR code")}
                       className="w-full h-full object-contain"
                     />
                   </div>
                   <div className="text-left space-y-1 text-xs">
                     <p className="font-semibold text-stone-900">
-                      Mã QR cá nhân hóa
+                      {t("Mã QR cá nhân hóa", "Personalized QR Code")}
                     </p>
                     <p className="text-[11px] text-stone-500">
-                      Quét vào sẽ hiện đúng thiệp gửi riêng cho:{" "}
-                      <strong>{personalizedName || "Quý Khách"}</strong>
+                      {t(
+                        "Quét vào sẽ hiện đúng thiệp gửi riêng cho:",
+                        "Scanning opens the invitation personalized for:"
+                      )}{" "}
+                      <strong>
+                        {personalizedName || t("Quý Khách", "Honored Guest")}
+                      </strong>
                     </p>
                     <button
                       type="button"
@@ -3002,7 +3503,7 @@ export default function InvitationPreview() {
                       className="inline-flex items-center gap-1 text-[11px] text-[#8C6D3F] hover:underline font-bold pt-1 cursor-pointer"
                     >
                       <Download size={12} />
-                      <span>Tải QR này</span>
+                      <span>{t("Tải QR này", "Download QR")}</span>
                     </button>
                   </div>
                 </div>
@@ -3018,7 +3519,10 @@ export default function InvitationPreview() {
       <Modal
         isOpen={isStatsModalOpen}
         onClose={() => setIsStatsModalOpen(false)}
-        title="Thống kê Lượt xem & Khách chưa phản hồi RSVP"
+        title={t(
+          "Thống kê Lượt xem & Khách chưa phản hồi RSVP",
+          "View Stats & Pending RSVP Guests"
+        )}
         size="xl"
       >
         <div className="space-y-5 text-xs text-stone-700">
@@ -3028,13 +3532,13 @@ export default function InvitationPreview() {
             <div className="p-3.5 bg-blue-50/70 rounded-2xl border border-blue-200 space-y-1">
               <div className="flex items-center justify-between">
                 <span className="text-[11px] font-semibold text-blue-800">
-                  Tổng lượt click link
+                  {t("Tổng lượt click link", "Total link clicks")}
                 </span>
                 <Eye size={14} className="text-blue-600" />
               </div>
               <p className="text-2xl font-bold text-blue-900">{viewCount}</p>
               <p className="text-[10px] text-blue-700">
-                Lượt mở thiệp từ internet
+                {t("Lượt mở thiệp từ internet", "Total invitation views")}
               </p>
             </div>
 
@@ -3042,7 +3546,7 @@ export default function InvitationPreview() {
             <div className="p-3.5 bg-emerald-50/70 rounded-2xl border border-emerald-200 space-y-1">
               <div className="flex items-center justify-between">
                 <span className="text-[11px] font-semibold text-emerald-800">
-                  Đã xác nhận (Tham dự)
+                  {t("Đã xác nhận (Tham dự)", "Confirmed (Attending)")}
                 </span>
                 <CheckCircle2 size={14} className="text-emerald-600" />
               </div>
@@ -3050,7 +3554,7 @@ export default function InvitationPreview() {
                 {guestStats.attending}
               </p>
               <p className="text-[10px] text-emerald-700">
-                Khách chắc chắn sẽ đến
+                {t("Khách chắc chắn sẽ đến", "Guests confirmed attending")}
               </p>
             </div>
 
@@ -3058,7 +3562,7 @@ export default function InvitationPreview() {
             <div className="p-3.5 bg-stone-100 rounded-2xl border border-stone-200 space-y-1">
               <div className="flex items-center justify-between">
                 <span className="text-[11px] font-semibold text-stone-700">
-                  Từ chối tham dự
+                  {t("Từ chối tham dự", "Declined")}
                 </span>
                 <X size={14} className="text-stone-500" />
               </div>
@@ -3066,7 +3570,7 @@ export default function InvitationPreview() {
                 {guestStats.declined}
               </p>
               <p className="text-[10px] text-stone-600">
-                Gửi lời chúc từ xa
+                {t("Gửi lời chúc từ xa", "Sending wishes from afar")}
               </p>
             </div>
 
@@ -3074,7 +3578,7 @@ export default function InvitationPreview() {
             <div className="p-3.5 bg-amber-50/80 rounded-2xl border border-amber-300 space-y-1">
               <div className="flex items-center justify-between">
                 <span className="text-[11px] font-bold text-amber-900">
-                  Chưa phản hồi RSVP
+                  {t("Chưa phản hồi RSVP", "Pending RSVP")}
                 </span>
                 <Users size={14} className="text-amber-700" />
               </div>
@@ -3082,7 +3586,7 @@ export default function InvitationPreview() {
                 {guestStats.pending}
               </p>
               <p className="text-[10px] text-amber-700 font-medium">
-                Cần theo dõi & nhắc nhở
+                {t("Cần theo dõi & nhắc nhở", "Needs follow-up")}
               </p>
             </div>
           </div>
@@ -3093,14 +3597,52 @@ export default function InvitationPreview() {
               <div>
                 <h5 className="font-bold text-stone-900 text-sm flex items-center gap-2">
                   <span className="w-2 h-2 rounded-full bg-amber-500" />
-                  Phân tích {guestStats.pending} khách chưa phản hồi RSVP:
+                  {t(
+                    `Phân tích ${guestStats.pending} khách chưa phản hồi RSVP:`,
+                    `Breakdown of ${guestStats.pending} pending RSVP guests:`
+                  )}
                 </h5>
                 <div className="mt-1 space-y-1 text-xs text-stone-700">
                   <p>
-                    • Có <strong>{guestStats.viewedNotResponded} khách ĐÃ NHẤP VÀO LINK XEM THIỆP</strong> nhưng chưa nhấn nút gửi phản hồi RSVP.
+                    {isEnglish ? (
+                      <>
+                        •{" "}
+                        <strong>
+                          {guestStats.viewedNotResponded} guests OPENED THE
+                          INVITATION
+                        </strong>{" "}
+                        but haven&apos;t submitted their RSVP yet.
+                      </>
+                    ) : (
+                      <>
+                        • Có{" "}
+                        <strong>
+                          {guestStats.viewedNotResponded} khách ĐÃ NHẤP VÀO LINK
+                          XEM THIỆP
+                        </strong>{" "}
+                        nhưng chưa nhấn nút gửi phản hồi RSVP.
+                      </>
+                    )}
                   </p>
                   <p>
-                    • Có <strong>{guestStats.notOpened} khách CHƯA TỪNG MỞ LINK</strong> (có thể tin nhắn bị trôi hoặc chưa gửi đúng số).
+                    {isEnglish ? (
+                      <>
+                        •{" "}
+                        <strong>
+                          {guestStats.notOpened} guests HAVE NOT OPENED THE LINK
+                        </strong>{" "}
+                        (message may have been missed or sent to the wrong
+                        number).
+                      </>
+                    ) : (
+                      <>
+                        • Có{" "}
+                        <strong>
+                          {guestStats.notOpened} khách CHƯA TỪNG MỞ LINK
+                        </strong>{" "}
+                        (có thể tin nhắn bị trôi hoặc chưa gửi đúng số).
+                      </>
+                    )}
                   </p>
                 </div>
               </div>
@@ -3111,13 +3653,16 @@ export default function InvitationPreview() {
                   setIsStatsModalOpen(false);
                   copyToClipboard(
                     publicInvitationUrl,
-                    "Đã sao chép link thiệp! Tính năng gửi SMS tự động dự kiến ra mắt ở Sprint 5."
+                    t(
+                      "Đã sao chép link thiệp! Tính năng gửi SMS tự động dự kiến ra mắt ở Sprint 5.",
+                      "Invitation link copied! Automated SMS reminders are planned for Sprint 5."
+                    )
                   );
                 }}
                 className="inline-flex items-center justify-center gap-2 bg-[#221F1C] hover:bg-black text-white px-4 py-2.5 rounded-xl font-bold text-xs shadow-md transition cursor-pointer shrink-0"
               >
                 <Send size={13} className="text-amber-400" />
-                <span>Sao chép link nhắc RSVP</span>
+                <span>{t("Sao chép link nhắc RSVP", "Copy RSVP reminder link")}</span>
               </button>
             </div>
           </div>
@@ -3135,7 +3680,8 @@ export default function InvitationPreview() {
                       : "text-stone-600 hover:text-stone-900"
                   }`}
                 >
-                  Đã xem link - Chưa RSVP ({guestStats.viewedNotResponded})
+                  {t("Đã xem link - Chưa RSVP", "Opened - No RSVP")} (
+                  {guestStats.viewedNotResponded})
                 </button>
                 <button
                   type="button"
@@ -3146,7 +3692,7 @@ export default function InvitationPreview() {
                       : "text-stone-600 hover:text-stone-900"
                   }`}
                 >
-                  Chưa mở link ({guestStats.notOpened})
+                  {t("Chưa mở link", "Not opened")} ({guestStats.notOpened})
                 </button>
                 <button
                   type="button"
@@ -3157,7 +3703,7 @@ export default function InvitationPreview() {
                       : "text-stone-600 hover:text-stone-900"
                   }`}
                 >
-                  Đã xác nhận ({guestStats.attending})
+                  {t("Đã xác nhận", "Confirmed")} ({guestStats.attending})
                 </button>
                 <button
                   type="button"
@@ -3168,7 +3714,7 @@ export default function InvitationPreview() {
                       : "text-stone-600 hover:text-stone-900"
                   }`}
                 >
-                  Tất cả ({guestStats.total})
+                  {t("Tất cả", "All")} ({guestStats.total})
                 </button>
               </div>
 
@@ -3182,7 +3728,10 @@ export default function InvitationPreview() {
                   type="text"
                   value={statsSearch}
                   onChange={(e) => setStatsSearch(e.target.value)}
-                  placeholder="Tìm theo tên hoặc SĐT..."
+                  placeholder={t(
+                    "Tìm theo tên hoặc SĐT...",
+                    "Search by name or phone..."
+                  )}
                   className="w-full pl-8 pr-3 py-1.5 bg-[#FAF9F5] border border-stone-200 rounded-xl text-xs outline-none focus:border-stone-800"
                 />
               </div>
@@ -3193,7 +3742,10 @@ export default function InvitationPreview() {
               <div className="max-h-72 overflow-y-auto divide-y divide-stone-100">
                 {filteredTrackingGuests.length === 0 ? (
                   <div className="p-8 text-center text-stone-400 text-xs">
-                    Không tìm thấy khách mời nào phù hợp với bộ lọc hiện tại.
+                    {t(
+                      "Không tìm thấy khách mời nào phù hợp với bộ lọc hiện tại.",
+                      "No guests match the current filter."
+                    )}
                   </div>
                 ) : (
                   filteredTrackingGuests.map((guest) => {
@@ -3212,11 +3764,15 @@ export default function InvitationPreview() {
                               {guest.name}
                             </span>
                             <span className="text-[10px] px-2 py-0.5 rounded-md bg-stone-100 text-stone-600 shrink-0 font-medium">
-                              {guest.role || guest.group}
+                              {(guest.role || guest.group) === "Khách mời"
+                                ? t("Khách mời", "Guest")
+                                : guest.role || guest.group}
                             </span>
                           </div>
                           <p className="text-[11px] text-stone-400 font-mono mt-0.5">
-                            {guest.phone}
+                            {guest.phone === "Chưa cập nhật"
+                              ? t("Chưa cập nhật", "Not provided")
+                              : guest.phone}
                           </p>
                         </div>
 
@@ -3225,11 +3781,17 @@ export default function InvitationPreview() {
                           {guest.hasOpened ? (
                             <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full border border-emerald-200">
                               <Eye size={11} />
-                              <span>Đã mở ({guest.lastOpenedAt})</span>
+                              <span>
+                                {t("Đã mở", "Opened")} (
+                                {guest.lastOpenedAt === "Vừa xong"
+                                  ? t("Vừa xong", "Just now")
+                                  : guest.lastOpenedAt}
+                                )
+                              </span>
                             </span>
                           ) : (
                             <span className="inline-flex items-center gap-1 text-[11px] text-stone-500 bg-stone-100 px-2 py-0.5 rounded-full">
-                              Chưa mở link
+                              {t("Chưa mở link", "Not opened")}
                             </span>
                           )}
                         </div>
@@ -3238,17 +3800,25 @@ export default function InvitationPreview() {
                         <div className="flex items-center gap-2 shrink-0">
                           {guest.status === "attending" && (
                             <span className="text-[11px] font-bold text-emerald-800 bg-emerald-100 px-2.5 py-1 rounded-lg">
-                              Tham dự ({guest.attendingCount || 1} người)
+                              {t("Tham dự", "Attending")} (
+                              {guest.attendingCount || 1}{" "}
+                              {t(
+                                "người",
+                                (guest.attendingCount || 1) === 1
+                                  ? "guest"
+                                  : "guests"
+                              )}
+                              )
                             </span>
                           )}
                           {guest.status === "declined" && (
                             <span className="text-[11px] text-stone-500 bg-stone-100 px-2.5 py-1 rounded-lg">
-                              Từ chối
+                              {t("Từ chối", "Declined")}
                             </span>
                           )}
                           {guest.status === "pending" && (
                             <span className="text-[11px] font-bold text-amber-800 bg-amber-100 px-2.5 py-1 rounded-lg">
-                              Chờ phản hồi
+                              {t("Chờ phản hồi", "Pending")}
                             </span>
                           )}
 
@@ -3257,11 +3827,17 @@ export default function InvitationPreview() {
                             onClick={() =>
                               copyToClipboard(
                                 guestPersonalUrl,
-                                `Đã copy link riêng của "${guest.name}"!`
+                                t(
+                                  `Đã copy link riêng của "${guest.name}"!`,
+                                  `Copied personalized link for "${guest.name}"!`
+                                )
                               )
                             }
                             className="p-1.5 rounded-lg border border-stone-200 hover:bg-stone-100 text-stone-600 transition cursor-pointer"
-                            title="Sao chép link riêng của khách này"
+                            title={t(
+                              "Sao chép link riêng của khách này",
+                              "Copy personalized link for this guest"
+                            )}
                           >
                             <Copy size={13} />
                           </button>
@@ -3282,16 +3858,22 @@ export default function InvitationPreview() {
       <Modal
         isOpen={isTemplateModalOpen}
         onClose={() => setIsTemplateModalOpen(false)}
-        title="Chọn Mẫu Thiệp Mời Điện Tử"
+        title={t(
+          "Chọn Mẫu Thiệp Mời Điện Tử",
+          "Choose Digital Invitation Template"
+        )}
         size="lg"
       >
         <div className="space-y-4 text-xs text-stone-700">
           <p className="text-stone-600 leading-relaxed">
-            Chọn phong cách thiệp phù hợp với ngày vui của bạn. Toàn bộ thông tin tên cặp đôi, ngày cưới, ảnh bạn đã tải lên và số tài khoản VietQR đều được giữ nguyên khi đổi mẫu.
+            {t(
+              "Chọn phong cách thiệp phù hợp với ngày vui của bạn. Toàn bộ thông tin tên cặp đôi, ngày cưới, ảnh bạn đã tải lên và số tài khoản VietQR đều được giữ nguyên khi đổi mẫu.",
+              "Choose an invitation style that matches your celebration. Your couple names, wedding date, uploaded photos, and VietQR accounts stay preserved when switching templates."
+            )}
           </p>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-            {INVITATION_TEMPLATES.map((tpl) => {
+            {localizedTemplates.map((tpl) => {
               const isSelected = activeTemplate.id === tpl.id;
               return (
                 <button
@@ -3338,7 +3920,7 @@ export default function InvitationPreview() {
                         <div className="absolute inset-y-0 left-1/2 w-px bg-[#CFC4B2]" />
                         <div className="absolute inset-x-0 top-1/2 -translate-y-1/2 h-2 bg-gradient-to-b from-[#E6EBF2] to-[#AAB3C2]" />
                         <span className="w-5 h-5 rounded-full bg-[#DCE2EC] border border-[#9EA7B6] text-[#1B365D] text-[8px] font-bold flex items-center justify-center z-10 shadow-xs">
-                          Nơ
+                          {t("Nơ", "Bow")}
                         </span>
                       </div>
                     ) : tpl.layoutType === "botanical" ? (
@@ -3424,7 +4006,7 @@ export default function InvitationPreview() {
                     {isSelected && (
                       <span className="inline-flex items-center gap-1 rounded-full bg-[#3446EB] text-white px-2.5 py-1 text-[10px] font-bold shrink-0">
                         <Check size={11} />
-                        Đang chọn
+                        {t("Đang chọn", "Selected")}
                       </span>
                     )}
                   </div>
@@ -3445,21 +4027,52 @@ export default function InvitationPreview() {
       <Modal
         isOpen={Boolean(cloudinaryTargetField)}
         onClose={() => setCloudinaryTargetField(null)}
-        title="Chọn ảnh từ Cloudinary (everweb/images)"
+        title={t(
+          "Chọn ảnh từ Cloudinary (everweb/images)",
+          "Select Photo from Cloudinary (everweb/images)"
+        )}
         size="lg"
       >
         <div className="space-y-3 text-xs">
           <p className="text-stone-600">
-            Bấm chọn bất kỳ ảnh nào từ thư mục <code className="font-mono bg-stone-100 px-1.5 py-0.5 rounded">everweb/images</code> trên Cloudinary để áp dụng ngay:
+            {isEnglish ? (
+              <>
+                Click any photo from the{" "}
+                <code className="font-mono bg-stone-100 px-1.5 py-0.5 rounded">
+                  everweb/images
+                </code>{" "}
+                folder on Cloudinary to apply it right away:
+              </>
+            ) : (
+              <>
+                Bấm chọn bất kỳ ảnh nào từ thư mục{" "}
+                <code className="font-mono bg-stone-100 px-1.5 py-0.5 rounded">
+                  everweb/images
+                </code>{" "}
+                trên Cloudinary để áp dụng ngay:
+              </>
+            )}
           </p>
 
           {isLoadingCloudinary ? (
             <div className="py-12 text-center text-stone-500">
-              Đang tải danh sách ảnh từ Cloudinary...
+              {t(
+                "Đang tải danh sách ảnh từ Cloudinary...",
+                "Loading photos from Cloudinary..."
+              )}
             </div>
           ) : cloudinaryPhotos.length === 0 ? (
             <div className="py-10 text-center text-stone-500 bg-stone-50 rounded-xl">
-              Chưa tải được ảnh nào từ thư mục <code>everweb/images</code>.
+              {isEnglish ? (
+                <>
+                  No photos loaded from the <code>everweb/images</code> folder
+                  yet.
+                </>
+              ) : (
+                <>
+                  Chưa tải được ảnh nào từ thư mục <code>everweb/images</code>.
+                </>
+              )}
             </div>
           ) : (
             <div className="grid grid-cols-3 sm:grid-cols-5 gap-2.5 max-h-[60vh] overflow-y-auto pr-1">
@@ -3472,7 +4085,12 @@ export default function InvitationPreview() {
                       ...prev,
                       [cloudinaryTargetField]: img.url,
                     }));
-                    toast.success("Đã chọn ảnh từ Cloudinary!");
+                    toast.success(
+                      t(
+                        "Đã chọn ảnh từ Cloudinary!",
+                        "Photo selected from Cloudinary!"
+                      )
+                    );
                     setCloudinaryTargetField(null);
                   }}
                   className="group relative aspect-[3/4] rounded-xl overflow-hidden border border-stone-200 hover:border-[#3446EB] hover:ring-2 hover:ring-[#3446EB]/30 transition cursor-pointer bg-stone-100"

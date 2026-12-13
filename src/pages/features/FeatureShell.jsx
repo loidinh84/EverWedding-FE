@@ -1,45 +1,47 @@
 import { useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { ArrowLeft } from "lucide-react";
+import { LanguageSwitcher } from "../../components/common";
 import { ROUTE_PATHS } from "../../constants/roles";
+import { useLanguage } from "../../hooks/useLanguage";
 
 /**
- * Suy luận metadata thương hiệu .EverWeb từ tiêu đề trang
+ * Suy luận metadata thương hiệu .EverWedding từ tiêu đề trang
  */
-function getFeatureMeta(title = "") {
+function getFeatureMeta(title = "", isEnglish = false) {
   const t = title.toLowerCase();
   if (t.includes("khách") || t.includes("guest")) {
-    return { badge: "KHÁCH MỜI+" };
+    return { badge: isEnglish ? "GUESTS+" : "KHÁCH MỜI+" };
   }
   if (t.includes("liên hệ") || t.includes("contact")) {
-    return { badge: "LIÊN HỆ+" };
+    return { badge: isEnglish ? "CONTACTS+" : "LIÊN HỆ+" };
   }
   if (t.includes("rsvp")) {
     return { badge: "RSVP+" };
   }
   if (t.includes("quà") || t.includes("registry")) {
-    return { badge: "QUÀ MỪNG+" };
+    return { badge: isEnglish ? "REGISTRY+" : "QUÀ MỪNG+" };
   }
   if (t.includes("lưu trú") || t.includes("di chuyển") || t.includes("travel")) {
-    return { badge: "LƯU TRÚ+" };
+    return { badge: isEnglish ? "TRAVEL+" : "LƯU TRÚ+" };
   }
   if (t.includes("thiệp") || t.includes("invitation") || t.includes("stationery")) {
-    return { badge: "THIỆP CƯỚI+" };
+    return { badge: isEnglish ? "STATIONERY+" : "THIỆP CƯỚI+" };
   }
   if (t.includes("album") || t.includes("photo") || t.includes("khoảnh khắc")) {
     return { badge: "ALBUM+" };
   }
   if (t.includes("lịch") || t.includes("schedule")) {
-    return { badge: "LỊCH TRÌNH+" };
+    return { badge: isEnglish ? "SCHEDULE+" : "LỊCH TRÌNH+" };
   }
   if (t.includes("bàn") || t.includes("seating")) {
-    return { badge: "BÀN TIỆC+" };
+    return { badge: isEnglish ? "SEATING+" : "BÀN TIỆC+" };
   }
-  return { badge: "TÍNH NĂNG+" };
+  return { badge: isEnglish ? "FEATURE+" : "TÍNH NĂNG+" };
 }
 
 /**
- * Khung layout chuẩn .EverWeb toàn màn hình cho các trang chức năng mở từ Trung tâm sự kiện (/hub).
+ * Khung layout chuẩn .EverWedding toàn màn hình cho các trang chức năng mở từ Trung tâm sự kiện (/hub).
  * Giữ nguyên không gian rộng rãi, header chuyên nghiệp với 1 nút quay lại duy nhất và badge nhận diện.
  */
 export default function FeatureShell({
@@ -51,7 +53,11 @@ export default function FeatureShell({
   children,
 }) {
   const navigate = useNavigate();
-  const meta = useMemo(() => getFeatureMeta(title), [title]);
+  const { isEnglish, t } = useLanguage();
+  const meta = useMemo(
+    () => getFeatureMeta(title, isEnglish),
+    [title, isEnglish]
+  );
   const displayBadge = badgeText || meta.badge;
 
   return (
@@ -67,10 +73,12 @@ export default function FeatureShell({
                 navigate(ROUTE_PATHS.EVENT_HUB, { state: { wedding } })
               }
               className="inline-flex items-center gap-1.5 rounded-full px-2.5 sm:px-3 py-1.5 text-xs font-semibold text-stone-700 hover:bg-stone-100 hover:text-black transition cursor-pointer shrink-0"
-              title="Quay lại Trung tâm sự kiện"
+              title={t("Quay lại Trung tâm sự kiện", "Back to Event Hub")}
             >
               <ArrowLeft size={15} />
-              <span className="hidden sm:inline">Trung tâm sự kiện</span>
+              <span className="hidden sm:inline">
+                {t("Trung tâm sự kiện", "Event Hub")}
+              </span>
             </button>
 
             <span className="hidden sm:block h-4 w-px bg-stone-200 shrink-0" />
@@ -101,6 +109,7 @@ export default function FeatureShell({
 
           {/* Action buttons của trang (Thêm mới, Lưu, Bộ lọc...) */}
           <div className="flex flex-wrap items-center gap-1.5 sm:gap-2.5 shrink-0">
+            <LanguageSwitcher />
             {actions}
           </div>
         </div>

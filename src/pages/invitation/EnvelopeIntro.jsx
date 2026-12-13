@@ -1,5 +1,6 @@
 import { ArrowRight, Sparkles } from "lucide-react";
 import { INVITATION_TEMPLATES } from "../../constants/invitationTemplates";
+import { useLanguage } from "../../hooks/useLanguage";
 
 export default function EnvelopeIntro({
   guestName,
@@ -9,17 +10,18 @@ export default function EnvelopeIntro({
   template = INVITATION_TEMPLATES[0],
   wedding,
 }) {
+  const { t } = useLanguage();
   const layoutType = template?.layoutType || "beach";
 
   // 0. MẪU N04: PHONG BÌ 3D 2 CÁNH THẮT NƠ RUY-BĂNG & HOA XANH NAVY
   if (layoutType === "royal-ribbon") {
-    const groomName = wedding?.groom_name || "Chú rể";
-    const brideName = wedding?.bride_name || "Cô dâu";
+    const groomName = wedding?.groom_name || t("Chú rể", "Groom");
+    const brideName = wedding?.bride_name || t("Cô dâu", "Bride");
     return (
       <div className="min-h-screen w-full bg-[radial-gradient(circle_at_top,#FBF9F5_0%,#EFE9DD_100%)] flex flex-col justify-between items-center py-12 px-4 relative overflow-hidden">
         <div className="text-center pt-4 space-y-1.5 z-20 animate-fade-in">
           <p className="text-[10px] uppercase tracking-[0.35em] text-[#6B82A3] font-medium">
-            TRÂN TRỌNG KÍNH MỜI · {guestName}
+            {t("TRÂN TRỌNG KÍNH MỜI", "CORDIALLY INVITING")} · {guestName}
           </p>
           <h1 className="text-2xl sm:text-3xl font-display italic font-medium text-[#1B365D]">
             {groomName} &amp; {brideName}
@@ -75,7 +77,7 @@ export default function EnvelopeIntro({
 
                 <div className="relative z-10 border border-[#DCE4F0] px-4 py-6 bg-[#FAF8F4]/90 space-y-2">
                   <p className="text-[9px] uppercase tracking-[0.28em] text-[#4E688E]">
-                    TRÂN TRỌNG KÍNH MỜI
+                    {t("TRÂN TRỌNG KÍNH MỜI", "CORDIALLY INVITING")}
                   </p>
                   <p className="font-display text-2xl font-semibold text-[#1B365D]">
                     {groomName} &amp; {brideName}
@@ -228,7 +230,7 @@ export default function EnvelopeIntro({
             >
               <span className="inline-flex items-center gap-1.5 text-[10px] uppercase tracking-[0.28em] font-semibold text-[#5C544B]">
                 <Sparkles size={11} />
-                Chạm để mở thiệp
+                {t("Chạm để mở thiệp", "Tap to open invitation")}
               </span>
             </div>
           </div>
@@ -253,7 +255,10 @@ export default function EnvelopeIntro({
 
         <div className="text-center pt-6 space-y-2 z-20 animate-fade-in">
           <p className="text-[11px] uppercase tracking-[0.35em] text-[#F2CF7E] font-medium">
-            THIỆP BÁO HỶ · TRÂN TRỌNG KÍNH MỜI
+            {t(
+              "THIỆP BÁO HỶ · TRÂN TRỌNG KÍNH MỜI",
+              "WEDDING INVITATION · CORDIALLY INVITING"
+            )}
           </p>
           <h1 className="text-4xl sm:text-5xl font-display font-semibold text-[#FFF4E6] tracking-wide pt-1">
             {guestName}
@@ -295,7 +300,7 @@ export default function EnvelopeIntro({
                   囍
                 </span>
                 <span className="text-[8px] uppercase tracking-[0.2em] text-[#F5D78E] mt-1 font-semibold">
-                  Chạm mở
+                  {t("Chạm mở", "Tap open")}
                 </span>
               </div>
             </div>
@@ -333,7 +338,7 @@ export default function EnvelopeIntro({
           <div className="my-5 space-y-4">
             <div className="text-center space-y-1">
               <p className="text-[10px] uppercase tracking-[0.3em] text-stone-500">
-                TRÂN TRỌNG KÍNH MỜI
+                {t("TRÂN TRỌNG KÍNH MỜI", "CORDIALLY INVITING")}
               </p>
               <h1 className="text-3xl font-display italic font-semibold text-stone-900">
                 {guestName}
@@ -346,7 +351,7 @@ export default function EnvelopeIntro({
             >
               <img
                 src={wedding?.hero_photo || template.defaultPhotos.hero_photo}
-                alt="Editorial Cover"
+                alt={t("Ảnh bìa tạp chí", "Editorial Cover")}
                 className="w-full h-full object-cover grayscale-[15%] group-hover:scale-105 group-hover:grayscale-0 transition-all duration-700"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-transparent" />
@@ -368,7 +373,7 @@ export default function EnvelopeIntro({
               onClick={onOpenEnvelope}
               className="w-full rounded-full bg-stone-900 hover:bg-black text-white py-3.5 px-6 text-xs font-semibold uppercase tracking-[0.22em] inline-flex items-center justify-center gap-2 transition cursor-pointer shadow-md"
             >
-              <span>Mở Thiệp Mời</span>
+              <span>{t("Mở Thiệp Mời", "Open Invitation")}</span>
               <ArrowRight size={14} />
             </button>
           </div>
@@ -410,7 +415,7 @@ export default function EnvelopeIntro({
           </div>
 
           <p className="text-[10px] uppercase tracking-[0.3em] text-[#4A634E] font-semibold">
-            TRÂN TRỌNG KÍNH MỜI
+            {t("TRÂN TRỌNG KÍNH MỜI", "CORDIALLY INVITING")}
           </p>
           <h1 className="text-3xl sm:text-4xl font-display italic font-semibold text-[#243025] mt-1.5 mb-5">
             {guestName}
@@ -420,7 +425,7 @@ export default function EnvelopeIntro({
           <div className="w-44 h-56 mx-auto rounded-t-full overflow-hidden border-2 border-[#B8D0B9] shadow-md mb-5">
             <img
               src={wedding?.hero_photo || template.defaultPhotos.hero_photo}
-              alt="Botanical Couple"
+              alt={t("Ảnh cưới sân vườn", "Botanical Couple")}
               className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
             />
           </div>
@@ -434,7 +439,7 @@ export default function EnvelopeIntro({
 
           <span className="inline-flex items-center gap-1.5 rounded-full bg-[#4A634E] group-hover:bg-[#324535] text-white px-5 py-2.5 text-xs font-semibold shadow-sm transition">
             <Sparkles size={13} />
-            <span>Chạm để mở thiệp</span>
+            <span>{t("Chạm để mở thiệp", "Tap to open invitation")}</span>
           </span>
         </div>
       </div>
@@ -450,7 +455,7 @@ export default function EnvelopeIntro({
       {/* Header text */}
       <div className="text-center pt-8 space-y-2 z-10 animate-fade-in">
         <p className="text-xs sm:text-sm uppercase tracking-[0.3em] text-[#332E2B] font-display font-medium">
-          TRÂN TRỌNG KÍNH MỜI
+          {t("TRÂN TRỌNG KÍNH MỜI", "CORDIALLY INVITING")}
         </p>
         <h1 className={`text-4xl sm:text-5xl ${template.headingFont} font-semibold text-[#1F1B18] tracking-wide pt-1`}>
           {guestName}
@@ -467,6 +472,7 @@ export default function EnvelopeIntro({
       >
         <div
           onClick={onOpenEnvelope}
+          title={t("Nhấn để mở thiệp", "Tap to open invitation")}
           className="w-full aspect-[1.45/1] rounded-xl shadow-xl border relative cursor-pointer overflow-hidden group hover:shadow-2xl transition-all"
           style={{
             backgroundColor: template.envelopeCardBg,
