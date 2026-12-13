@@ -148,8 +148,11 @@ export default function CreateEventPage() {
         <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between gap-2 px-4 sm:px-8">
           <button
             type="button"
-            onClick={() => navigate(-1)}
-            title={t("Quay lại trang trước", "Go back")}
+            onClick={() => navigate(ROUTE_PATHS.HOME)}
+            title={t(
+              "Quay lại trang chủ EverWedding",
+              "Back to EverWedding Home"
+            )}
             className="flex cursor-pointer items-center gap-2.5 transition hover:opacity-80 shrink-0"
           >
             <img
