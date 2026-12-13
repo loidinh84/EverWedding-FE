@@ -21,28 +21,39 @@ import {
   Users,
 } from "lucide-react";
 import { Modal, useToast } from "../../components/common";
+import { useLanguage } from "../../hooks/useLanguage";
 import weddingApi from "../../services/weddingApi";
 import { getGuests } from "../../services/guestApi";
 import { extractApiError } from "../../services/api";
 import { buildQrCodeUrl } from "../../utils/weddingHelpers";
 import { CLOUD_ASSETS } from "../../constants/cloudAssets";
-
-const heroWedding = CLOUD_ASSETS.HERO_WEDDING;
 import FeatureShell from "./FeatureShell";
 import { useCurrentWedding, useWeddingFeature } from "./useCurrentWedding";
 import {
+  DEFAULT_CONTACT_COPY,
   DEFAULT_FIELDS,
   INITIAL_SUBMISSIONS,
-  RECIPIENT_GROUPS,
+  getLocalizedContactFields,
+  getLocalizedRecipientGroups,
+  getLocalizedSubmissionStatus,
+  resolveLocalizedDefaultText,
 } from "./collect-contacts/constants";
+
+const heroWedding = CLOUD_ASSETS.HERO_WEDDING;
 
 export default function CollectContactsPage() {
   const toast = useToast();
+  const { language, isEnglish, t } = useLanguage();
   const { wedding } = useCurrentWedding();
 
   const coupleNames = (wedding?.title || "Trần Thanh Khang & Mai Khanh").normalize("NFC");
   const collectorSlug = wedding?.slug || "khang-an";
   const collectorUrl = `${window.location.origin}/contact/${collectorSlug}`;
+
+  const defaultSubjectVi = `Chia sẻ thông tin nhận thiệp cưới của ${coupleNames}`;
+  const defaultSubjectEn = `Share your contact info for ${coupleNames}'s wedding invitation`;
+  const defaultFormCoverTitleVi = `Mừng Hôn Lễ ${coupleNames}`;
+  const defaultFormCoverTitleEn = `Celebrate the Wedding of ${coupleNames}`;
 
   const { data: ccData, saveSection } = useWeddingFeature(
     wedding,
@@ -53,11 +64,11 @@ export default function CollectContactsPage() {
       scheduledAt: "",
       channel: "both",
       recipientGroupId: "missing",
-      subject: "Chia sẻ thông tin nhận thiệp cưới của Trần Thanh Khang & Mai Khanh",
-      body: "Chào bạn! Tụi mình sắp tổ chức lễ cưới và rất mong có đầy đủ số điện thoại, địa chỉ của bạn để gửi thiệp mời chu đáo nhất. Nhờ bạn dành 1 phút bấm vào link bên dưới để điền nhanh giúp tụi mình nhé!",
-      buttonText: "Điền thông tin nhận thiệp cưới",
-      formCoverTitle: `Mừng Hôn Lễ ${coupleNames}`,
-      formCoverNote: "Sự hiện diện của bạn là niềm vinh hạnh lớn nhất của gia đình chúng mình. Vui lòng cập nhật thông tin liên hệ để nhận thiệp mời trang trọng.",
+      subject: defaultSubjectVi,
+      body: DEFAULT_CONTACT_COPY.bodyVi,
+      buttonText: DEFAULT_CONTACT_COPY.buttonTextVi,
+      formCoverTitle: defaultFormCoverTitleVi,
+      formCoverNote: DEFAULT_CONTACT_COPY.formCoverNoteVi,
       fields: DEFAULT_FIELDS,
       submissions: INITIAL_SUBMISSIONS,
     }
@@ -68,26 +79,61 @@ export default function CollectContactsPage() {
   const [isPreviewModalOpen, setIsPreviewModalOpen] = useState(false);
   const [isQrModalOpen, setIsQrModalOpen] = useState(false);
   const [submissionSearch, setSubmissionSearch] = useState("");
+  const [customSenderName, setCustomSenderName] = useState(null);
 
   const isCollectorOn = ccData.isCollectorOn ?? true;
   const sendTime = ccData.sendTime || "now";
   const scheduledAt = ccData.scheduledAt || "";
   const channel = ccData.channel || "both";
   const recipientGroupId = ccData.recipientGroupId || "missing";
-  const subject = ccData.subject || "Chia sẻ thông tin nhận thiệp cưới của Trần Thanh Khang & Mai Khanh";
-  const body = ccData.body || ccData.message || "";
-  const buttonText = ccData.buttonText || "Điền thông tin nhận thiệp cưới";
-  const fields = ccData.fields || DEFAULT_FIELDS;
-  const submissions = ccData.submissions || INITIAL_SUBMISSIONS;
-  const formCoverTitle = ccData.formCoverTitle || `Mừng Hôn Lễ ${coupleNames}`;
-  const formCoverNote = ccData.formCoverNote || "Sự hiện diện của bạn là niềm hạnh phúc lớn nhất của gia đình chúng mình.";
+  const senderName = customSenderName ?? coupleNames;
+  const subject = resolveLocalizedDefaultText(
+    ccData.subject,
+    defaultSubjectVi,
+    defaultSubjectEn,
+    language,
+    [DEFAULT_CONTACT_COPY.legacySubjectVi]
+  );
+  const rawBody = ccData.body !== undefined ? ccData.body : ccData.message;
+  const body = resolveLocalizedDefaultText(
+    rawBody,
+    DEFAULT_CONTACT_COPY.bodyVi,
+    DEFAULT_CONTACT_COPY.bodyEn,
+    language
+  );
+  const buttonText = resolveLocalizedDefaultText(
+    ccData.buttonText,
+    DEFAULT_CONTACT_COPY.buttonTextVi,
+    DEFAULT_CONTACT_COPY.buttonTextEn,
+    language
+  );
+  const fields = useMemo(() => ccData.fields || DEFAULT_FIELDS, [ccData.fields]);
+  const localizedFields = useMemo(
+    () => getLocalizedContactFields(fields, language),
+    [fields, language]
+  );
+  const recipientGroups = useMemo(
+    () => getLocalizedRecipientGroups(language),
+    [language]
+  );
+  const submissions = useMemo(
+    () => ccData.submissions || INITIAL_SUBMISSIONS,
+    [ccData.submissions]
+  );
+  const formCoverTitle = resolveLocalizedDefaultText(
+    ccData.formCoverTitle,
+    defaultFormCoverTitleVi,
+    defaultFormCoverTitleEn,
+    language
+  );
+  const formCoverNote = resolveLocalizedDefaultText(
+    ccData.formCoverNote,
+    DEFAULT_CONTACT_COPY.formCoverNoteVi,
+    DEFAULT_CONTACT_COPY.formCoverNoteEn,
+    language,
+    [DEFAULT_CONTACT_COPY.legacyFormCoverNoteVi]
+  );
 
-  const [formState, setFormState] = useState({
-    senderName: coupleNames,
-    subject,
-    body,
-    buttonText,
-  });
   const [isSending, setIsSending] = useState(false);
   const [dbGuests, setDbGuests] = useState([]);
 
@@ -130,22 +176,27 @@ export default function CollectContactsPage() {
     if (!q) return submissions;
     return submissions.filter(
       (s) =>
-        s.name.toLowerCase().includes(q) ||
-        s.phone.includes(q) ||
-        s.address.toLowerCase().includes(q) ||
-        (s.group && s.group.toLowerCase().includes(q))
+        String(s.name || "").toLowerCase().includes(q) ||
+        String(s.phone || "").includes(q) ||
+        String(s.address || "").toLowerCase().includes(q) ||
+        (s.group && String(s.group).toLowerCase().includes(q))
     );
   }, [submissions, submissionSearch]);
 
   const handleCopy = (text, label) => {
     navigator.clipboard?.writeText(text);
-    toast.success(`Đã sao chép ${label}`);
+    toast.success(t(`Đã sao chép ${label}`, `Copied ${label}`));
   };
 
   const handleSend = async (e) => {
     e.preventDefault();
     if (sendTime === "scheduled" && !scheduledAt) {
-      toast.error("Vui lòng chọn thời gian hẹn giờ gửi tin nhắn");
+      toast.error(
+        t(
+          "Vui lòng chọn thời gian hẹn giờ gửi tin nhắn",
+          "Please select a date and time to schedule the message"
+        )
+      );
       return;
     }
 
@@ -153,18 +204,28 @@ export default function CollectContactsPage() {
       setIsSending(true);
       try {
         const res = await weddingApi.sendEmail(wedding.id, {
-          senderName: formState.senderName,
-          subject: formState.subject,
-          body: formState.body,
-          buttonText: formState.buttonText,
+          senderName,
+          subject,
+          body,
+          buttonText,
           ctaUrl: collectorUrl,
         });
+        const sentCount = res?.sentCount || 1;
         toast.success(
-          `Đã gửi Email thật tới ${res?.sentCount || 1} địa chỉ thành công!`
+          t(
+            `Đã gửi Email thật tới ${sentCount} địa chỉ thành công!`,
+            `Successfully sent email to ${sentCount} ${sentCount === 1 ? "recipient" : "recipients"}!`
+          )
         );
       } catch (err) {
         toast.error(
-          extractApiError(err, "Không thể gửi Email, vui lòng kiểm tra cấu hình SMTP").message
+          extractApiError(
+            err,
+            t(
+              "Không thể gửi Email, vui lòng kiểm tra cấu hình SMTP",
+              "Unable to send email, please check your SMTP configuration"
+            )
+          ).message
         );
         setIsSending(false);
         return;
@@ -174,34 +235,53 @@ export default function CollectContactsPage() {
     } else {
       toast.success(
         sendTime === "scheduled"
-          ? `Đã lên lịch gửi tin nhắn thu thập liên hệ lúc ${scheduledAt}`
-          : "Đã gửi yêu cầu thu thập liên hệ tới danh sách khách mời!"
+          ? t(
+              `Đã lên lịch gửi tin nhắn thu thập liên hệ lúc ${scheduledAt}`,
+              `Scheduled contact collection message for ${scheduledAt}`
+            )
+          : t(
+              "Đã gửi yêu cầu thu thập liên hệ tới danh sách khách mời!",
+              "Contact collection request sent to your guest list!"
+            )
       );
     }
   };
 
   const handleExportCsv = () => {
-    const headers = "Họ và tên,Số điện thoại,Email,Địa chỉ nhận thiệp,Số người đi cùng,Nhóm khách,Lời chúc\n";
+    const headers = isEnglish
+      ? "Full Name,Phone Number,Email,Mailing Address,Companions,Guest Group,Wishes\n"
+      : "Họ và tên,Số điện thoại,Email,Địa chỉ nhận thiệp,Số người đi cùng,Nhóm khách,Lời chúc\n";
     const rows = submissions
       .map(
         (s) =>
-          `"${s.name}","${s.phone}","${s.email || ""}","${s.address || ""}","${s.companions || 1}","${s.group || ""}","${s.wishes || ""}"`
+          `"${s.name || ""}","${s.phone || ""}","${s.email || ""}","${s.address || ""}","${s.companions || 1}","${s.group || ""}","${s.wishes || ""}"`
       )
       .join("\n");
     const blob = new Blob([`\uFEFF${headers}${rows}`], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `danh-sach-lien-he-${collectorSlug}.csv`;
+    a.download = isEnglish
+      ? `guest-contacts-${collectorSlug}.csv`
+      : `danh-sach-lien-he-${collectorSlug}.csv`;
     a.click();
     URL.revokeObjectURL(url);
-    toast.success("Đã xuất danh sách liên hệ khách mời ra file CSV");
+    toast.success(
+      t(
+        "Đã xuất danh sách liên hệ khách mời ra file CSV",
+        "Exported guest contacts to CSV"
+      )
+    );
   };
 
   return (
     <FeatureShell
-      title="Thu thập thông tin liên hệ (Contact Collector)"
-      subtitle={`Thu thập SĐT & Địa chỉ nhận thiệp giấy tự động · Link: ${collectorSlug}`}
+      title={t("Thu thập thông tin liên hệ (Contact Collector)", "Contact Collector")}
+      subtitle={t(
+        `Thu thập SĐT & Địa chỉ nhận thiệp giấy tự động · Link: ${collectorSlug}`,
+        `Collect guest phones & mailing addresses automatically · Link: ${collectorSlug}`
+      )}
+      badgeText={t("LIÊN HỆ+", "CONTACTS+")}
       wedding={wedding}
       actions={
         <div className="flex items-center gap-2">
@@ -212,8 +292,14 @@ export default function CollectContactsPage() {
               saveSection({ isCollectorOn: !isCollectorOn });
               toast.info(
                 !isCollectorOn
-                  ? "Đã kích hoạt link thu thập liên hệ công khai"
-                  : "Đã tạm dừng link thu thập liên hệ"
+                  ? t(
+                      "Đã kích hoạt link thu thập liên hệ công khai",
+                      "Public contact collector link enabled"
+                    )
+                  : t(
+                      "Đã tạm dừng link thu thập liên hệ",
+                      "Contact collector link paused"
+                    )
               );
             }}
             className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
@@ -223,7 +309,11 @@ export default function CollectContactsPage() {
             }`}
           >
             <span className={`h-1.5 w-1.5 rounded-full ${isCollectorOn ? "bg-emerald-600" : "bg-stone-400"}`} />
-            <span>{isCollectorOn ? "Link đang mở" : "Link tạm đóng"}</span>
+            <span>
+              {isCollectorOn
+                ? t("Link đang mở", "Link active")
+                : t("Link tạm đóng", "Link paused")}
+            </span>
           </button>
 
           {/* Nút Xem mã QR */}
@@ -232,16 +322,18 @@ export default function CollectContactsPage() {
             onClick={() => setIsQrModalOpen(true)}
             className="inline-flex items-center gap-1.5 rounded-full border border-stone-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-[#1F1A17] hover:border-[#3B52DE] hover:bg-stone-50 transition"
           >
-            <QrCode size={13} /> Mã QR
+            <QrCode size={13} /> {t("Mã QR", "QR Code")}
           </button>
 
           {/* Nút Sao chép link */}
           <button
             type="button"
-            onClick={() => handleCopy(collectorUrl, "link thu thập")}
+            onClick={() =>
+              handleCopy(collectorUrl, t("link thu thập", "collector link"))
+            }
             className="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-stone-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-[#1F1A17] hover:border-[#3B52DE] hover:bg-stone-50 transition"
           >
-            <Share2 size={13} /> Chia sẻ
+            <Share2 size={13} /> {t("Chia sẻ", "Share")}
           </button>
 
           {/* Nút Xem trước form */}
@@ -250,7 +342,7 @@ export default function CollectContactsPage() {
             onClick={() => setIsPreviewModalOpen(true)}
             className="inline-flex items-center gap-1.5 rounded-full bg-[#1F1A17] px-4 py-1.5 text-xs font-semibold text-white hover:bg-stone-800 transition shadow-xs active:scale-95"
           >
-            <Eye size={13} /> Xem trước form
+            <Eye size={13} /> {t("Xem trước form", "Preview Form")}
           </button>
         </div>
       }
@@ -264,7 +356,8 @@ export default function CollectContactsPage() {
           <div>
             <div className="flex items-center justify-between">
               <span className="inline-flex items-center gap-1.5 rounded-full bg-stone-100 px-3 py-1 text-[11px] font-bold tracking-wider text-stone-700 uppercase">
-                <Globe size={13} className="text-[#3B52DE]" /> Trang thu thập thông tin khách mời
+                <Globe size={13} className="text-[#3B52DE]" />{" "}
+                {t("Trang thu thập thông tin khách mời", "Guest Contact Collection Page")}
               </span>
               <a
                 href={collectorUrl}
@@ -272,16 +365,22 @@ export default function CollectContactsPage() {
                 rel="noreferrer"
                 className="inline-flex items-center gap-1 text-xs font-semibold text-[#3B52DE] hover:underline"
               >
-                <span>Mở trang thực tế</span>
+                <span>{t("Mở trang thực tế", "Open live page")}</span>
                 <ExternalLink size={12} />
               </a>
             </div>
 
             <h2 className="mt-4 text-xl sm:text-2xl font-bold tracking-tight text-[#1F1A17]">
-              Cổng thu thập địa chỉ & số điện thoại khách mời
+              {t(
+                "Cổng thu thập địa chỉ & số điện thoại khách mời",
+                "Guest Address & Phone Collection Portal"
+              )}
             </h2>
             <p className="mt-1.5 text-xs sm:text-sm text-stone-600 leading-relaxed">
-              Khách mời chỉ cần 60 giây để bấm vào liên kết, điền số điện thoại và địa chỉ nhận thiệp cưới. Toàn bộ dữ liệu được tự động đồng bộ vào Danh bạ khách mời trên hệ thống.
+              {t(
+                "Khách mời chỉ cần 60 giây để bấm vào liên kết, điền số điện thoại và địa chỉ nhận thiệp cưới. Toàn bộ dữ liệu được tự động đồng bộ vào Danh bạ khách mời trên hệ thống.",
+                "Guests only need 60 seconds to open the link and submit their phone number and mailing address. All responses automatically sync to your Guest List."
+              )}
             </p>
 
             {/* Link box sao chép nhanh */}
@@ -294,11 +393,13 @@ export default function CollectContactsPage() {
               </div>
               <button
                 type="button"
-                onClick={() => handleCopy(collectorUrl, "link thu thập")}
+                onClick={() =>
+                  handleCopy(collectorUrl, t("link thu thập", "collector link"))
+                }
                 className="inline-flex items-center gap-1.5 rounded-xl bg-[#1F1A17] px-4 py-2 text-xs font-semibold text-white hover:bg-stone-800 transition shrink-0 cursor-pointer"
               >
                 <Copy size={13} />
-                <span>Sao chép link</span>
+                <span>{t("Sao chép link", "Copy link")}</span>
               </button>
             </div>
           </div>
@@ -306,17 +407,29 @@ export default function CollectContactsPage() {
           <div className="mt-6 flex flex-wrap items-center gap-2.5 pt-4 border-t border-stone-100 text-xs">
             <button
               type="button"
-              onClick={() => handleCopy(`Chào bạn thân mến! Tụi mình sắp tổ chức hôn lễ và đang hoàn thiện thiệp mời. Nhờ bạn dành 1 phút điền thông tin địa chỉ nhận thiệp tại: ${collectorUrl} nhé! Cảm ơn bạn rất nhiều!`, "nội dung mẫu gửi Zalo")}
+              onClick={() =>
+                handleCopy(
+                  t(
+                    `Chào bạn thân mến! Tụi mình sắp tổ chức hôn lễ và đang hoàn thiện thiệp mời. Nhờ bạn dành 1 phút điền thông tin địa chỉ nhận thiệp tại: ${collectorUrl} nhé! Cảm ơn bạn rất nhiều!`,
+                    `Hi there! We're getting married soon and preparing our wedding invitations. Could you spare 1 minute to fill in your mailing address at: ${collectorUrl}? Thank you so much!`
+                  ),
+                  t("nội dung mẫu gửi Zalo", "sample Zalo / Messenger message")
+                )
+              }
               className="inline-flex items-center gap-1.5 rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-1.5 font-semibold text-stone-700 hover:bg-stone-100 transition"
             >
-              <MessageSquare size={13} /> Sao chép tin nhắn gửi Zalo / Messenger
+              <MessageSquare size={13} />{" "}
+              {t(
+                "Sao chép tin nhắn gửi Zalo / Messenger",
+                "Copy message for Zalo / Messenger"
+              )}
             </button>
             <button
               type="button"
               onClick={() => setIsQrModalOpen(true)}
               className="inline-flex items-center gap-1.5 rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-1.5 font-semibold text-stone-700 hover:bg-stone-100 transition"
             >
-              <QrCode size={13} /> Tải mã QR gửi Story
+              <QrCode size={13} /> {t("Tải mã QR gửi Story", "Download QR for Story")}
             </button>
           </div>
         </div>
@@ -326,17 +439,20 @@ export default function CollectContactsPage() {
           <div className="space-y-4">
             <div className="flex items-center justify-between">
               <span className="text-xs font-bold uppercase tracking-wider text-stone-500">
-                Tiến độ cập nhật danh bạ
+                {t("Tiến độ cập nhật danh bạ", "Contact Collection Progress")}
               </span>
               <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-bold text-emerald-800">
-                Đã có SĐT: {contactStats.withPhone} / {contactStats.total} khách
+                {t(
+                  `Đã có SĐT: ${contactStats.withPhone} / ${contactStats.total} khách`,
+                  `Phone collected: ${contactStats.withPhone} / ${contactStats.total} guests`
+                )}
               </span>
             </div>
 
             {/* Thanh tiến trình */}
             <div>
               <div className="flex justify-between text-xs font-semibold text-[#1F1A17] mb-1.5">
-                <span>Tỷ lệ hoàn thành SĐT</span>
+                <span>{t("Tỷ lệ hoàn thành SĐT", "Phone completion rate")}</span>
                 <span>{contactStats.pct}%</span>
               </div>
               <div className="h-2.5 w-full rounded-full bg-stone-200 overflow-hidden">
@@ -347,27 +463,53 @@ export default function CollectContactsPage() {
             {/* Các con số chi tiết */}
             <div className="grid grid-cols-2 gap-3 pt-2">
               <div className="rounded-2xl border border-stone-200 bg-white p-3.5">
-                <span className="text-[10px] font-bold text-amber-700 uppercase tracking-wider block">Còn thiếu SĐT</span>
-                <span className="text-lg font-bold text-[#1F1A17] tabular-nums mt-0.5 block">{contactStats.missingPhone} khách</span>
-                <span className="text-[11px] text-stone-500 mt-0.5 block">Chưa có số liên hệ</span>
+                <span className="text-[10px] font-bold text-amber-700 uppercase tracking-wider block">
+                  {t("Còn thiếu SĐT", "Missing Phone")}
+                </span>
+                <span className="text-lg font-bold text-[#1F1A17] tabular-nums mt-0.5 block">
+                  {t(
+                    `${contactStats.missingPhone} khách`,
+                    `${contactStats.missingPhone} ${contactStats.missingPhone === 1 ? "guest" : "guests"}`
+                  )}
+                </span>
+                <span className="text-[11px] text-stone-500 mt-0.5 block">
+                  {t("Chưa có số liên hệ", "No phone number yet")}
+                </span>
               </div>
 
               <div className="rounded-2xl border border-stone-200 bg-white p-3.5">
-                <span className="text-[10px] font-bold text-rose-700 uppercase tracking-wider block">Thiếu Email</span>
-                <span className="text-lg font-bold text-[#1F1A17] tabular-nums mt-0.5 block">{contactStats.missingEmail} khách</span>
-                <span className="text-[11px] text-stone-500 mt-0.5 block">Chưa cập nhật email</span>
+                <span className="text-[10px] font-bold text-rose-700 uppercase tracking-wider block">
+                  {t("Thiếu Email", "Missing Email")}
+                </span>
+                <span className="text-lg font-bold text-[#1F1A17] tabular-nums mt-0.5 block">
+                  {t(
+                    `${contactStats.missingEmail} khách`,
+                    `${contactStats.missingEmail} ${contactStats.missingEmail === 1 ? "guest" : "guests"}`
+                  )}
+                </span>
+                <span className="text-[11px] text-stone-500 mt-0.5 block">
+                  {t("Chưa cập nhật email", "No email address yet")}
+                </span>
               </div>
             </div>
           </div>
 
           <div className="mt-5 pt-3 border-t border-stone-200/60 flex items-center justify-between text-xs">
-            <span className="text-stone-500">Phản hồi gần nhất: {submissions[0]?.time || "Hôm nay"}</span>
+            <span className="text-stone-500">
+              {t(
+                `Phản hồi gần nhất: ${submissions[0]?.time || "Hôm nay"}`,
+                `Latest response: ${submissions[0]?.time || "Today"}`
+              )}
+            </span>
             <button
               type="button"
               onClick={() => setActiveTab("submissions")}
               className="font-semibold text-[#3B52DE] hover:underline"
             >
-              Xem danh sách ({submissions.length}) →
+              {t(
+                `Xem danh sách (${submissions.length}) →`,
+                `View responses (${submissions.length}) →`
+              )}
             </button>
           </div>
         </div>
@@ -379,17 +521,32 @@ export default function CollectContactsPage() {
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3 border-b border-stone-200 pb-3">
         <div className="flex flex-wrap gap-2">
           {[
-            { key: "compose", label: "Soạn & Gửi tin nhắn", count: null, icon: Send },
-            { key: "submissions", label: "Khách đã phản hồi", count: submissions.length, icon: Users },
-            { key: "fields", label: "Cấu hình trường câu hỏi", count: fields.filter((f) => f.enabled).length, icon: Settings },
-          ].map((t) => {
-            const Icon = t.icon;
-            const active = activeTab === t.key;
+            {
+              key: "compose",
+              label: t("Soạn & Gửi tin nhắn", "Compose & Send"),
+              count: null,
+              icon: Send,
+            },
+            {
+              key: "submissions",
+              label: t("Khách đã phản hồi", "Responses"),
+              count: submissions.length,
+              icon: Users,
+            },
+            {
+              key: "fields",
+              label: t("Cấu hình trường câu hỏi", "Form Fields"),
+              count: fields.filter((f) => f.enabled).length,
+              icon: Settings,
+            },
+          ].map((tab) => {
+            const Icon = tab.icon;
+            const active = activeTab === tab.key;
             return (
               <button
-                key={t.key}
+                key={tab.key}
                 type="button"
-                onClick={() => setActiveTab(t.key)}
+                onClick={() => setActiveTab(tab.key)}
                 className={`flex items-center gap-2 rounded-full px-4 py-2 text-xs font-semibold transition cursor-pointer ${
                   active
                     ? "bg-[#1F1A17] text-white shadow-xs"
@@ -397,14 +554,14 @@ export default function CollectContactsPage() {
                 }`}
               >
                 <Icon size={14} />
-                <span>{t.label}</span>
-                {t.count !== null && (
+                <span>{tab.label}</span>
+                {tab.count !== null && (
                   <span
                     className={`flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-bold ${
                       active ? "bg-white/20 text-white" : "bg-stone-200 text-stone-700"
                     }`}
                   >
-                    {t.count}
+                    {tab.count}
                   </span>
                 )}
               </button>
@@ -418,7 +575,7 @@ export default function CollectContactsPage() {
             onClick={handleExportCsv}
             className="inline-flex items-center gap-1.5 rounded-full border border-stone-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-stone-700 hover:border-[#3B52DE] transition"
           >
-            <Download size={13} /> Xuất file CSV
+            <Download size={13} /> {t("Xuất file CSV", "Export CSV")}
           </button>
         )}
       </div>
@@ -435,17 +592,20 @@ export default function CollectContactsPage() {
           >
             <div className="border-b border-stone-100 pb-4">
               <h3 className="text-base font-bold text-[#1F1A17]">
-                Nội dung tin nhắn gửi khách
+                {t("Nội dung tin nhắn gửi khách", "Guest Message Content")}
               </h3>
               <p className="mt-0.5 text-xs text-stone-500">
-                Tùy chỉnh thông điệp nhắc khách mời điền thông tin nhận thiệp cưới
+                {t(
+                  "Tùy chỉnh thông điệp nhắc khách mời điền thông tin nhận thiệp cưới",
+                  "Customize the message inviting guests to share their invitation details"
+                )}
               </p>
             </div>
 
             {/* 1. Thời gian gửi: Gửi ngay hoặc Hẹn giờ */}
             <div className="space-y-1.5">
               <label className="text-xs font-semibold text-stone-700">
-                Thời gian gửi tin
+                {t("Thời gian gửi tin", "Delivery timing")}
               </label>
               <div className="grid grid-cols-2 p-1 rounded-2xl bg-stone-100 border border-stone-200/70">
                 <button
@@ -457,7 +617,7 @@ export default function CollectContactsPage() {
                       : "text-stone-500 hover:text-stone-800"
                   }`}
                 >
-                  Gửi ngay bây giờ
+                  {t("Gửi ngay bây giờ", "Send immediately")}
                 </button>
                 <button
                   type="button"
@@ -468,14 +628,16 @@ export default function CollectContactsPage() {
                       : "text-stone-500 hover:text-stone-800"
                   }`}
                 >
-                  Hẹn giờ gửi tự động
+                  {t("Hẹn giờ gửi tự động", "Schedule delivery")}
                 </button>
               </div>
 
               {sendTime === "scheduled" && (
                 <div className="mt-2 flex items-center gap-2 rounded-2xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-xs">
                   <Clock size={15} className="text-[#3B52DE]" />
-                  <span className="text-stone-600 font-medium">Chọn ngày & giờ gửi:</span>
+                  <span className="text-stone-600 font-medium">
+                    {t("Chọn ngày & giờ gửi:", "Select date & time:")}
+                  </span>
                   <input
                     type="datetime-local"
                     value={scheduledAt}
@@ -489,13 +651,13 @@ export default function CollectContactsPage() {
             {/* 2. Kênh gửi tin nhắn */}
             <div className="space-y-1.5">
               <label className="text-xs font-semibold text-stone-700">
-                Kênh gửi tin
+                {t("Kênh gửi tin", "Delivery channel")}
               </label>
               <div className="grid grid-cols-3 gap-2">
                 {[
-                  { key: "sms", label: "Tin nhắn SMS", icon: MessageSquare },
-                  { key: "email", label: "Thư Email", icon: Mail },
-                  { key: "both", label: "Cả hai kênh", icon: Sparkles },
+                  { key: "sms", label: t("Tin nhắn SMS", "SMS"), icon: MessageSquare },
+                  { key: "email", label: t("Thư Email", "Email"), icon: Mail },
+                  { key: "both", label: t("Cả hai kênh", "Both channels"), icon: Sparkles },
                 ].map((c) => {
                   const Icon = c.icon;
                   return (
@@ -520,14 +682,14 @@ export default function CollectContactsPage() {
             {/* 3. Đối tượng nhận */}
             <div className="space-y-1.5">
               <label className="text-xs font-semibold text-stone-700">
-                Gửi đến danh sách khách mời (To)
+                {t("Gửi đến danh sách khách mời (To)", "Recipient group (To)")}
               </label>
               <select
                 value={recipientGroupId}
                 onChange={(e) => saveSection({ recipientGroupId: e.target.value })}
                 className="w-full rounded-xl border border-stone-200 bg-white px-3.5 py-2.5 text-xs font-medium text-[#1F1A17] outline-none focus:border-[#3B52DE]"
               >
-                {RECIPIENT_GROUPS.map((g) => (
+                {recipientGroups.map((g) => (
                   <option key={g.id} value={g.id}>
                     {g.label}
                   </option>
@@ -539,27 +701,24 @@ export default function CollectContactsPage() {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="space-y-1.5">
                 <label className="text-xs font-semibold text-stone-700">
-                  Tên người gửi (From)
+                  {t("Tên người gửi (From)", "Sender name (From)")}
                 </label>
                 <input
                   type="text"
-                  value={formState.senderName}
-                  onChange={(e) => setFormState({ ...formState, senderName: e.target.value })}
+                  value={senderName}
+                  onChange={(e) => setCustomSenderName(e.target.value)}
                   className="w-full rounded-xl border border-stone-200 px-3.5 py-2.5 text-xs font-medium text-[#1F1A17] outline-none focus:border-[#3B52DE]"
                 />
               </div>
 
               <div className="space-y-1.5">
                 <label className="text-xs font-semibold text-stone-700">
-                  Tiêu đề thư Email
+                  {t("Tiêu đề thư Email", "Email subject")}
                 </label>
                 <input
                   type="text"
-                  value={formState.subject}
-                  onChange={(e) => {
-                    setFormState({ ...formState, subject: e.target.value });
-                    saveSection({ subject: e.target.value });
-                  }}
+                  value={subject}
+                  onChange={(e) => saveSection({ subject: e.target.value })}
                   className="w-full rounded-xl border border-stone-200 px-3.5 py-2.5 text-xs font-medium text-[#1F1A17] outline-none focus:border-[#3B52DE]"
                 />
               </div>
@@ -569,19 +728,16 @@ export default function CollectContactsPage() {
             <div className="space-y-1.5">
               <div className="flex items-center justify-between text-xs">
                 <label className="font-semibold text-stone-700">
-                  Lời nhắn gửi khách
+                  {t("Lời nhắn gửi khách", "Message to guests")}
                 </label>
                 <span className="text-[11px] text-stone-400 tabular-nums">
-                  SMS: {formState.body.length}/306 ký tự
+                  {t(`SMS: ${body.length}/306 ký tự`, `SMS: ${body.length}/306 chars`)}
                 </span>
               </div>
               <textarea
                 rows={4}
-                value={formState.body}
-                onChange={(e) => {
-                  setFormState({ ...formState, body: e.target.value });
-                  saveSection({ body: e.target.value });
-                }}
+                value={body}
+                onChange={(e) => saveSection({ body: e.target.value })}
                 className="w-full rounded-2xl border border-stone-200 p-3.5 text-xs text-[#1F1A17] leading-relaxed outline-none focus:border-[#3B52DE]"
               />
             </div>
@@ -589,15 +745,12 @@ export default function CollectContactsPage() {
             {/* 6. Chữ trên nút bấm */}
             <div className="space-y-1.5">
               <label className="text-xs font-semibold text-stone-700">
-                Tên nút bấm liên kết trong thư
+                {t("Tên nút bấm liên kết trong thư", "Email button label")}
               </label>
               <input
                 type="text"
-                value={formState.buttonText}
-                onChange={(e) => {
-                  setFormState({ ...formState, buttonText: e.target.value });
-                  saveSection({ buttonText: e.target.value });
-                }}
+                value={buttonText}
+                onChange={(e) => saveSection({ buttonText: e.target.value })}
                 className="w-full rounded-xl border border-stone-200 px-3.5 py-2.5 text-xs font-medium text-[#1F1A17] outline-none focus:border-[#3B52DE]"
               />
             </div>
@@ -606,7 +759,19 @@ export default function CollectContactsPage() {
             <div className="rounded-2xl border border-stone-200 bg-stone-50 p-3.5 flex items-start gap-2.5 text-xs text-stone-600">
               <Info size={16} className="text-[#3B52DE] shrink-0 mt-0.5" />
               <p className="leading-relaxed">
-                Tin nhắn SMS sẽ chứa đường dẫn rút gọn an toàn <span className="font-semibold text-[#1F1A17]">{collectorUrl}</span> để khách mở form điền thông tin chỉ với 1 chạm.
+                {isEnglish ? (
+                  <>
+                    The SMS message will include your secure link{" "}
+                    <span className="font-semibold text-[#1F1A17]">{collectorUrl}</span>{" "}
+                    so guests can open the form in one tap.
+                  </>
+                ) : (
+                  <>
+                    Tin nhắn SMS sẽ chứa đường dẫn rút gọn an toàn{" "}
+                    <span className="font-semibold text-[#1F1A17]">{collectorUrl}</span>{" "}
+                    để khách mở form điền thông tin chỉ với 1 chạm.
+                  </>
+                )}
               </p>
             </div>
 
@@ -620,10 +785,10 @@ export default function CollectContactsPage() {
                 <Send size={15} />
                 <span>
                   {isSending
-                    ? "Đang gửi Email..."
+                    ? t("Đang gửi Email...", "Sending email...")
                     : sendTime === "scheduled"
-                    ? "Lên lịch gửi tin nhắn tự động"
-                    : "Gửi tin nhắn thu thập liên hệ ngay"}
+                      ? t("Lên lịch gửi tin nhắn tự động", "Schedule automated message")
+                      : t("Gửi tin nhắn thu thập liên hệ ngay", "Send contact request now")}
                 </span>
               </button>
             </div>
@@ -633,7 +798,7 @@ export default function CollectContactsPage() {
           <div className="lg:col-span-5 space-y-4 sticky top-20">
             <div className="flex items-center justify-between px-1">
               <span className="text-xs font-bold text-[#1F1A17]">
-                Xem trước giao diện tin nhắn khách nhận
+                {t("Xem trước giao diện tin nhắn khách nhận", "Guest message preview")}
               </span>
 
               {/* Nút chuyển đổi SMS / Email */}
@@ -673,25 +838,36 @@ export default function CollectContactsPage() {
                 <div className="space-y-3 px-1 py-2">
                   <div className="text-center">
                     <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-full bg-stone-200 text-stone-700 font-bold text-xs">
-                      {formState.senderName.slice(0, 2).toUpperCase()}
+                      {(senderName || coupleNames || "EW").slice(0, 2).toUpperCase()}
                     </div>
-                    <p className="mt-1 text-xs font-bold text-[#1F1A17]">{formState.senderName}</p>
-                    <p className="text-[10px] text-stone-400">Tin nhắn văn bản · Hôm nay</p>
+                    <p className="mt-1 text-xs font-bold text-[#1F1A17]">{senderName}</p>
+                    <p className="text-[10px] text-stone-400">
+                      {t("Tin nhắn văn bản · Hôm nay", "Text Message · Today")}
+                    </p>
                   </div>
 
                   {/* Bong bóng tin nhắn */}
                   <div className="rounded-2xl rounded-tl-xs bg-stone-100 p-3.5 text-xs text-[#1F1A17] leading-relaxed space-y-2.5">
-                    <p>{formState.body || "Chào bạn! Nhờ bạn dành 1 phút điền thông tin nhận thiệp cưới nhé..."}</p>
+                    <p>
+                      {body ||
+                        t(
+                          "Chào bạn! Nhờ bạn dành 1 phút điền thông tin nhận thiệp cưới nhé...",
+                          "Hi there! Please take 1 minute to share your mailing address for our wedding invitation..."
+                        )}
+                    </p>
 
                     {/* Thẻ preview liên kết trong bong bóng */}
                     <div className="rounded-xl border border-stone-200 bg-white p-2.5 space-y-1.5 shadow-2xs">
                       <img
                         src={heroWedding}
-                        alt="Wedding"
+                        alt={t("Ảnh cưới", "Wedding")}
                         className="h-20 w-full rounded-lg object-cover"
                       />
                       <p className="text-[11px] font-bold text-[#1F1A17] truncate">
-                        Điền địa chỉ nhận thiệp · {formState.senderName}
+                        {t(
+                          `Điền địa chỉ nhận thiệp · ${senderName}`,
+                          `Share your mailing address · ${senderName}`
+                        )}
                       </p>
                       <p className="font-mono text-[10px] text-[#3B52DE] truncate">
                         {collectorUrl}
@@ -704,7 +880,7 @@ export default function CollectContactsPage() {
                 <div className="overflow-hidden rounded-2xl border border-stone-200 bg-white text-xs">
                   <img
                     src={heroWedding}
-                    alt="Cover"
+                    alt={t("Ảnh bìa", "Cover")}
                     className="h-28 w-full object-cover"
                   />
                   <div className="p-4 text-center space-y-3">
@@ -712,14 +888,14 @@ export default function CollectContactsPage() {
                       .EverWedding
                     </span>
                     <h4 className="font-bold text-[#1F1A17] text-sm">
-                      {formState.subject}
+                      {subject}
                     </h4>
                     <p className="text-stone-600 leading-relaxed text-[11px]">
-                      {formState.body}
+                      {body}
                     </p>
                     <div className="pt-2">
                       <span className="inline-block rounded-full bg-[#1F1A17] px-5 py-2 text-[11px] font-semibold text-white shadow-xs">
-                        {formState.buttonText}
+                        {buttonText}
                       </span>
                     </div>
                   </div>
@@ -729,19 +905,36 @@ export default function CollectContactsPage() {
 
             {/* Hướng dẫn quy trình 3 bước */}
             <div className="rounded-2xl border border-stone-200 bg-white p-4 text-xs">
-              <span className="font-bold text-[#1F1A17] block mb-2">Quy trình tự động hóa:</span>
+              <span className="font-bold text-[#1F1A17] block mb-2">
+                {t("Quy trình tự động hóa:", "How it works:")}
+              </span>
               <div className="space-y-2 text-stone-600 text-[11px]">
                 <div className="flex items-center gap-2">
                   <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-stone-100 font-bold text-[10px] text-[#1F1A17]">1</span>
-                  <span>Khách nhận tin nhắn & chạm vào liên kết mở form.</span>
+                  <span>
+                    {t(
+                      "Khách nhận tin nhắn & chạm vào liên kết mở form.",
+                      "Guests receive your message and tap the link to open the form."
+                    )}
+                  </span>
                 </div>
                 <div className="flex items-center gap-2">
                   <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-stone-100 font-bold text-[10px] text-[#1F1A17]">2</span>
-                  <span>Khách điền SĐT, địa chỉ nhận thiệp & gửi lời chúc.</span>
+                  <span>
+                    {t(
+                      "Khách điền SĐT, địa chỉ nhận thiệp & gửi lời chúc.",
+                      "Guests enter their phone, mailing address, and wedding wishes."
+                    )}
+                  </span>
                 </div>
                 <div className="flex items-center gap-2">
                   <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-stone-100 font-bold text-[10px] text-[#1F1A17]">3</span>
-                  <span>Hệ thống tự động cập nhật vào Danh bạ khách mời.</span>
+                  <span>
+                    {t(
+                      "Hệ thống tự động cập nhật vào Danh bạ khách mời.",
+                      "Responses automatically sync into your Guest List."
+                    )}
+                  </span>
                 </div>
               </div>
             </div>
@@ -765,14 +958,33 @@ export default function CollectContactsPage() {
                 type="text"
                 value={submissionSearch}
                 onChange={(e) => setSubmissionSearch(e.target.value)}
-                placeholder="Tìm theo tên khách, số điện thoại, địa chỉ hoặc nhóm..."
+                placeholder={t(
+                  "Tìm theo tên khách, số điện thoại, địa chỉ hoặc nhóm...",
+                  "Search by guest name, phone, address, or group..."
+                )}
                 className="w-full rounded-full border border-stone-200 bg-stone-50 py-2.5 pr-4 pl-9 text-xs text-[#1F1A17] outline-none focus:border-[#3B52DE]"
               />
             </div>
 
             <div className="flex items-center gap-2 text-xs">
               <span className="text-stone-500 font-medium">
-                Tìm thấy <span className="font-bold text-[#1F1A17]">{filteredSubmissions.length}</span> phản hồi
+                {isEnglish ? (
+                  <>
+                    Found{" "}
+                    <span className="font-bold text-[#1F1A17]">
+                      {filteredSubmissions.length}
+                    </span>{" "}
+                    {filteredSubmissions.length === 1 ? "response" : "responses"}
+                  </>
+                ) : (
+                  <>
+                    Tìm thấy{" "}
+                    <span className="font-bold text-[#1F1A17]">
+                      {filteredSubmissions.length}
+                    </span>{" "}
+                    phản hồi
+                  </>
+                )}
               </span>
             </div>
           </div>
@@ -782,51 +994,70 @@ export default function CollectContactsPage() {
             <table className="min-w-full divide-y divide-stone-100 text-xs">
               <thead className="bg-stone-50 text-left font-semibold text-stone-700">
                 <tr>
-                  <th className="px-5 py-3.5">Khách mời</th>
-                  <th className="px-5 py-3.5">Số điện thoại</th>
-                  <th className="px-5 py-3.5">Địa chỉ nhận thiệp giấy</th>
-                  <th className="px-5 py-3.5 text-center">Người đi cùng</th>
-                  <th className="px-5 py-3.5">Lời chúc mừng</th>
-                  <th className="px-5 py-3.5">Thời gian</th>
-                  <th className="px-5 py-3.5 text-right">Trạng thái</th>
+                  <th className="px-5 py-3.5">{t("Khách mời", "Guest")}</th>
+                  <th className="px-5 py-3.5">{t("Số điện thoại", "Phone Number")}</th>
+                  <th className="px-5 py-3.5">{t("Địa chỉ nhận thiệp giấy", "Mailing Address")}</th>
+                  <th className="px-5 py-3.5 text-center">{t("Người đi cùng", "Companions")}</th>
+                  <th className="px-5 py-3.5">{t("Lời chúc mừng", "Wishes")}</th>
+                  <th className="px-5 py-3.5">{t("Thời gian", "Submitted")}</th>
+                  <th className="px-5 py-3.5 text-right">{t("Trạng thái", "Status")}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-stone-100">
-                {filteredSubmissions.map((s) => (
-                  <tr key={s.id} className="hover:bg-stone-50/70 transition">
-                    <td className="px-5 py-4">
-                      <div>
-                        <p className="font-bold text-[#1F1A17]">{s.name}</p>
-                        <span className="inline-block mt-0.5 rounded-md bg-stone-100 px-2 py-0.5 text-[10px] font-semibold text-stone-600">
-                          {s.group || "Khách mời"}
-                        </span>
-                      </div>
-                    </td>
-                    <td className="px-5 py-4 font-mono font-medium text-stone-800">
-                      {s.phone}
-                    </td>
-                    <td className="px-5 py-4 text-stone-600 max-w-xs">
-                      <p className="flex items-start gap-1">
-                        <MapPin size={12} className="text-rose-500 shrink-0 mt-0.5" />
-                        <span>{s.address}</span>
-                      </p>
-                    </td>
-                    <td className="px-5 py-4 text-center font-bold text-[#1F1A17]">
-                      {s.companions || 1}
-                    </td>
-                    <td className="px-5 py-4 text-stone-600 italic max-w-xs truncate" title={s.wishes}>
-                      "{s.wishes || "Chúc hai bạn hạnh phúc!"}"
-                    </td>
-                    <td className="px-5 py-4 text-stone-400 text-[11px] whitespace-nowrap">
-                      {s.time}
-                    </td>
-                    <td className="px-5 py-4 text-right">
-                      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-700">
-                        <Check size={11} /> {s.status}
-                      </span>
+                {filteredSubmissions.length === 0 ? (
+                  <tr>
+                    <td
+                      colSpan={7}
+                      className="px-5 py-10 text-center text-xs text-stone-400"
+                    >
+                      {submissions.length === 0
+                        ? t(
+                            "Chưa có khách mời nào gửi thông tin liên hệ.",
+                            "No guests have submitted their contact details yet."
+                          )
+                        : t(
+                            "Không tìm thấy phản hồi nào phù hợp với từ khóa tìm kiếm.",
+                            "No matching responses found for your search."
+                          )}
                     </td>
                   </tr>
-                ))}
+                ) : (
+                  filteredSubmissions.map((s) => (
+                    <tr key={s.id} className="hover:bg-stone-50/70 transition">
+                      <td className="px-5 py-4">
+                        <div>
+                          <p className="font-bold text-[#1F1A17]">{s.name}</p>
+                          <span className="inline-block mt-0.5 rounded-md bg-stone-100 px-2 py-0.5 text-[10px] font-semibold text-stone-600">
+                            {s.group || t("Khách mời", "Guest")}
+                          </span>
+                        </div>
+                      </td>
+                      <td className="px-5 py-4 font-mono font-medium text-stone-800">
+                        {s.phone}
+                      </td>
+                      <td className="px-5 py-4 text-stone-600 max-w-xs">
+                        <p className="flex items-start gap-1">
+                          <MapPin size={12} className="text-rose-500 shrink-0 mt-0.5" />
+                          <span>{s.address}</span>
+                        </p>
+                      </td>
+                      <td className="px-5 py-4 text-center font-bold text-[#1F1A17]">
+                        {s.companions || 1}
+                      </td>
+                      <td className="px-5 py-4 text-stone-600 italic max-w-xs truncate" title={s.wishes}>
+                        "{s.wishes || t("Chúc hai bạn hạnh phúc!", "Wishing you both a lifetime of happiness!")}"
+                      </td>
+                      <td className="px-5 py-4 text-stone-400 text-[11px] whitespace-nowrap">
+                        {s.time}
+                      </td>
+                      <td className="px-5 py-4 text-right">
+                        <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-700">
+                          <Check size={11} /> {getLocalizedSubmissionStatus(s.status, language)}
+                        </span>
+                      </td>
+                    </tr>
+                  ))
+                )}
               </tbody>
             </table>
           </div>
@@ -841,22 +1072,25 @@ export default function CollectContactsPage() {
           <div className="lg:col-span-7 rounded-3xl border border-stone-200 bg-white p-6 sm:p-7 shadow-2xs space-y-6">
             <div>
               <h3 className="text-base font-bold text-[#1F1A17]">
-                Các trường thông tin khách mời sẽ điền
+                {t("Các trường thông tin khách mời sẽ điền", "Guest form fields")}
               </h3>
               <p className="mt-0.5 text-xs text-stone-500">
-                Bật hoặc tắt các câu hỏi bạn muốn hiển thị trên biểu mẫu online
+                {t(
+                  "Bật hoặc tắt các câu hỏi bạn muốn hiển thị trên biểu mẫu online",
+                  "Enable or disable the fields shown on your online contact form"
+                )}
               </p>
             </div>
 
             <div className="divide-y divide-stone-100">
-              {fields.map((f) => (
+              {localizedFields.map((f) => (
                 <div key={f.key} className="py-3.5 flex items-center justify-between gap-4">
                   <div>
                     <div className="flex items-center gap-2">
                       <span className="text-xs font-bold text-[#1F1A17]">{f.label}</span>
                       {f.required && (
                         <span className="rounded-md bg-stone-100 px-1.5 py-0.5 text-[9px] font-bold text-stone-600 uppercase">
-                          Bắt buộc
+                          {t("Bắt buộc", "Required")}
                         </span>
                       )}
                     </div>
@@ -872,7 +1106,12 @@ export default function CollectContactsPage() {
                         item.key === f.key ? { ...item, enabled: !item.enabled } : item
                       );
                       saveSection({ fields: next });
-                      toast.success(`Đã cập nhật câu hỏi "${f.label}"`);
+                      toast.success(
+                        t(
+                          `Đã cập nhật câu hỏi "${f.label}"`,
+                          `Updated field "${f.label}"`
+                        )
+                      );
                     }}
                     className="h-4 w-4 rounded-sm border-stone-300 accent-[#1F1A17] cursor-pointer disabled:opacity-50"
                   />
@@ -883,11 +1122,13 @@ export default function CollectContactsPage() {
             {/* Tùy chỉnh thông điệp trên form */}
             <div className="border-t border-stone-100 pt-5 space-y-4">
               <h4 className="text-xs font-bold uppercase tracking-wider text-stone-500">
-                Thông điệp chào mừng trên form
+                {t("Thông điệp chào mừng trên form", "Form welcome message")}
               </h4>
 
               <div className="space-y-1.5 text-xs">
-                <label className="font-semibold text-stone-700">Tiêu đề bìa form</label>
+                <label className="font-semibold text-stone-700">
+                  {t("Tiêu đề bìa form", "Form cover title")}
+                </label>
                 <input
                   type="text"
                   value={formCoverTitle}
@@ -897,7 +1138,9 @@ export default function CollectContactsPage() {
               </div>
 
               <div className="space-y-1.5 text-xs">
-                <label className="font-semibold text-stone-700">Lời nhắn nhủ thân tình</label>
+                <label className="font-semibold text-stone-700">
+                  {t("Lời nhắn nhủ thân tình", "Welcome note")}
+                </label>
                 <textarea
                   rows={2}
                   value={formCoverNote}
@@ -911,15 +1154,19 @@ export default function CollectContactsPage() {
           {/* CỘT PHẢI: XEM TRƯỚC FORM KHÁCH ĐIỀN */}
           <div className="lg:col-span-5 rounded-3xl border border-stone-200 bg-stone-50 p-6 space-y-4">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-[#1F1A17]">Mô phỏng trang khách điền</span>
-              <span className="text-[11px] text-stone-400">Xem trực tiếp</span>
+              <span className="text-xs font-bold text-[#1F1A17]">
+                {t("Mô phỏng trang khách điền", "Guest form preview")}
+              </span>
+              <span className="text-[11px] text-stone-400">
+                {t("Xem trực tiếp", "Live preview")}
+              </span>
             </div>
 
             {/* Mockup Form Container */}
             <div className="overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-sm text-xs">
               <img
                 src={heroWedding}
-                alt="Form cover"
+                alt={t("Ảnh bìa biểu mẫu", "Form cover")}
                 className="h-28 w-full object-cover"
               />
               <div className="p-5 space-y-3.5">
@@ -932,7 +1179,7 @@ export default function CollectContactsPage() {
                   </p>
                 </div>
 
-                {fields
+                {localizedFields
                   .filter((f) => f.enabled)
                   .map((f) => (
                     <div key={f.key} className="space-y-1">
@@ -942,7 +1189,10 @@ export default function CollectContactsPage() {
                       <input
                         type="text"
                         disabled
-                        placeholder={`Nhập ${f.label.toLowerCase()}...`}
+                        placeholder={t(
+                          `Nhập ${f.label.toLowerCase()}...`,
+                          `Enter ${f.label.toLowerCase()}...`
+                        )}
                         className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs"
                       />
                     </div>
@@ -952,7 +1202,7 @@ export default function CollectContactsPage() {
                   type="button"
                   className="w-full rounded-xl bg-[#1F1A17] py-2.5 text-xs font-semibold text-white shadow-xs"
                 >
-                  Xác nhận & Gửi thông tin
+                  {t("Xác nhận & Gửi thông tin", "Confirm & Submit")}
                 </button>
               </div>
             </div>
@@ -966,36 +1216,41 @@ export default function CollectContactsPage() {
       <Modal
         isOpen={isQrModalOpen}
         onClose={() => setIsQrModalOpen(false)}
-        title="Mã QR Thu Thập Thông Tin Liên Hệ"
+        title={t("Mã QR Thu Thập Thông Tin Liên Hệ", "Contact Collector QR Code")}
         size="sm"
       >
         <div className="space-y-4 text-center text-xs">
           <img
             src={buildQrCodeUrl(collectorUrl, 260)}
-            alt="QR Thu thập liên hệ"
+            alt={t("Mã QR thu thập liên hệ", "Contact collector QR code")}
             className="mx-auto h-52 w-52 rounded-2xl border border-stone-200 p-2.5 shadow-2xs"
           />
           <p className="font-semibold text-[#1F1A17]">{coupleNames}</p>
           <p className="text-stone-500 text-[11px] leading-relaxed">
-            Khách mời quét mã QR này bằng Camera điện thoại hoặc Zalo sẽ được dẫn thẳng vào form điền số điện thoại và địa chỉ nhận thiệp cưới.
+            {t(
+              "Khách mời quét mã QR này bằng Camera điện thoại hoặc Zalo sẽ được dẫn thẳng vào form điền số điện thoại và địa chỉ nhận thiệp cưới.",
+              "Guests can scan this QR code with their phone camera or Zalo to go straight to the contact collection form."
+            )}
           </p>
 
           <div className="flex gap-2">
             <button
               type="button"
-              onClick={() => handleCopy(collectorUrl, "link thu thập")}
+              onClick={() =>
+                handleCopy(collectorUrl, t("link thu thập", "collector link"))
+              }
               className="flex-1 rounded-xl border border-stone-200 py-2 font-semibold text-stone-700 hover:bg-stone-50"
             >
-              Sao chép link
+              {t("Sao chép link", "Copy link")}
             </button>
             <a
               href={buildQrCodeUrl(collectorUrl, 500)}
               target="_blank"
-              download="QR-Thu-Thap-Lien-He.png"
+              download={t("QR-Thu-Thap-Lien-He.png", "Contact-Collector-QR.png")}
               rel="noreferrer"
               className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#1F1A17] py-2 font-semibold text-white hover:bg-stone-800"
             >
-              <Download size={13} /> Tải mã QR
+              <Download size={13} /> {t("Tải mã QR", "Download QR")}
             </a>
           </div>
         </div>
@@ -1007,13 +1262,13 @@ export default function CollectContactsPage() {
       <Modal
         isOpen={isPreviewModalOpen}
         onClose={() => setIsPreviewModalOpen(false)}
-        title="Xem trước giao diện khách mời"
+        title={t("Xem trước giao diện khách mời", "Guest Form Preview")}
         size="sm"
       >
         <div className="overflow-hidden rounded-2xl border border-stone-200 bg-white">
           <img
             src={heroWedding}
-            alt="Cover"
+            alt={t("Ảnh bìa", "Cover")}
             className="h-32 w-full object-cover"
           />
           <div className="space-y-3.5 p-5 text-xs">
@@ -1029,7 +1284,7 @@ export default function CollectContactsPage() {
               </p>
             </div>
 
-            {fields
+            {localizedFields
               .filter((f) => f.enabled)
               .map((f) => (
                 <div key={f.key} className="space-y-1">
@@ -1039,7 +1294,10 @@ export default function CollectContactsPage() {
                   <input
                     type="text"
                     disabled
-                    placeholder={`Nhập ${f.label.toLowerCase()}...`}
+                    placeholder={t(
+                      `Nhập ${f.label.toLowerCase()}...`,
+                      `Enter ${f.label.toLowerCase()}...`
+                    )}
                     className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs"
                   />
                 </div>
@@ -1050,7 +1308,7 @@ export default function CollectContactsPage() {
               onClick={() => setIsPreviewModalOpen(false)}
               className="w-full rounded-xl bg-[#1F1A17] py-2.5 text-xs font-semibold text-white shadow-xs"
             >
-              Gửi thông tin (Xem trước)
+              {t("Gửi thông tin (Xem trước)", "Submit Info (Preview)")}
             </button>
           </div>
         </div>

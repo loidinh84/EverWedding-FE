@@ -100,6 +100,8 @@ export const RSVP_STATUS_OPTIONS = [
     value: "pending",
     label: "Chờ phản hồi",
     labelEn: "Pending",
+    shortLabel: "Chờ phản hồi",
+    shortLabelEn: "Pending",
     badgeClass: "bg-stone-100 text-stone-700",
   },
   {
@@ -206,13 +208,239 @@ export const RSVP_DEFAULT_SETTINGS = {
     "Thank you for your RSVP! Your presence is the greatest gift to our families.",
 };
 
-export function getLocalizedRsvpQuestions(lang = "vi") {
+const INITIAL_QUESTIONS_BY_ID = Object.fromEntries(
+  INITIAL_QUESTIONS.map((q) => [q.id, q])
+);
+
+const INITIAL_QUESTIONS_BY_FIELD_KEY = Object.fromEntries(
+  INITIAL_QUESTIONS.filter((q) => q.fieldKey).map((q) => [q.fieldKey, q])
+);
+
+const QUESTION_TYPE_LABELS = {
+  "Lựa chọn (Có / Không)": {
+    vi: "Lựa chọn (Có / Không)",
+    en: "Single Choice (Yes / No)",
+  },
+  "Single Choice (Yes / No)": {
+    vi: "Lựa chọn (Có / Không)",
+    en: "Single Choice (Yes / No)",
+  },
+  "Số lượng (0 - 10 người)": {
+    vi: "Số lượng (0 - 10 người)",
+    en: "Number (0 - 10 guests)",
+  },
+  "Number (0 - 10 guests)": {
+    vi: "Số lượng (0 - 10 người)",
+    en: "Number (0 - 10 guests)",
+  },
+  "Chọn món (Mặn / Chay / Trẻ em)": {
+    vi: "Chọn món (Mặn / Chay / Trẻ em)",
+    en: "Meal Choice (Standard / Vegetarian / Kids)",
+  },
+  "Meal Choice (Standard / Vegetarian / Kids)": {
+    vi: "Chọn món (Mặn / Chay / Trẻ em)",
+    en: "Meal Choice (Standard / Vegetarian / Kids)",
+  },
+  "Chọn thực đơn (Mặn / Chay)": {
+    vi: "Chọn thực đơn (Mặn / Chay)",
+    en: "Meal Choice (Standard / Vegetarian)",
+  },
+  "Meal Choice (Standard / Vegetarian)": {
+    vi: "Chọn thực đơn (Mặn / Chay)",
+    en: "Meal Choice (Standard / Vegetarian)",
+  },
+  "Số lượng người": {
+    vi: "Số lượng người",
+    en: "Guest Count",
+  },
+  "Guest Count": {
+    vi: "Số lượng người",
+    en: "Guest Count",
+  },
+  "Văn bản ngắn": {
+    vi: "Văn bản ngắn",
+    en: "Short Text",
+  },
+  "Short Text": {
+    vi: "Văn bản ngắn",
+    en: "Short Text",
+  },
+  "Văn bản nhiều dòng": {
+    vi: "Văn bản nhiều dòng",
+    en: "Long Text",
+  },
+  "Long Text": {
+    vi: "Văn bản nhiều dòng",
+    en: "Long Text",
+  },
+  "Điền văn bản tự do": {
+    vi: "Điền văn bản tự do",
+    en: "Free Text",
+  },
+  "Free Text": {
+    vi: "Điền văn bản tự do",
+    en: "Free Text",
+  },
+};
+
+const CUSTOM_QUESTION_DESC_VI = "Câu hỏi tùy chỉnh cho khách mời";
+const CUSTOM_QUESTION_DESC_EN = "Custom question for guests";
+
+function arraysEqual(a, b) {
+  if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length) {
+    return false;
+  }
+  return a.every((item, index) => item === b[index]);
+}
+
+export function getLocalizedRsvpQuestionType(type, lang = "vi", typeEn = "") {
   const isEnglish = lang === "en";
-  return INITIAL_QUESTIONS.map((q) => ({
-    ...q,
-    title: isEnglish ? q.titleEn || q.title : q.title,
-    type: isEnglish ? q.typeEn || q.type : q.type,
-    desc: isEnglish ? q.descEn || q.desc : q.desc,
-    followUps: isEnglish ? q.followUpsEn || q.followUps : q.followUps,
+  const mapped = QUESTION_TYPE_LABELS[type];
+  if (mapped) {
+    return isEnglish ? mapped.en : mapped.vi;
+  }
+  return isEnglish ? typeEn || type : type;
+}
+
+export function getLocalizedRsvpQuestionTypes(lang = "vi") {
+  const isEnglish = lang === "en";
+  return RSVP_QUESTION_TYPES.map((item) => ({
+    ...item,
+    label: isEnglish ? item.labelEn || item.label : item.label,
   }));
+}
+
+export function getLocalizedRsvpQuestion(question, lang = "vi") {
+  const isEnglish = lang === "en";
+  const preset =
+    INITIAL_QUESTIONS_BY_ID[question?.id] ||
+    (question?.fieldKey ? INITIAL_QUESTIONS_BY_FIELD_KEY[question.fieldKey] : null);
+
+  const rawTitle = question?.title || "";
+  const isDefaultTitle =
+    !rawTitle ||
+    (preset && (rawTitle === preset.title || rawTitle === preset.titleEn));
+
+  const rawDesc = question?.desc || "";
+  const isDefaultDesc =
+    !rawDesc ||
+    (preset && (rawDesc === preset.desc || rawDesc === preset.descEn));
+  const isCustomDefaultDesc =
+    rawDesc === CUSTOM_QUESTION_DESC_VI || rawDesc === CUSTOM_QUESTION_DESC_EN;
+
+  const rawFollowUps = Array.isArray(question?.followUps) ? question.followUps : [];
+  const isDefaultFollowUps =
+    preset &&
+    (arraysEqual(rawFollowUps, preset.followUps) ||
+      arraysEqual(rawFollowUps, preset.followUpsEn));
+
+  let localizedDesc = isEnglish ? question?.descEn || rawDesc : rawDesc;
+  if (isDefaultDesc && preset) {
+    localizedDesc = isEnglish ? preset.descEn : preset.desc;
+  } else if (isCustomDefaultDesc) {
+    localizedDesc = isEnglish ? CUSTOM_QUESTION_DESC_EN : CUSTOM_QUESTION_DESC_VI;
+  }
+
+  let localizedFollowUps = isEnglish
+    ? question?.followUpsEn || rawFollowUps
+    : rawFollowUps;
+  if (isDefaultFollowUps && preset) {
+    localizedFollowUps = isEnglish ? preset.followUpsEn : preset.followUps;
+  }
+
+  return {
+    ...question,
+    title:
+      isDefaultTitle && preset
+        ? isEnglish
+          ? preset.titleEn
+          : preset.title
+        : isEnglish
+          ? question?.titleEn || rawTitle
+          : rawTitle,
+    type: getLocalizedRsvpQuestionType(
+      question?.type || preset?.type || "",
+      lang,
+      question?.typeEn || preset?.typeEn || ""
+    ),
+    desc: localizedDesc,
+    followUps: localizedFollowUps,
+  };
+}
+
+export function getLocalizedRsvpQuestions(lang = "vi", questions = INITIAL_QUESTIONS) {
+  const list =
+    Array.isArray(questions) && questions.length > 0 ? questions : INITIAL_QUESTIONS;
+  return list.map((q) => getLocalizedRsvpQuestion(q, lang));
+}
+
+export function getLocalizedRsvpStatusLabel(answer, lang = "vi") {
+  const isEnglish = lang === "en";
+  const rawStatus = String(answer?.status || "").trim();
+  const matched = RSVP_STATUS_OPTIONS.find(
+    (opt) =>
+      opt.value === rawStatus ||
+      opt.label === rawStatus ||
+      opt.labelEn === rawStatus ||
+      opt.shortLabel === rawStatus ||
+      opt.shortLabelEn === rawStatus
+  );
+  if (matched) {
+    return isEnglish ? matched.labelEn : matched.label;
+  }
+  if (!rawStatus) {
+    if (answer?.attending === true) {
+      return isEnglish ? "Joyfully Attending" : "Vui vẻ nhận lời tham dự";
+    }
+    if (answer?.attending === false) {
+      return isEnglish ? "Regretfully Declining" : "Rất tiếc không thể tham dự";
+    }
+    return isEnglish ? "Pending" : "Chờ phản hồi";
+  }
+  return rawStatus;
+}
+
+export function getLocalizedRsvpMealLabel(meal, lang = "vi") {
+  const isEnglish = lang === "en";
+  const rawMeal = String(meal || "").trim();
+  if (!rawMeal) return "—";
+  const matched = RSVP_MEAL_OPTIONS.find(
+    (opt) =>
+      opt.value === rawMeal ||
+      opt.label === rawMeal ||
+      opt.labelEn === rawMeal
+  );
+  if (matched) {
+    return isEnglish ? matched.labelEn : matched.label;
+  }
+  return rawMeal;
+}
+
+export function getLocalizedRsvpAllergyLabel(allergy, lang = "vi") {
+  const isEnglish = lang === "en";
+  const raw = String(allergy || "").trim();
+  if (!raw || raw === "Không" || raw === "None") {
+    return isEnglish ? "None" : "Không";
+  }
+  return raw;
+}
+
+export function resolveLocalizedRsvpThankYou(rawValue, lang = "vi") {
+  const isEnglish = lang === "en";
+  const targetDefault = isEnglish
+    ? RSVP_DEFAULT_SETTINGS.thankYouMessageEn
+    : RSVP_DEFAULT_SETTINGS.thankYouMessage;
+  if (rawValue === undefined || rawValue === null) {
+    return targetDefault;
+  }
+  const knownDefaults = [
+    RSVP_DEFAULT_SETTINGS.thankYouMessage,
+    RSVP_DEFAULT_SETTINGS.thankYouMessageEn,
+    "Cảm ơn bạn đã phản hồi!",
+    "Thank you for your RSVP!",
+  ];
+  if (knownDefaults.includes(rawValue)) {
+    return targetDefault;
+  }
+  return rawValue;
 }
