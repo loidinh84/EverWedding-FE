@@ -14,6 +14,11 @@ export const PROMO_CONFIG = Object.freeze({
       discountPercent: 10,
       label: "Mã bạn bè (-10%)",
     },
+    EVERWED10: {
+      code: "EVERWED10",
+      discountPercent: 10,
+      label: "Ưu đãi EverWedding (-10%)",
+    },
   },
 });
 
@@ -266,6 +271,11 @@ const PRICING_DATA_EN = Object.freeze({
         code: "EVERWEB10",
         discountPercent: 10,
         label: "Friends Referral (-10%)",
+      },
+      EVERWED10: {
+        code: "EVERWED10",
+        discountPercent: 10,
+        label: "EverWedding Welcome (-10%)",
       },
     },
   },
