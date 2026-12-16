@@ -48,6 +48,9 @@ const InvitationsStudioPage = lazy(() =>
   import("./pages/features/InvitationsStudioPage")
 );
 const GuestListPage = lazy(() => import("./pages/features/GuestListPage"));
+const SeatingChartPage = lazy(() =>
+  import("./pages/features/SeatingChartPage")
+);
 const AdminDashboardPage = lazy(() =>
   import("./pages/admin/AdminDashboardPage")
 );
@@ -159,6 +162,10 @@ function App() {
             element={<InvitationsStudioPage />}
           />
           <Route path={ROUTE_PATHS.GUEST_LIST} element={<GuestListPage />} />
+          <Route
+            path={ROUTE_PATHS.SEATING_CHART}
+            element={<SeatingChartPage />}
+          />
           <Route
             path="/dashboard"
             element={<Navigate to={ROUTE_PATHS.EVENT_HUB} replace />}

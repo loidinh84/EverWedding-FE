@@ -814,14 +814,7 @@ export default function GuestListPage() {
           </button>
           <button
             type="button"
-            onClick={() =>
-              toast.info(
-                t(
-                  "Tính năng Sơ đồ bàn tiệc đang được hoàn thiện ở Sprint 5. Bạn vẫn có thể gán bàn trực tiếp ở cột Bàn tiệc bên dưới!",
-                  "Seating Chart is being finalized in Sprint 5. You can still assign tables directly in the Table column below!"
-                )
-              )
-            }
+            onClick={() => navigate(ROUTE_PATHS.SEATING_CHART)}
             className="inline-flex items-center gap-1.5 rounded-full border border-stone-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-stone-700 hover:border-[#1F1A17] hover:bg-stone-50 transition cursor-pointer"
           >
             <Map size={13} /> {t("Sơ đồ bàn tiệc →", "Seating Chart →")}
