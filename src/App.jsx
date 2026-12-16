@@ -53,6 +53,9 @@ const AdminDashboardPage = lazy(() =>
 );
 const UnauthorizedPage = lazy(() => import("./pages/errors/UnauthorizedPage"));
 const NotFoundPage = lazy(() => import("./pages/errors/NotFoundPage"));
+const WeddingAssistantChatbot = lazy(() =>
+  import("./components/chat/WeddingAssistantChatbot")
+);
 
 function PageLoader() {
   const { t } = useLanguage();
@@ -90,8 +93,9 @@ function HomeRoute() {
 
 function App() {
   return (
-    <Suspense fallback={<PageLoader />}>
-      <Routes>
+    <>
+      <Suspense fallback={<PageLoader />}>
+        <Routes>
         <Route path={ROUTE_PATHS.HOME} element={<HomeRoute />} />
         <Route path={ROUTE_PATHS.INVITATION} element={<InvitationPreview />} />
         <Route
@@ -176,8 +180,12 @@ function App() {
         </Route>
 
         <Route path="*" element={<NotFoundPage />} />
-      </Routes>
-    </Suspense>
+        </Routes>
+      </Suspense>
+      <Suspense fallback={null}>
+        <WeddingAssistantChatbot />
+      </Suspense>
+    </>
   );
 }
 

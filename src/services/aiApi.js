@@ -1,0 +1,83 @@
+import api from "./api";
+
+export const aiApi = {
+  async chat(payload, config = {}) {
+    const startedAt = Date.now();
+    const response = await api.post("/ai/chat", payload, config);
+    const data = response.data?.data ?? response.data;
+    if (data && typeof data === "object") {
+      return {
+        ...data,
+        latencyMs:
+          typeof data.latencyMs === "number" && data.latencyMs > 0
+            ? data.latencyMs
+            : Date.now() - startedAt,
+      };
+    }
+    return data;
+  },
+
+  async sessionChat(payload, config = {}) {
+    const startedAt = Date.now();
+    const response = await api.post("/ai/session-chat", payload, config);
+    const data = response.data?.data ?? response.data;
+    if (data && typeof data === "object") {
+      return {
+        ...data,
+        latencyMs:
+          typeof data.latencyMs === "number" && data.latencyMs > 0
+            ? data.latencyMs
+            : Date.now() - startedAt,
+      };
+    }
+    return data;
+  },
+
+  async getSessions({ weddingId, mode, limit = 30 } = {}) {
+    const params = { limit };
+    if (weddingId) params.weddingId = weddingId;
+    if (mode) params.mode = mode;
+
+    const response = await api.get("/ai/sessions", { params });
+    const data = response.data?.data;
+    return Array.isArray(data) ? data : [];
+  },
+
+  async createSession({ weddingId, weddingSlug, mode = "owner", title } = {}) {
+    const payload = { mode };
+    if (weddingId) payload.weddingId = weddingId;
+    if (weddingSlug) payload.weddingSlug = weddingSlug;
+    if (title) payload.title = title;
+
+    const response = await api.post("/ai/sessions", payload);
+    return response.data?.data ?? response.data;
+  },
+
+  async getSessionDetail(sessionId) {
+    const response = await api.get(`/ai/sessions/${sessionId}`);
+    return response.data?.data ?? response.data;
+  },
+
+  async deleteSession(sessionId) {
+    const response = await api.delete(`/ai/sessions/${sessionId}`);
+    return response.data;
+  },
+
+  async clearAllSessions({ weddingId } = {}) {
+    const params = weddingId ? { weddingId } : {};
+    const response = await api.delete("/ai/sessions", { params });
+    return response.data;
+  },
+
+  async getSystemPrompt({ weddingId, weddingSlug, mode } = {}) {
+    const params = {};
+    if (weddingId) params.weddingId = weddingId;
+    if (weddingSlug) params.weddingSlug = weddingSlug;
+    if (mode) params.mode = mode;
+
+    const response = await api.get("/ai/prompt", { params });
+    return response.data?.data ?? response.data;
+  },
+};
+
+export default aiApi;
