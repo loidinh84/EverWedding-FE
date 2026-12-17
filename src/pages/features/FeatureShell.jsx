@@ -22,6 +22,9 @@ function getFeatureMeta(title = "", isEnglish = false) {
   if (t.includes("quà") || t.includes("registry")) {
     return { badge: isEnglish ? "REGISTRY+" : "QUÀ MỪNG+" };
   }
+  if (t.includes("ngân sách") || t.includes("budget")) {
+    return { badge: isEnglish ? "BUDGET+" : "NGÂN SÁCH+" };
+  }
   if (t.includes("lưu trú") || t.includes("di chuyển") || t.includes("travel")) {
     return { badge: isEnglish ? "TRAVEL+" : "LƯU TRÚ+" };
   }

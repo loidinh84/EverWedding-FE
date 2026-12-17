@@ -56,6 +56,7 @@ const RELEASED_SPRINT3_ROUTES = new Set([
   ROUTE_PATHS.RSVP_BUILDER,
   ROUTE_PATHS.GUEST_LIST,
   ROUTE_PATHS.SEATING_CHART,
+  ROUTE_PATHS.BUDGET,
   ROUTE_PATHS.MESSAGING,
 ]);
 
@@ -174,15 +175,17 @@ const FEATURE_TILES = [
   // Hàng 4: Hậu cần & Kỷ niệm (Sprint 5)
   {
     key: "registry",
-    label: "Quà mừng",
-    labelEn: "Registry",
+    label: "Quà & Ngân sách",
+    labelEn: "Registry & Budget",
+    badge: "Mới",
+    badgeEn: "New",
     icon: Gift,
     bg: "bg-gradient-to-br from-rose-500 to-pink-600 text-white",
-    route: ROUTE_PATHS.REGISTRY,
+    route: ROUTE_PATHS.BUDGET,
     subItems: [
+      { label: "Quản lý ngân sách cưới", labelEn: "Wedding Budget", route: ROUTE_PATHS.BUDGET },
       { label: "Quản lý Quà mừng", labelEn: "Manage Registry", route: ROUTE_PATHS.REGISTRY },
       { label: "Quỹ mừng cưới & VietQR", labelEn: "Cash Funds & VietQR", route: ROUTE_PATHS.REGISTRY },
-      { label: "Quỹ cưới & Ngân sách", labelEn: "Wedding Fund & Budget", route: ROUTE_PATHS.REGISTRY },
     ],
   },
   {
