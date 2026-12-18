@@ -57,6 +57,7 @@ const RELEASED_SPRINT3_ROUTES = new Set([
   ROUTE_PATHS.GUEST_LIST,
   ROUTE_PATHS.SEATING_CHART,
   ROUTE_PATHS.BUDGET,
+  ROUTE_PATHS.REGISTRY,
   ROUTE_PATHS.MESSAGING,
 ]);
 
@@ -184,8 +185,9 @@ const FEATURE_TILES = [
     route: ROUTE_PATHS.BUDGET,
     subItems: [
       { label: "Quản lý ngân sách cưới", labelEn: "Wedding Budget", route: ROUTE_PATHS.BUDGET },
-      { label: "Quản lý Quà mừng", labelEn: "Manage Registry", route: ROUTE_PATHS.REGISTRY },
-      { label: "Quỹ mừng cưới & VietQR", labelEn: "Cash Funds & VietQR", route: ROUTE_PATHS.REGISTRY },
+      { label: "Quản lý Quà mừng", labelEn: "Manage Registry", route: ROUTE_PATHS.REGISTRY, state: { initialTab: "manage" } },
+      { label: "Quỹ mừng cưới & VietQR", labelEn: "Cash Funds & VietQR", route: ROUTE_PATHS.REGISTRY, state: { initialTab: "shop", openQr: true } },
+      { label: "Sổ vàng & Cảm ơn", labelEn: "Gift Ledger & Thank You", route: ROUTE_PATHS.REGISTRY, state: { initialTab: "track" } },
     ],
   },
   {
