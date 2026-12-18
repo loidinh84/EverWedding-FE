@@ -8,6 +8,7 @@ import {
   ChevronDown,
   Contact,
   Copy,
+  Crown,
   ExternalLink,
   FileText,
   Gift,
@@ -595,6 +596,20 @@ export default function EventHubPage() {
                     >
                       <Settings size={15} className="text-stone-500" />
                       {t("Cài đặt sự kiện", "Event Settings")}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIsMenuOpen(false);
+                        const targetUrl = wedding?.id
+                          ? `/?weddingId=${encodeURIComponent(wedding.id)}#pricing`
+                          : "/#pricing";
+                        navigate(targetUrl, { state: { wedding } });
+                      }}
+                      className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-[#1F1A17] hover:bg-stone-50"
+                    >
+                      <Crown size={15} className="text-[#C5A059]" />
+                      {t("Gói trải nghiệm & Đơn hàng", "Plans & Activation Orders")}
                     </button>
                     <button
                       type="button"
