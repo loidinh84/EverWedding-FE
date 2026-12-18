@@ -1,25 +1,33 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   ArrowRight,
+  CalendarHeart,
   Check,
   CheckCircle2,
   ChevronDown,
+  Clock,
   Copy,
   Crown,
   Gift,
+  Loader2,
   Minus,
   QrCode,
+  Receipt,
+  RefreshCw,
   ShieldCheck,
   Sparkles,
   Tag,
   Zap,
 } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { Modal, useToast } from "../../components/common";
 import { ROUTE_PATHS } from "../../constants/roles";
 import { useAuth } from "../../hooks/useAuth";
 import { useLanguage } from "../../hooks/useLanguage";
+import { extractApiError } from "../../services/api";
+import subscriptionApi from "../../services/subscriptionApi";
+import weddingApi from "../../services/weddingApi";
 import {
   BILLING_CYCLES,
   PROMO_CONFIG,
@@ -31,29 +39,251 @@ import {
   saveActiveSubscription,
 } from "../../constants/pricingPlans";
 
+const LOCAL_ORDERS_STORAGE_KEY = "everweb_local_subscription_orders";
+
+function readLocalOrders() {
+  try {
+    const raw = localStorage.getItem(LOCAL_ORDERS_STORAGE_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeLocalOrders(orders) {
+  try {
+    localStorage.setItem(LOCAL_ORDERS_STORAGE_KEY, JSON.stringify(orders.slice(0, 20)));
+  } catch {
+    // ignore storage quota errors
+  }
+}
+
+function getRecentWeddingId() {
+  try {
+    const raw =
+      sessionStorage.getItem("everweb_pending_wedding") ||
+      localStorage.getItem("everweb_recent_wedding");
+    return raw ? JSON.parse(raw)?.id || "" : "";
+  } catch {
+    return "";
+  }
+}
+
+function formatDateTime(value, isEnglish = false) {
+  if (!value) return "—";
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return "—";
+  return d.toLocaleString(isEnglish ? "en-GB" : "vi-VN", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
+function getOrderStatusMeta(status, isEnglish = false) {
+  const normalized = String(status || "pending").toLowerCase();
+  if (normalized === "paid" || normalized === "completed" || normalized === "active") {
+    return {
+      key: "paid",
+      label: isEnglish ? "Paid & Activated" : "Đã thanh toán",
+      badge: "bg-emerald-50 text-emerald-700 border-emerald-200",
+    };
+  }
+  if (normalized === "cancelled" || normalized === "expired" || normalized === "failed") {
+    return {
+      key: "cancelled",
+      label: isEnglish ? "Cancelled" : "Đã hủy",
+      badge: "bg-stone-100 text-stone-600 border-stone-200",
+    };
+  }
+  return {
+    key: "pending",
+    label: isEnglish ? "Pending Payment" : "Chờ thanh toán",
+    badge: "bg-amber-50 text-amber-800 border-amber-200",
+  };
+}
+
 export default function PricingShowcase({ onOpenDashboard }) {
   const navigate = useNavigate();
+  const location = useLocation();
+  const [searchParams] = useSearchParams();
   const toast = useToast();
   const { user, isAuthenticated } = useAuth();
-  const { language, t } = useLanguage();
+  const { language, isEnglish, t } = useLanguage();
 
-  const { promoConfig, billingCycles, plans, comparisonGroups, faqs } =
-    getLocalizedPricingData(language);
+  const localizedPricing = useMemo(
+    () => getLocalizedPricingData(language),
+    [language]
+  );
+  const {
+    billingCycles,
+    comparisonGroups,
+    faqs,
+  } = localizedPricing;
 
+  const [serverPlansData, setServerPlansData] = useState(null);
   const [billingCycle, setBillingCycle] = useState(BILLING_CYCLES.EVENT.id);
   const [showComparison, setShowComparison] = useState(false);
   const [openFaqIdx, setOpenFaqIdx] = useState(0);
 
-  // Đồng bộ trạng thái gói đang sử dụng (local state cho Landing Showcase)
+  // Per-event & Subscription state
+  const [weddings, setWeddings] = useState([]);
+  const [selectedWeddingId, setSelectedWeddingId] = useState(
+    () =>
+      searchParams.get("weddingId") ||
+      location.state?.wedding?.id ||
+      getRecentWeddingId() ||
+      ""
+  );
   const [activeSub, setActiveSub] = useState(() => getActiveSubscription());
+  const [orders, setOrders] = useState(() => readLocalOrders());
+  const [orderFilter, setOrderFilter] = useState("all"); // all | pending | paid
+  const [loadingOrders, setLoadingOrders] = useState(false);
+  const [showOrdersSection, setShowOrdersSection] = useState(true);
 
   // Checkout Modal State
   const [checkoutPlan, setCheckoutPlan] = useState(null);
+  const [currentOrder, setCurrentOrder] = useState(null);
   const [promoInput, setPromoInput] = useState(PROMO_CONFIG.code);
   const [appliedPromo, setAppliedPromo] = useState(
     PROMO_CONFIG.extraCodes[PROMO_CONFIG.code]
   );
+  const [isCreatingOrder, setIsCreatingOrder] = useState(false);
   const [isActivating, setIsActivating] = useState(false);
+  const [activatingFree, setActivatingFree] = useState(false);
+
+  // Merge live BE plan prices/promos with localized FE plan metadata
+  const plans = useMemo(() => {
+    const serverPlans = Array.isArray(serverPlansData?.plans)
+      ? serverPlansData.plans
+      : [];
+    if (serverPlans.length === 0) return localizedPricing.plans;
+    return localizedPricing.plans.map((plan) => {
+      const remote = serverPlans.find((item) => item.id === plan.id);
+      if (!remote) return plan;
+      return {
+        ...plan,
+        basePrice:
+          remote.basePrice !== undefined ? Number(remote.basePrice) : plan.basePrice,
+      };
+    });
+  }, [localizedPricing, serverPlansData]);
+
+  const promoConfig = useMemo(() => {
+    const basePromo = localizedPricing.promoConfig;
+    const remotePromo = serverPlansData?.defaultPromo;
+    if (!remotePromo?.code) return basePromo;
+    const nextExtra = {
+      ...basePromo.extraCodes,
+      [remotePromo.code]: {
+        ...(basePromo.extraCodes[remotePromo.code] || {}),
+        code: remotePromo.code,
+        discountPercent:
+          remotePromo.discountPercent ?? basePromo.discountPercent,
+        label:
+          remotePromo.label ||
+          basePromo.extraCodes[remotePromo.code]?.label ||
+          `-${remotePromo.discountPercent}%`,
+      },
+    };
+    return {
+      ...basePromo,
+      code: remotePromo.code,
+      discountPercent:
+        remotePromo.discountPercent ?? basePromo.discountPercent,
+      extraCodes: nextExtra,
+    };
+  }, [localizedPricing, serverPlansData]);
+
+  // Fetch public plans once
+  useEffect(() => {
+    let cancelled = false;
+    subscriptionApi
+      .getPublicPlans()
+      .then((data) => {
+        if (!cancelled && data) setServerPlansData(data);
+      })
+      .catch(() => {
+        // Fallback silently to local constants if BE endpoint is unavailable
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  // Fetch user's weddings when authenticated
+  useEffect(() => {
+    if (!isAuthenticated) return undefined;
+    let cancelled = false;
+    weddingApi
+      .getAll()
+      .then((items) => {
+        if (cancelled || !Array.isArray(items)) return;
+        setWeddings(items);
+        setSelectedWeddingId((prev) => {
+          if (prev && items.some((w) => w.id === prev)) return prev;
+          return items[0]?.id || "";
+        });
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [isAuthenticated]);
+
+  const syncSubscriptionFromServer = useCallback(
+    async (weddingIdParam = selectedWeddingId) => {
+      if (!isAuthenticated) return;
+      setLoadingOrders(true);
+      try {
+        const res = await subscriptionApi.getMySubscription(
+          weddingIdParam || null
+        );
+        if (res?.subscription) {
+          saveActiveSubscription(res.subscription);
+          setActiveSub(res.subscription);
+          window.dispatchEvent(new Event("everweb:subscription-updated"));
+        }
+        if (Array.isArray(res?.orders)) {
+          setOrders(res.orders);
+          writeLocalOrders(res.orders);
+        }
+      } catch {
+        // Keep local fallback state if BE subscription routes are not yet deployed
+      } finally {
+        setLoadingOrders(false);
+      }
+    },
+    [isAuthenticated, selectedWeddingId]
+  );
+
+  useEffect(() => {
+    if (!isAuthenticated) return undefined;
+    let cancelled = false;
+    subscriptionApi
+      .getMySubscription(selectedWeddingId || null)
+      .then((res) => {
+        if (cancelled) return;
+        if (res?.subscription) {
+          saveActiveSubscription(res.subscription);
+          setActiveSub(res.subscription);
+          window.dispatchEvent(new Event("everweb:subscription-updated"));
+        }
+        if (Array.isArray(res?.orders)) {
+          setOrders(res.orders);
+          writeLocalOrders(res.orders);
+        }
+      })
+      .catch(() => {
+        // Keep local fallback state if BE subscription routes are not yet deployed
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [isAuthenticated, selectedWeddingId]);
 
   useEffect(() => {
     const syncSub = () => setActiveSub(getActiveSubscription());
@@ -61,6 +291,43 @@ export default function PricingShowcase({ onOpenDashboard }) {
     return () =>
       window.removeEventListener("everweb:subscription-updated", syncSub);
   }, []);
+
+  // Scroll to #pricing when navigated with hash or ?weddingId
+  useEffect(() => {
+    if (location.hash === "#pricing" || searchParams.get("weddingId")) {
+      const el = document.getElementById("pricing");
+      if (el) {
+        setTimeout(() => el.scrollIntoView({ behavior: "smooth" }), 120);
+      }
+    }
+  }, [location.hash, searchParams]);
+
+  const selectedWedding = useMemo(
+    () => weddings.find((w) => w.id === selectedWeddingId) || null,
+    [weddings, selectedWeddingId]
+  );
+
+  const getWeddingLabel = useCallback(
+    (weddingId) => {
+      if (!weddingId) return t("Tài khoản mặc định", "Default account");
+      const found = weddings.find((w) => w.id === weddingId);
+      if (!found) return t("Sự kiện đã chọn", "Selected event");
+      if (found.title) return found.title;
+      if (found.groom_name && found.bride_name) {
+        return `${found.groom_name} & ${found.bride_name}`;
+      }
+      return found.slug || found.id.slice(0, 8);
+    },
+    [weddings, t]
+  );
+
+  const getPlanDisplayName = useCallback(
+    (planId) => {
+      const found = plans.find((p) => p.id === planId);
+      return found?.name || String(planId || "free").toUpperCase();
+    },
+    [plans]
+  );
 
   const handleCopyPromo = (code) => {
     navigator.clipboard?.writeText(code);
@@ -72,25 +339,103 @@ export default function PricingShowcase({ onOpenDashboard }) {
     );
   };
 
-  const handleSelectPlan = (plan) => {
+  const createServerOrder = useCallback(
+    async (plan, cycleId, promoCode, weddingIdValue) => {
+      if (!isAuthenticated) {
+        setCurrentOrder(null);
+        return null;
+      }
+      setIsCreatingOrder(true);
+      try {
+        const order = await subscriptionApi.createOrder({
+          planId: plan.id,
+          cycleId,
+          promoCode: promoCode || null,
+          weddingId: weddingIdValue || null,
+        });
+        setCurrentOrder(order);
+        if (order) {
+          setOrders((prev) => {
+            const next = [order, ...prev.filter((item) => item.id !== order.id)];
+            writeLocalOrders(next);
+            return next;
+          });
+        }
+        return order;
+      } catch (err) {
+        setCurrentOrder(null);
+        const status = err?.response?.status;
+        if (status && status !== 404) {
+          toast.error(
+            extractApiError(
+              err,
+              t("Không thể tạo đơn hàng lúc này.", "Failed to create order.")
+            ).message
+          );
+        }
+        return null;
+      } finally {
+        setIsCreatingOrder(false);
+      }
+    },
+    [isAuthenticated, toast, t]
+  );
+
+  const handleSelectPlan = async (plan) => {
     if (plan.id === "free") {
       if (isAuthenticated) {
-        const sub = {
-          planId: "free",
-          planName: plan.name,
-          cycleId: billingCycle,
-          pricePaid: 0,
-          userEmail: user?.email || null,
-        };
-        saveActiveSubscription(sub);
-        setActiveSub(sub);
-        window.dispatchEvent(new Event("everweb:subscription-updated"));
-        toast.success(
-          t(
-            "Đã kích hoạt Gói Cơ Bản miễn phí!",
-            "Free Basic plan activated!"
-          )
-        );
+        setActivatingFree(true);
+        try {
+          const remoteSub = await subscriptionApi.activateFreePlan({
+            cycleId: billingCycle,
+            weddingId: selectedWeddingId || null,
+          });
+          const nextSub = remoteSub || {
+            planId: "free",
+            planName: plan.name,
+            cycleId: billingCycle,
+            weddingId: selectedWeddingId || null,
+            pricePaid: 0,
+            status: "active",
+            userEmail: user?.email || null,
+          };
+          saveActiveSubscription(nextSub);
+          setActiveSub(nextSub);
+          window.dispatchEvent(new Event("everweb:subscription-updated"));
+          toast.success(
+            t(
+              "Đã kích hoạt Gói Cơ Bản miễn phí!",
+              "Free Basic plan activated!"
+            )
+          );
+          navigate(ROUTE_PATHS.EVENT_HUB, {
+            state: selectedWedding ? { wedding: selectedWedding } : undefined,
+          });
+        } catch {
+          const fallbackSub = {
+            planId: "free",
+            planName: plan.name,
+            cycleId: billingCycle,
+            weddingId: selectedWeddingId || null,
+            pricePaid: 0,
+            status: "active",
+            userEmail: user?.email || null,
+          };
+          saveActiveSubscription(fallbackSub);
+          setActiveSub(fallbackSub);
+          window.dispatchEvent(new Event("everweb:subscription-updated"));
+          toast.success(
+            t(
+              "Đã kích hoạt Gói Cơ Bản miễn phí!",
+              "Free Basic plan activated!"
+            )
+          );
+          navigate(ROUTE_PATHS.EVENT_HUB, {
+            state: selectedWedding ? { wedding: selectedWedding } : undefined,
+          });
+        } finally {
+          setActivatingFree(false);
+        }
       } else if (onOpenDashboard) {
         onOpenDashboard();
       } else {
@@ -102,8 +447,8 @@ export default function PricingShowcase({ onOpenDashboard }) {
     if (!isAuthenticated) {
       toast.info(
         t(
-          "Vui lòng đăng nhập để nâng cấp gói dịch vụ.",
-          "Please log in to upgrade your plan."
+          "Vui lòng đăng nhập để tạo đơn nâng cấp gói dịch vụ.",
+          "Please log in to create an upgrade order."
         )
       );
       navigate(ROUTE_PATHS.LOGIN, { state: { from: "/#pricing" } });
@@ -113,22 +458,48 @@ export default function PricingShowcase({ onOpenDashboard }) {
     setPromoInput(promoConfig.code);
     setAppliedPromo(promoConfig.extraCodes[promoConfig.code]);
     setCheckoutPlan(plan);
+    setCurrentOrder(null);
+    await createServerOrder(
+      plan,
+      billingCycle,
+      promoConfig.code,
+      selectedWeddingId
+    );
   };
 
-  const handleApplyPromoCode = (e) => {
+  const handleOpenPendingOrder = (order) => {
+    const targetPlan =
+      plans.find((p) => p.id === order.plan_id) || plans[1] || plans[0];
+    setCheckoutPlan(targetPlan);
+    setCurrentOrder(order);
+    if (order.cycle_id) setBillingCycle(order.cycle_id);
+    if (order.wedding_id) setSelectedWeddingId(order.wedding_id);
+    if (order.promo_code && promoConfig.extraCodes[order.promo_code]) {
+      setPromoInput(order.promo_code);
+      setAppliedPromo(promoConfig.extraCodes[order.promo_code]);
+    } else {
+      setPromoInput(order.promo_code || "");
+      setAppliedPromo(null);
+    }
+  };
+
+  const handleApplyPromoCode = async (e) => {
     e?.preventDefault();
     const normalized = promoInput.trim().toUpperCase();
     if (!normalized) {
       setAppliedPromo(null);
       toast.info(t("Đã bỏ mã giảm giá.", "Promo code removed."));
+      if (checkoutPlan) {
+        await createServerOrder(checkoutPlan, billingCycle, null, selectedWeddingId);
+      }
       return;
     }
     const found = promoConfig.extraCodes[normalized];
     if (!found) {
       toast.error(
         t(
-          `Mã "${normalized}" không hợp lệ. Thử dùng mã ${promoConfig.code} để giảm 25%!`,
-          `Code "${normalized}" is invalid. Try ${promoConfig.code} for 25% off!`
+          `Mã "${normalized}" không hợp lệ. Thử dùng mã ${promoConfig.code} để giảm ${promoConfig.discountPercent}%!`,
+          `Code "${normalized}" is invalid. Try ${promoConfig.code} for ${promoConfig.discountPercent}% off!`
         )
       );
       return;
@@ -140,10 +511,51 @@ export default function PricingShowcase({ onOpenDashboard }) {
         `Applied code ${found.code} (${found.label})!`
       )
     );
+    if (checkoutPlan) {
+      await createServerOrder(
+        checkoutPlan,
+        billingCycle,
+        found.code,
+        selectedWeddingId
+      );
+    }
+  };
+
+  const handleChangeCheckoutWedding = async (nextWeddingId) => {
+    setSelectedWeddingId(nextWeddingId);
+    if (checkoutPlan) {
+      await createServerOrder(
+        checkoutPlan,
+        billingCycle,
+        appliedPromo?.code || null,
+        nextWeddingId
+      );
+    }
   };
 
   const checkoutPricing = useMemo(() => {
     if (!checkoutPlan) return null;
+    if (currentOrder) {
+      const listPrice = Number(currentOrder.original_amount ?? 0);
+      const finalPrice = Number(currentOrder.final_amount ?? 0);
+      const transferNote =
+        currentOrder.transfer_note ||
+        `EVERWEDDING ${checkoutPlan.id.toUpperCase()} ${currentOrder.order_code || ""}`.trim();
+      return {
+        listPrice,
+        discountPercent: Number(currentOrder.discount_percent ?? 0),
+        finalPrice,
+        savedAmount: Math.max(0, listPrice - finalPrice),
+        transferNote,
+        orderCode: currentOrder.order_code || null,
+        qrUrl:
+          currentOrder.qr_url ||
+          `https://img.vietqr.io/image/VCB-1028472918-compact2.png?amount=${finalPrice}&addInfo=${encodeURIComponent(
+            transferNote
+          )}&accountName=${encodeURIComponent("EVERWEDDING VIETNAM")}`,
+        isServerBacked: Boolean(currentOrder.id && !String(currentOrder.id).startsWith("local-")),
+      };
+    }
 
     const listPrice = getCyclePrice(checkoutPlan.basePrice, billingCycle);
     const discountPercent = appliedPromo?.discountPercent || 0;
@@ -164,38 +576,106 @@ export default function PricingShowcase({ onOpenDashboard }) {
       transferNote,
       orderCode: null,
       qrUrl,
+      isServerBacked: false,
     };
-  }, [checkoutPlan, billingCycle, appliedPromo]);
+  }, [checkoutPlan, currentOrder, billingCycle, appliedPromo]);
 
-  const handleConfirmUpgrade = () => {
+  const handleConfirmUpgrade = async () => {
     if (!checkoutPlan || !checkoutPricing) return;
     setIsActivating(true);
 
     try {
-      const nextSub = {
+      let savedSub = null;
+      let confirmedOrder = null;
+
+      if (
+        isAuthenticated &&
+        currentOrder?.id &&
+        !String(currentOrder.id).startsWith("local-")
+      ) {
+        const res = await subscriptionApi.confirmOrderPayment(currentOrder.id);
+        savedSub = res?.subscription || res;
+        confirmedOrder = res?.order || null;
+      }
+
+      const nextSub = savedSub || {
         planId: checkoutPlan.id,
         planName: checkoutPlan.name,
         cycleId: billingCycle,
+        weddingId: selectedWeddingId || null,
         promoCode: appliedPromo?.code || null,
         discountPercent: checkoutPricing.discountPercent,
         pricePaid: checkoutPricing.finalPrice,
+        status: "active",
         userEmail: user?.email || null,
+      };
+
+      const orderRecord = confirmedOrder || {
+        id: currentOrder?.id || `local-${Date.now()}`,
+        order_code:
+          checkoutPricing.orderCode ||
+          `EW${String(Date.now()).slice(-8)}`,
+        plan_id: checkoutPlan.id,
+        cycle_id: billingCycle,
+        wedding_id: selectedWeddingId || null,
+        promo_code: appliedPromo?.code || null,
+        discount_percent: checkoutPricing.discountPercent,
+        original_amount: checkoutPricing.listPrice,
+        final_amount: checkoutPricing.finalPrice,
+        payment_method: "vietqr",
+        transfer_note: checkoutPricing.transferNote,
+        qr_url: checkoutPricing.qrUrl,
+        status: "paid",
+        paid_at: new Date().toISOString(),
+        created_at: currentOrder?.created_at || new Date().toISOString(),
       };
 
       saveActiveSubscription(nextSub);
       setActiveSub(nextSub);
+      setOrders((prev) => {
+        const next = [
+          orderRecord,
+          ...prev.filter((item) => item.id !== orderRecord.id),
+        ];
+        writeLocalOrders(next);
+        return next;
+      });
       window.dispatchEvent(new Event("everweb:subscription-updated"));
       setCheckoutPlan(null);
+      setCurrentOrder(null);
       toast.success(
         t(
           `Chúc mừng! Đã kích hoạt ${checkoutPlan.name} thành công.`,
           `Congratulations! ${checkoutPlan.name} has been activated.`
         )
       );
+      if (isAuthenticated && checkoutPricing.isServerBacked) {
+        syncSubscriptionFromServer(selectedWeddingId);
+      }
+    } catch (err) {
+      toast.error(
+        extractApiError(
+          err,
+          t(
+            "Không thể xác nhận thanh toán lúc này. Vui lòng thử lại!",
+            "Could not confirm payment right now. Please try again!"
+          )
+        ).message
+      );
     } finally {
       setIsActivating(false);
     }
   };
+
+  const pendingOrdersCount = useMemo(
+    () => orders.filter((o) => getOrderStatusMeta(o.status).key === "pending").length,
+    [orders]
+  );
+
+  const filteredOrders = useMemo(() => {
+    if (orderFilter === "all") return orders;
+    return orders.filter((o) => getOrderStatusMeta(o.status).key === orderFilter);
+  }, [orders, orderFilter]);
 
   return (
     <section
@@ -304,8 +784,84 @@ export default function PricingShowcase({ onOpenDashboard }) {
           </div>
         </motion.div>
 
+        {/* Active Subscription & Event Selector Bar (when signed in) */}
+        {isAuthenticated && (
+          <div className="mt-8 rounded-2xl border border-[#EAE3DB] bg-white px-4 py-3.5 sm:px-5 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-3">
+              <div className="inline-flex items-center gap-2 rounded-xl bg-[#FAF8F5] border border-[#EAE3DB] px-3 py-1.5">
+                <CalendarHeart className="w-4 h-4 text-[#3446EB] shrink-0" />
+                <span className="text-[11px] font-semibold text-[#6B5E52]">
+                  {t("Sự kiện áp dụng:", "Target event:")}
+                </span>
+                {weddings.length > 0 ? (
+                  <select
+                    value={selectedWeddingId}
+                    onChange={(e) => setSelectedWeddingId(e.target.value)}
+                    className="bg-transparent text-xs font-bold text-[#231F1C] outline-none cursor-pointer max-w-[200px] truncate"
+                  >
+                    {weddings.map((w) => (
+                      <option key={w.id} value={w.id}>
+                        {w.title ||
+                          (w.groom_name && w.bride_name
+                            ? `${w.groom_name} & ${w.bride_name}`
+                            : w.slug)}
+                      </option>
+                    ))}
+                  </select>
+                ) : (
+                  <span className="text-xs font-medium text-[#8C7A68]">
+                    {t("Chưa có sự kiện (sẽ gắn theo tài khoản)", "No events yet (account level)")}
+                  </span>
+                )}
+              </div>
+
+              <div className="inline-flex items-center gap-1.5 text-xs">
+                <span className="text-[#6B5E52]">{t("Gói hiện tại:", "Active plan:")}</span>
+                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 font-bold text-emerald-700">
+                  <CheckCircle2 className="w-3 h-3" />
+                  {activeSub?.planName || getPlanDisplayName(activeSub?.planId || "free")}
+                </span>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setShowOrdersSection(true);
+                  document
+                    .getElementById("subscription-orders-panel")
+                    ?.scrollIntoView({ behavior: "smooth", block: "center" });
+                }}
+                className="inline-flex items-center gap-1.5 rounded-full border border-[#DFD7CC] bg-[#FAF8F5] hover:bg-[#F2ECE4] px-3.5 py-1.5 text-xs font-bold text-[#231F1C] transition cursor-pointer"
+              >
+                <Receipt className="w-3.5 h-3.5 text-[#3446EB]" />
+                <span>
+                  {t("Đơn hàng kích hoạt", "Activation Orders")} ({orders.length})
+                </span>
+                {pendingOrdersCount > 0 && (
+                  <span className="rounded-full bg-amber-500 px-1.5 py-0.5 text-[10px] font-extrabold text-white">
+                    {pendingOrdersCount}
+                  </span>
+                )}
+              </button>
+              <button
+                type="button"
+                onClick={() => syncSubscriptionFromServer(selectedWeddingId)}
+                disabled={loadingOrders}
+                className="inline-flex items-center justify-center rounded-full border border-[#EAE3DB] p-2 text-[#6B5E52] hover:bg-[#FAF8F5] hover:text-[#231F1C] disabled:opacity-50 transition cursor-pointer"
+                title={t("Làm mới trạng thái gói & đơn hàng", "Refresh plan & order status")}
+              >
+                <RefreshCw
+                  className={`w-3.5 h-3.5 ${loadingOrders ? "animate-spin" : ""}`}
+                />
+              </button>
+            </div>
+          </div>
+        )}
+
         {/* 3 Pricing Tier Cards */}
-        <div className="mt-12 grid grid-cols-1 lg:grid-cols-3 gap-6 lg:gap-7 items-stretch">
+        <div className="mt-10 grid grid-cols-1 lg:grid-cols-3 gap-6 lg:gap-7 items-stretch">
           {plans.map((plan, index) => {
             const cyclePrice = getCyclePrice(plan.basePrice, billingCycle);
             const finalPrice = calculateDiscountedPrice(
@@ -361,7 +917,7 @@ export default function PricingShowcase({ onOpenDashboard }) {
                   </div>
 
                   {isCurrentPlan ? (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 px-2.5 py-1 text-[11px] font-bold">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/20 text-emerald-500 border border-emerald-500/30 px-2.5 py-1 text-[11px] font-bold">
                       <CheckCircle2 className="w-3 h-3" />
                       {t("Đang dùng", "Active")}
                     </span>
@@ -499,8 +1055,9 @@ export default function PricingShowcase({ onOpenDashboard }) {
                   <motion.button
                     type="button"
                     whileTap={{ scale: 0.97 }}
+                    disabled={plan.id === "free" && activatingFree}
                     onClick={() => handleSelectPlan(plan)}
-                    className={`w-full rounded-2xl py-3.5 px-5 text-xs sm:text-sm font-bold flex items-center justify-center gap-2 transition cursor-pointer shadow-sm ${
+                    className={`w-full rounded-2xl py-3.5 px-5 text-xs sm:text-sm font-bold flex items-center justify-center gap-2 transition cursor-pointer shadow-sm disabled:opacity-60 ${
                       plan.popular
                         ? "bg-[#3446EB] hover:bg-[#2939D6] text-white shadow-indigo-900/40 shadow-lg"
                         : plan.id === "vip"
@@ -509,7 +1066,9 @@ export default function PricingShowcase({ onOpenDashboard }) {
                     }`}
                   >
                     <span>
-                      {isCurrentPlan
+                      {plan.id === "free" && activatingFree
+                        ? t("Đang kích hoạt...", "Activating...")
+                        : isCurrentPlan
                         ? plan.id === "free"
                           ? t("Vào Trung tâm sự kiện", "Open Event Hub")
                           : t("Gia hạn / Đổi chu kỳ", "Renew / Switch cycle")
@@ -522,6 +1081,183 @@ export default function PricingShowcase({ onOpenDashboard }) {
             );
           })}
         </div>
+
+        {/* Subscription & Order Activation Tracker Panel (when authenticated) */}
+        {isAuthenticated && (
+          <div
+            id="subscription-orders-panel"
+            className="mt-12 rounded-3xl border border-[#EAE3DB] bg-white p-5 sm:p-7 shadow-xs"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                <span className="inline-flex h-9 w-9 items-center justify-center rounded-2xl bg-[#3446EB]/10 text-[#3446EB]">
+                  <Receipt className="w-4 h-4" />
+                </span>
+                <div>
+                  <h3 className="text-base font-bold text-[#231F1C]">
+                    {t(
+                      "Theo dõi đơn hàng & kích hoạt gói dịch vụ",
+                      "Subscription Orders & Activation Tracker"
+                    )}
+                  </h3>
+                  <p className="text-xs text-[#6B5E52]">
+                    {t(
+                      "Theo dõi trạng thái chuyển khoản VietQR, mã đơn hàng và kích hoạt gói theo từng sự kiện.",
+                      "Track VietQR transfer status, order codes, and plan activation per event."
+                    )}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                {[
+                  { key: "all", label: t("Tất cả", "All") },
+                  { key: "pending", label: t("Chờ thanh toán", "Pending") },
+                  { key: "paid", label: t("Đã thanh toán", "Paid") },
+                ].map((tab) => (
+                  <button
+                    key={tab.key}
+                    type="button"
+                    onClick={() => setOrderFilter(tab.key)}
+                    className={`rounded-full px-3 py-1 text-xs font-semibold transition cursor-pointer ${
+                      orderFilter === tab.key
+                        ? "bg-[#231F1C] text-white"
+                        : "border border-[#EAE3DB] bg-[#FAF8F5] text-[#6B5E52] hover:text-[#231F1C]"
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  onClick={() => setShowOrdersSection((prev) => !prev)}
+                  className="rounded-full border border-[#EAE3DB] p-1.5 text-[#6B5E52] hover:bg-[#FAF8F5] cursor-pointer"
+                  aria-label={t("Thu gọn / Mở rộng", "Toggle orders panel")}
+                >
+                  <ChevronDown
+                    className={`w-4 h-4 transition-transform ${
+                      showOrdersSection ? "rotate-180" : ""
+                    }`}
+                  />
+                </button>
+              </div>
+            </div>
+
+            {showOrdersSection && (
+              <div className="mt-5">
+                {loadingOrders && orders.length === 0 ? (
+                  <div className="flex items-center justify-center py-8 text-xs text-[#6B5E52] gap-2">
+                    <Loader2 className="w-4 h-4 animate-spin text-[#3446EB]" />
+                    <span>{t("Đang đồng bộ danh sách đơn hàng...", "Syncing your orders...")}</span>
+                  </div>
+                ) : filteredOrders.length === 0 ? (
+                  <div className="rounded-2xl border border-dashed border-[#DFD7CC] bg-[#FAF8F5] py-8 px-4 text-center text-xs text-[#6B5E52]">
+                    {orders.length === 0
+                      ? t(
+                          "Bạn chưa có đơn hàng nâng cấp nào. Hãy chọn gói Pro hoặc VIP phía trên để tạo mã VietQR thanh toán.",
+                          "No upgrade orders yet. Pick a Pro or VIP plan above to generate a VietQR checkout order."
+                        )
+                      : t(
+                          "Không có đơn hàng nào khớp với trạng thái đang lọc.",
+                          "No orders match the selected status filter."
+                        )}
+                  </div>
+                ) : (
+                  <div className="overflow-x-auto">
+                    <table className="w-full min-w-[700px] border-collapse text-left text-xs">
+                      <thead>
+                        <tr className="border-b border-[#EAE3DB] text-[11px] font-bold text-[#8C7A68]">
+                          <th className="py-2.5 pr-3">{t("Mã đơn hàng", "Order Code")}</th>
+                          <th className="px-2.5 py-2.5">{t("Gói & Chu kỳ", "Plan & Cycle")}</th>
+                          <th className="px-2.5 py-2.5">{t("Sự kiện áp dụng", "Event")}</th>
+                          <th className="px-2.5 py-2.5 text-right">{t("Số tiền", "Amount")}</th>
+                          <th className="px-2.5 py-2.5 text-center">{t("Trạng thái", "Status")}</th>
+                          <th className="px-2.5 py-2.5">{t("Thời gian", "Time")}</th>
+                          <th className="py-2.5 pl-2.5 text-right">{t("Thao tác", "Action")}</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-[#F3EEE7]">
+                        {filteredOrders.map((order) => {
+                          const statusMeta = getOrderStatusMeta(order.status, isEnglish);
+                          const cycleLabel =
+                            Object.values(billingCycles).find(
+                              (c) => c.id === order.cycle_id
+                            )?.label || order.cycle_id || "—";
+                          return (
+                            <tr
+                              key={order.id || order.order_code}
+                              className="hover:bg-[#FAF8F5]/70 transition"
+                            >
+                              <td className="py-3 pr-3 font-mono-num font-bold text-[#231F1C]">
+                                {order.order_code || "—"}
+                              </td>
+                              <td className="px-2.5 py-3">
+                                <p className="font-bold text-[#231F1C]">
+                                  {getPlanDisplayName(order.plan_id)}
+                                </p>
+                                <p className="text-[11px] text-[#6B5E52]">
+                                  {cycleLabel}
+                                  {order.promo_code ? ` · ${order.promo_code}` : ""}
+                                </p>
+                              </td>
+                              <td className="px-2.5 py-3 text-[#6B5E52] max-w-[180px] truncate">
+                                {getWeddingLabel(order.wedding_id)}
+                              </td>
+                              <td className="px-2.5 py-3 text-right font-mono-num">
+                                <p className="font-bold text-[#231F1C]">
+                                  {formatVnd(Number(order.final_amount || 0))}
+                                </p>
+                                {Number(order.discount_percent || 0) > 0 && (
+                                  <p className="text-[10px] text-emerald-700 font-semibold">
+                                    -{order.discount_percent}%
+                                  </p>
+                                )}
+                              </td>
+                              <td className="px-2.5 py-3 text-center whitespace-nowrap">
+                                <span
+                                  className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[10px] font-bold ${statusMeta.badge}`}
+                                >
+                                  {statusMeta.key === "paid" ? (
+                                    <CheckCircle2 className="w-3 h-3" />
+                                  ) : (
+                                    <Clock className="w-3 h-3" />
+                                  )}
+                                  {statusMeta.label}
+                                </span>
+                              </td>
+                              <td className="px-2.5 py-3 text-[11px] text-[#6B5E52] whitespace-nowrap">
+                                {formatDateTime(
+                                  order.paid_at || order.created_at,
+                                  isEnglish
+                                )}
+                              </td>
+                              <td className="py-3 pl-2.5 text-right whitespace-nowrap">
+                                {statusMeta.key === "pending" ? (
+                                  <button
+                                    type="button"
+                                    onClick={() => handleOpenPendingOrder(order)}
+                                    className="inline-flex items-center gap-1 rounded-full bg-[#3446EB] hover:bg-[#2939D6] px-3 py-1 text-[11px] font-bold text-white transition cursor-pointer"
+                                  >
+                                    <QrCode className="w-3 h-3" />
+                                    {t("Thanh toán / Xác nhận", "Pay / Confirm")}
+                                  </button>
+                                ) : (
+                                  <span className="text-[11px] font-semibold text-emerald-700">
+                                    {t("Đã kích hoạt", "Activated")}
+                                  </span>
+                                )}
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        )}
 
         {/* Toggle Feature Comparison Table */}
         <div className="mt-12 text-center">
@@ -675,7 +1411,7 @@ export default function PricingShowcase({ onOpenDashboard }) {
         size="lg"
       >
         {checkoutPlan && checkoutPricing && (
-          <div className="space-y-5 text-xs text-stone-700">
+          <div className="space-y-4 text-xs text-stone-700">
             {/* Summary Card */}
             <div className="p-4 rounded-2xl bg-[#FAF8F5] border border-[#EAE3DB] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
@@ -692,6 +1428,14 @@ export default function PricingShowcase({ onOpenDashboard }) {
                     }
                   </span>
                 </p>
+                {checkoutPricing.orderCode && (
+                  <p className="mt-1 text-[11px] text-stone-500">
+                    {t("Mã đơn hàng:", "Order code:")}{" "}
+                    <strong className="font-mono-num text-[#231F1C]">
+                      {checkoutPricing.orderCode}
+                    </strong>
+                  </p>
+                )}
               </div>
               <div className="text-left sm:text-right">
                 {checkoutPricing.savedAmount > 0 && (
@@ -704,6 +1448,31 @@ export default function PricingShowcase({ onOpenDashboard }) {
                 </p>
               </div>
             </div>
+
+            {/* Event selector inside checkout */}
+            {weddings.length > 0 && (
+              <div className="p-3.5 rounded-2xl border border-[#EAE3DB] bg-white flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <label className="font-bold text-stone-800 flex items-center gap-1.5">
+                  <CalendarHeart className="w-3.5 h-3.5 text-[#3446EB]" />
+                  <span>{t("Sự kiện áp dụng gói:", "Apply plan to event:")}</span>
+                </label>
+                <select
+                  value={selectedWeddingId}
+                  onChange={(e) => handleChangeCheckoutWedding(e.target.value)}
+                  disabled={isCreatingOrder || isActivating}
+                  className="rounded-xl border border-stone-300 bg-white px-3 py-1.5 text-xs font-semibold text-stone-900 outline-none focus:border-[#3446EB]"
+                >
+                  {weddings.map((w) => (
+                    <option key={w.id} value={w.id}>
+                      {w.title ||
+                        (w.groom_name && w.bride_name
+                          ? `${w.groom_name} & ${w.bride_name}`
+                          : w.slug)}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
 
             {/* Promo Code Form */}
             <form
@@ -724,7 +1493,8 @@ export default function PricingShowcase({ onOpenDashboard }) {
                 />
                 <button
                   type="submit"
-                  className="rounded-xl bg-[#231F1C] hover:bg-black text-white px-4 py-2 font-bold cursor-pointer transition"
+                  disabled={isCreatingOrder}
+                  className="rounded-xl bg-[#231F1C] hover:bg-black disabled:opacity-60 text-white px-4 py-2 font-bold cursor-pointer transition"
                 >
                   {t("Áp dụng", "Apply")}
                 </button>
@@ -750,12 +1520,21 @@ export default function PricingShowcase({ onOpenDashboard }) {
                   )}
                 </span>
               </div>
-              <div className="inline-block p-3 rounded-2xl bg-[#FAF8F5] border border-[#EAE3DB]">
-                <img
-                  src={checkoutPricing.qrUrl}
-                  alt="Mã VietQR thanh toán EverWedding"
-                  className="w-44 h-44 object-contain mx-auto rounded-lg bg-white p-1.5"
-                />
+              <div className="inline-flex items-center justify-center p-3 rounded-2xl bg-[#FAF8F5] border border-[#EAE3DB] min-w-[200px] min-h-[200px]">
+                {isCreatingOrder ? (
+                  <div className="flex flex-col items-center gap-2 text-stone-500">
+                    <Loader2 className="w-6 h-6 animate-spin text-[#3446EB]" />
+                    <span className="text-[11px]">
+                      {t("Đang tạo đơn hàng & mã VietQR...", "Generating order & VietQR...")}
+                    </span>
+                  </div>
+                ) : (
+                  <img
+                    src={checkoutPricing.qrUrl}
+                    alt="Mã VietQR thanh toán EverWedding"
+                    className="w-44 h-44 object-contain mx-auto rounded-lg bg-white p-1.5"
+                  />
+                )}
               </div>
               <div className="text-[11px] text-stone-600 space-y-1">
                 <p>
@@ -797,11 +1576,15 @@ export default function PricingShowcase({ onOpenDashboard }) {
               </button>
               <button
                 type="button"
-                disabled={isActivating}
+                disabled={isActivating || isCreatingOrder}
                 onClick={handleConfirmUpgrade}
                 className="rounded-xl bg-[#3446EB] hover:bg-[#2939D6] disabled:opacity-60 text-white px-5 py-2.5 font-bold shadow-md transition cursor-pointer inline-flex items-center justify-center gap-2"
               >
-                <CheckCircle2 className="w-4 h-4" />
+                {isActivating ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : (
+                  <CheckCircle2 className="w-4 h-4" />
+                )}
                 <span>
                   {isActivating
                     ? t("Đang kích hoạt gói...", "Activating plan...")
@@ -879,4 +1662,3 @@ function ComparisonCell({ value, highlight = false }) {
     </td>
   );
 }
-

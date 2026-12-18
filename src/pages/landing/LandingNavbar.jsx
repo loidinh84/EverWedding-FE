@@ -18,7 +18,9 @@ import { ROUTE_PATHS } from "../../constants/roles";
 import {
   getActiveSubscription,
   getLocalizedPricingData,
+  saveActiveSubscription,
 } from "../../constants/pricingPlans";
+import subscriptionApi from "../../services/subscriptionApi";
 import { LANGUAGE_OPTIONS } from "../../context/languageContextObject";
 import { useAuth } from "../../hooks/useAuth";
 import { useLanguage } from "../../hooks/useLanguage";
@@ -46,6 +48,23 @@ export default function LandingNavbar({ onOpenDashboard }) {
     return () =>
       window.removeEventListener("everweb:subscription-updated", syncSub);
   }, []);
+
+  useEffect(() => {
+    if (!isAuthenticated) return undefined;
+    let cancelled = false;
+    subscriptionApi
+      .getMySubscription()
+      .then((res) => {
+        if (!cancelled && res?.subscription) {
+          saveActiveSubscription(res.subscription);
+          setActiveSub(res.subscription);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [isAuthenticated]);
 
   const initials = (user?.full_name || user?.email || "U")
     .slice(0, 1)
