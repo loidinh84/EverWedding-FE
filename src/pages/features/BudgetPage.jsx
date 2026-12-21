@@ -21,6 +21,15 @@ import { Modal, useToast } from "../../components/common";
 import { useLanguage } from "../../hooks/useLanguage";
 import { extractApiError } from "../../services/api";
 import budgetApi from "../../services/budgetApi";
+import {
+  formatMoneyInput,
+  formatVnd,
+  getAlertVisuals,
+  getBudgetStatusMeta as getStatusMeta,
+  isExpenseOverdue,
+  parseMoneyInput,
+  projectCategoryExpenseImpact,
+} from "../../utils/budgetHelpers";
 import FeatureShell from "./FeatureShell";
 import { useCurrentWedding } from "./useCurrentWedding";
 
@@ -50,7 +59,7 @@ const DEFAULT_TIER_FALLBACK = [
     id: "economy",
     label: "Gói Tiết Kiệm & Ấm Cúng",
     labelEn: "Intimate & Budget-Smart",
-    defaultBudgetVnd: 150_000_000,
+    defaultBudgetVnd: 200_000_000,
     description: "Tối ưu cho tiệc 150–250 khách, tập trung vào sảnh tiệc & thực đơn.",
     descriptionEn: "Optimized for 150–250 guests, focused on venue & catering.",
   },
@@ -58,7 +67,7 @@ const DEFAULT_TIER_FALLBACK = [
     id: "standard",
     label: "Gói Tiêu Chuẩn Việt Nam",
     labelEn: "Standard Vietnamese Wedding",
-    defaultBudgetVnd: 300_000_000,
+    defaultBudgetVnd: 350_000_000,
     description: "Cân bằng toàn diện 8 hạng mục cưới phổ biến kèm 12% dự phòng.",
     descriptionEn: "Balanced 8-category breakdown with 12% contingency reserve.",
   },
@@ -66,29 +75,11 @@ const DEFAULT_TIER_FALLBACK = [
     id: "luxury",
     label: "Gói Cao Cấp & Sang Trọng",
     labelEn: "Luxury & Premium",
-    defaultBudgetVnd: 600_000_000,
+    defaultBudgetVnd: 700_000_000,
     description: "Tăng tỷ trọng trang trí hoa tươi, phóng sự cưới và trải nghiệm khách mời.",
     descriptionEn: "Higher allocation for floral decor, film coverage, and guest experience.",
   },
 ];
-
-function parseMoneyInput(value) {
-  if (typeof value === "number") return Number.isFinite(value) ? Math.max(0, Math.round(value)) : 0;
-  const cleaned = String(value || "").replace(/[^\d]/g, "");
-  return cleaned ? Number(cleaned) : 0;
-}
-
-function formatMoneyInput(value) {
-  const num = parseMoneyInput(value);
-  return num > 0 ? num.toLocaleString("vi-VN") : "";
-}
-
-function formatVnd(amount, isEnglish = false) {
-  const num = Math.round(Number(amount) || 0);
-  return isEnglish
-    ? `${num.toLocaleString("en-US")} VND`
-    : `${num.toLocaleString("vi-VN")} đ`;
-}
 
 function formatDateDisplay(value, isEnglish = false) {
   if (!value) return "—";
@@ -106,67 +97,6 @@ function toDateInputValue(value) {
   const d = new Date(value);
   if (Number.isNaN(d.getTime())) return "";
   return d.toISOString().slice(0, 10);
-}
-
-function isExpenseOverdue(expense) {
-  if (!expense?.due_date || expense.payment_status === "paid") return false;
-  const due = new Date(expense.due_date);
-  if (Number.isNaN(due.getTime())) return false;
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  due.setHours(0, 0, 0, 0);
-  return due < today;
-}
-
-function getStatusMeta(status, isEnglish = false) {
-  const normalized = status === "partial" ? "deposit" : status || "unpaid";
-  if (normalized === "paid") {
-    return {
-      key: "paid",
-      label: isEnglish ? "Paid" : "Đã tất toán",
-      badge: "bg-emerald-50 text-emerald-800 border-emerald-200",
-    };
-  }
-  if (normalized === "deposit") {
-    return {
-      key: "deposit",
-      label: isEnglish ? "Deposited" : "Đã cọc",
-      badge: "bg-amber-50 text-amber-800 border-amber-200",
-    };
-  }
-  return {
-    key: "unpaid",
-    label: isEnglish ? "Unpaid" : "Chưa trả",
-    badge: "bg-stone-100 text-stone-700 border-stone-200",
-  };
-}
-
-function getAlertVisuals(alertLevel) {
-  if (alertLevel === "exceeded") {
-    return {
-      bar: "bg-rose-500",
-      text: "text-rose-600",
-      border: "border-rose-300",
-      softBg: "bg-rose-50",
-      badge: "bg-rose-100 text-rose-700 border-rose-200",
-    };
-  }
-  if (alertLevel === "warning") {
-    return {
-      bar: "bg-amber-400",
-      text: "text-amber-600",
-      border: "border-amber-300",
-      softBg: "bg-amber-50",
-      badge: "bg-amber-100 text-amber-800 border-amber-200",
-    };
-  }
-  return {
-    bar: "bg-emerald-500",
-    text: "text-emerald-700",
-    border: "border-stone-200",
-    softBg: "bg-emerald-50/70",
-    badge: "bg-emerald-50 text-emerald-700 border-emerald-200",
-  };
 }
 
 /**
@@ -871,42 +801,21 @@ export default function BudgetPage() {
     const cat = categoriesWithExpenses.find((c) => c.id === expForm.category_id);
     if (!cat) return null;
 
-    const nextEst = parseMoneyInput(expForm.estimated_amount);
-    const nextAct = parseMoneyInput(expForm.actual_amount);
-    const nextEff = nextAct > 0 ? nextAct : nextEst;
-    const prevEff =
-      editingExp && editingExp.category_id === cat.id
-        ? editingExp.actual_amount > 0
-          ? editingExp.actual_amount
-          : editingExp.estimated_amount
-        : 0;
-    const projectedSpent = Math.max(0, cat.spentAmount - prevEff + nextEff);
-    const limit = cat.planned_amount || 0;
-    const projectedPercent =
-      limit > 0
-        ? Math.round((projectedSpent / limit) * 1000) / 10
-        : projectedSpent > 0
-          ? 100
-          : 0;
-    const level =
-      projectedPercent >= exceededThreshold
-        ? "exceeded"
-        : projectedPercent >= warningThreshold
-          ? "warning"
-          : "safe";
-
-    return {
-      categoryName: cat.name,
-      limit,
-      projectedSpent,
-      projectedPercent,
-      level,
-    };
+    return projectCategoryExpenseImpact({
+      category: cat,
+      estimatedAmount: expForm.estimated_amount,
+      actualAmount: expForm.actual_amount,
+      paidAmount: expForm.paid_amount,
+      editingExpense: editingExp,
+      warningThreshold,
+      exceededThreshold,
+    });
   }, [
     isExpModalOpen,
     expForm.category_id,
     expForm.estimated_amount,
     expForm.actual_amount,
+    expForm.paid_amount,
     categoriesWithExpenses,
     editingExp,
     warningThreshold,
@@ -1018,10 +927,12 @@ export default function BudgetPage() {
                     </p>
                     <span className="rounded-full bg-rose-600 px-2.5 py-0.5 text-[11px] font-bold text-white">
                       {stats.alertLevel === "exceeded"
-                        ? t(
-                            `Vượt ${formatVnd(stats.overBudgetAmount, isEnglish)}`,
-                            `Over by ${formatVnd(stats.overBudgetAmount, isEnglish)}`
-                          )
+                        ? stats.overBudgetAmount > 0
+                          ? t(
+                              `Vượt ${formatVnd(stats.overBudgetAmount, isEnglish)}`,
+                              `Over by ${formatVnd(stats.overBudgetAmount, isEnglish)}`
+                            )
+                          : t("Chạm trần 100%", "Limit reached (100%)")
                         : `${stats.exceededCategoryCount} ${t("mục vượt trần", "exceeded")}`}
                     </span>
                   </div>

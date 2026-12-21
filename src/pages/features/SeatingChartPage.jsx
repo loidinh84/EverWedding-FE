@@ -42,6 +42,13 @@ import {
   normalizeRsvpCode,
   normalizeSideCode,
 } from "../../utils/guestMapper";
+import {
+  MAX_SEATS_PER_ASSIGNMENT,
+  calculateSeatingMetrics,
+  validateSeatAssignmentCapacity,
+  validateSeatCountUpdate,
+  validateTableCapacityResize,
+} from "../../utils/seatingHelpers";
 
 const SIDE_BADGE_STYLES = {
   groom: "bg-sky-50 text-sky-700 border-sky-200",
@@ -351,19 +358,17 @@ export default function SeatingChartPage() {
   }, [unassignedGuests, onlyAttending]);
 
   // Metrics trực quan
-  const totalSeats = useMemo(
-    () =>
-      summary?.totalCapacity ??
-      tables.reduce((sum, tb) => sum + tb.capacity, 0),
-    [summary, tables]
+  const {
+    totalSeats,
+    totalSeatedSeats,
+    totalAvailableSeats,
+    unassignedSeatDemand,
+    seatPercentage,
+    seatShortfall,
+  } = useMemo(
+    () => calculateSeatingMetrics(tables, unassignedGuests, summary),
+    [tables, unassignedGuests, summary]
   );
-  const totalSeatedSeats = useMemo(
-    () =>
-      summary?.assignedSeats ??
-      tables.reduce((sum, tb) => sum + tb.occupiedSeats, 0),
-    [summary, tables]
-  );
-  const totalAvailableSeats = Math.max(0, totalSeats - totalSeatedSeats);
   const totalAssignedGuests = useMemo(
     () =>
       summary?.assignedGuests ??
@@ -374,13 +379,6 @@ export default function SeatingChartPage() {
     () => unassignedGuests.filter((g) => g.rsvpCode !== "declined"),
     [unassignedGuests]
   );
-  const unassignedSeatDemand = useMemo(
-    () => activeUnassignedList.reduce((sum, g) => sum + g.seatCount, 0),
-    [activeUnassignedList]
-  );
-  const seatPercentage =
-    totalSeats > 0 ? Math.min(100, Math.round((totalSeatedSeats / totalSeats) * 100)) : 0;
-  const seatShortfall = Math.max(0, unassignedSeatDemand - totalAvailableSeats);
 
   const activeTable =
     tables.find((tb) => tb.id === selectedTableId) || tables[0] || null;
@@ -472,7 +470,8 @@ export default function SeatingChartPage() {
     e.preventDefault();
     if (!editingTable || !editTableName.trim() || isBusy) return;
     const nextCap = Math.max(1, Math.min(100, Number(editTableCap) || 8));
-    if (nextCap < editingTable.occupiedSeats) {
+    const resizeCheck = validateTableCapacityResize(editingTable, nextCap);
+    if (!resizeCheck.ok) {
       toast.error(
         t(
           `Cảnh báo vượt sức chứa: Bàn "${editingTable.name}" đang có ${editingTable.occupiedSeats} ghế đã xếp, không thể giảm xuống ${nextCap} ghế!`,
@@ -527,7 +526,10 @@ export default function SeatingChartPage() {
     if (!targetTable) return;
 
     const neededSeats = Math.max(1, Number(guestObj.seatCount) || 1);
-    if (neededSeats > targetTable.availableSeats) {
+    const capCheck = validateSeatAssignmentCapacity(targetTable, neededSeats, {
+      sourceTableId: guestObj.sourceTableId || null,
+    });
+    if (!capCheck.ok) {
       toast.error(
         t(
           `Cảnh báo vượt sức chứa: Bàn "${targetTable.name}" chỉ còn ${targetTable.availableSeats} ghế trống (khách "${guestObj.fullName}" cần ${neededSeats} ghế)!`,
@@ -646,18 +648,24 @@ export default function SeatingChartPage() {
   };
 
   const handleUpdateSeatCount = async (assignmentObj, nextSeatCount) => {
-    if (!assignmentObj?.id || nextSeatCount < 1 || nextSeatCount > 20 || isBusy) {
+    if (!assignmentObj?.id || isBusy) {
       return;
     }
     const tableObj = tables.find((tb) => tb.id === assignmentObj.tableId);
-    const delta = nextSeatCount - assignmentObj.seatCount;
-    if (tableObj && delta > tableObj.availableSeats) {
-      toast.error(
-        t(
-          `Cảnh báo vượt sức chứa: Bàn "${tableObj.name}" chỉ còn ${tableObj.availableSeats} ghế trống!`,
-          `Capacity warning: Table "${tableObj.name}" only has ${tableObj.availableSeats} empty seat(s) left!`
-        )
-      );
+    const updateCheck = validateSeatCountUpdate(
+      tableObj,
+      assignmentObj.seatCount,
+      nextSeatCount
+    );
+    if (!updateCheck.ok) {
+      if (updateCheck.reason === "exceeds_capacity" && tableObj) {
+        toast.error(
+          t(
+            `Cảnh báo vượt sức chứa: Bàn "${tableObj.name}" chỉ còn ${tableObj.availableSeats} ghế trống!`,
+            `Capacity warning: Table "${tableObj.name}" only has ${tableObj.availableSeats} empty seat(s) left!`
+          )
+        );
+      }
       return;
     }
     setIsBusy(true);
@@ -1306,7 +1314,11 @@ export default function SeatingChartPage() {
                             </span>
                             <button
                               type="button"
-                              disabled={isBusy || activeTable.availableSeats <= 0}
+                              disabled={
+                                isBusy ||
+                                activeTable.availableSeats <= 0 ||
+                                asgn.seatCount >= MAX_SEATS_PER_ASSIGNMENT
+                              }
                               onClick={() =>
                                 handleUpdateSeatCount(asgn, asgn.seatCount + 1)
                               }
