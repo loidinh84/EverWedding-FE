@@ -9,6 +9,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { CLOUD_ASSETS } from "../../constants/cloudAssets";
+import { useLanguage } from "../../hooks/useLanguage";
 import RoyalRibbonLayout from "./RoyalRibbonLayout";
 
 const heroWedding = CLOUD_ASSETS.HERO_WEDDING;
@@ -21,22 +22,32 @@ const beachHero = CLOUD_ASSETS.BEACH_HERO;
 const LOVE_STORY_MILESTONES = [
   {
     date: "Mùa Thu 2022",
+    dateEn: "Autumn 2022",
     title: "Lần đầu gặp gỡ",
+    titleEn: "First Meeting",
     desc: "Một cuộc gặp gỡ tình cờ nhưng lại mở ra hành trình dài thật dịu dàng bên nhau.",
+    descEn: "A chance encounter that blossomed into a gentle, lifelong journey together.",
   },
   {
     date: "Tháng 05.2024",
+    dateEn: "May 2024",
     title: "Chuyến đi đáng nhớ",
+    titleEn: "Unforgettable Trip",
     desc: "Cùng nhau đi qua những thành phố mới và nhận ra đối phương chính là nhà.",
+    descEn: "Exploring new cities hand in hand and realizing home is wherever we are together.",
   },
   {
     date: "Tháng 02.2026",
+    dateEn: "February 2026",
     title: "Lời cầu hôn",
+    titleEn: "The Proposal",
     desc: "Một chiếc nhẫn nhỏ, một lời hứa trọn đời dưới ánh hoàng hôn thật đẹp.",
+    descEn: "A small ring and a lifetime promise beneath a golden sunset.",
   },
 ];
 
 function MiniWeddingCalendar({ weddingDate, accentColor = "#8F1D2C", pillBg = "#731522", dark = false }) {
+  const { isEnglish, t } = useLanguage();
   const parsed = weddingDate ? new Date(weddingDate) : new Date(2026, 10, 13);
   const validDate = isNaN(parsed.getTime()) ? new Date(2026, 10, 13) : parsed;
   const year = validDate.getFullYear();
@@ -51,6 +62,13 @@ function MiniWeddingCalendar({ weddingDate, accentColor = "#8F1D2C", pillBg = "#
   for (let i = 0; i < startOffset; i++) cells.push(null);
   for (let d = 1; d <= daysInMonth; d++) cells.push(d);
 
+  const monthHeading = isEnglish
+    ? validDate.toLocaleDateString("en-US", { month: "long", year: "numeric" })
+    : `Tháng ${String(month + 1).padStart(2, "0")} / ${year}`;
+  const weekdayLabels = isEnglish
+    ? ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+    : ["T2", "T3", "T4", "T5", "T6", "T7", "CN"];
+
   return (
     <div
       className={`rounded-2xl p-4 border ${
@@ -61,12 +79,12 @@ function MiniWeddingCalendar({ weddingDate, accentColor = "#8F1D2C", pillBg = "#
     >
       <div className="flex items-center justify-between mb-3 pb-2 border-b border-current/10">
         <span className="text-xs font-bold uppercase tracking-widest" style={{ color: dark ? "#FFFFFF" : accentColor }}>
-          Tháng {String(month + 1).padStart(2, "0")} / {year}
+          {monthHeading}
         </span>
-        <span className="text-[10px] opacity-70">Ngày Trọng Đại</span>
+        <span className="text-[10px] opacity-70">{t("Ngày Trọng Đại", "The Big Day")}</span>
       </div>
       <div className="grid grid-cols-7 gap-1 text-center text-[10px] font-semibold opacity-60 mb-1.5">
-        {["T2", "T3", "T4", "T5", "T6", "T7", "CN"].map((d) => (
+        {weekdayLabels.map((d) => (
           <span key={d}>{d}</span>
         ))}
       </div>
@@ -108,6 +126,7 @@ export default function TemplateLayouts({
   onSelectPhoto,
   onCloseEnvelope,
 }) {
+  const { isEnglish, t } = useLanguage();
   const layoutType = template.layoutType;
 
   if (layoutType === "royal-ribbon") {
@@ -127,10 +146,10 @@ export default function TemplateLayouts({
   // =========================================================================
   if (layoutType === "songhy") {
     const dressColors = [
-      { name: "Đỏ Đô", hex: "#731522" },
-      { name: "Vàng Kem", hex: "#F3DEC0" },
-      { name: "Nâu Trầm", hex: "#5C4033" },
-      { name: "Đen", hex: "#1F1B18" },
+      { name: t("Đỏ Đô", "Burgundy"), hex: "#731522" },
+      { name: t("Vàng Kem", "Cream Gold"), hex: "#F3DEC0" },
+      { name: t("Nâu Trầm", "Espresso"), hex: "#5C4033" },
+      { name: t("Đen", "Black"), hex: "#1F1B18" },
     ];
     const albumPhotos = [
       wedding.hero_photo,
@@ -147,7 +166,7 @@ export default function TemplateLayouts({
             onClick={onCloseEnvelope}
             className="text-xs text-[#F7DC94] hover:underline font-medium cursor-pointer"
           >
-            ← Đóng lại Cổng Song Hỷ
+            ← {t("Đóng lại Cổng Song Hỷ", "Close Double Happiness Gate")}
           </button>
         </div>
 
@@ -161,7 +180,8 @@ export default function TemplateLayouts({
               囍
             </div>
             <p className="text-[10px] uppercase tracking-[0.28em] text-[#F2CF7E]">
-              TRÂN TRỌNG KÍNH MỜI {guestName.toUpperCase()}
+              {t("TRÂN TRỌNG KÍNH MỜI", "CORDIALLY INVITING")}{" "}
+              {guestName.toUpperCase()}
             </p>
             <h2 className="text-3xl sm:text-4xl font-display font-bold text-white">
               {wedding.groom_name} & {wedding.bride_name}
@@ -170,7 +190,7 @@ export default function TemplateLayouts({
             <div className="relative aspect-[4/5] rounded-t-full overflow-hidden border-2 border-[#D9B36C] shadow-xl">
               <img
                 src={wedding.hero_photo}
-                alt="Ảnh cưới"
+                alt={t("Ảnh cưới", "Wedding photo")}
                 className="w-full h-full object-cover object-top"
               />
               {!isGuestMode && (
@@ -180,7 +200,7 @@ export default function TemplateLayouts({
                   className="absolute bottom-3 right-3 bg-black/65 hover:bg-black text-white px-2.5 py-1.5 rounded-full text-[11px] flex items-center gap-1 cursor-pointer z-20"
                 >
                   <Camera size={12} />
-                  <span>Đổi ảnh bìa</span>
+                  <span>{t("Đổi ảnh bìa", "Change cover")}</span>
                 </button>
               )}
             </div>
@@ -196,7 +216,7 @@ export default function TemplateLayouts({
           <div className="border-y border-[#D9B36C]/50 py-5 grid grid-cols-2 gap-4 relative">
             <div className="space-y-1 pr-2 border-r border-[#D9B36C]/30">
               <p className="text-[10px] uppercase tracking-widest text-[#8F1D2C] font-bold">
-                Nhà Trai
+                {t("Nhà Trai", "Groom's Family")}
               </p>
               <p className="text-xs font-semibold text-stone-800 whitespace-pre-line">
                 {wedding.groom_parents}
@@ -208,7 +228,7 @@ export default function TemplateLayouts({
             </div>
             <div className="space-y-1 pl-2">
               <p className="text-[10px] uppercase tracking-widest text-[#8F1D2C] font-bold">
-                Nhà Gái
+                {t("Nhà Gái", "Bride's Family")}
               </p>
               <p className="text-xs font-semibold text-stone-800 whitespace-pre-line">
                 {wedding.bride_parents}
@@ -226,7 +246,7 @@ export default function TemplateLayouts({
                 onClick={() => onSelectPhoto(wedding.groom_photo)}
                 className="aspect-[3/4] rounded-xl overflow-hidden border-2 border-[#D9B36C] cursor-pointer"
               >
-                <img src={wedding.groom_photo} alt="Chú rể" className="w-full h-full object-cover" />
+                <img src={wedding.groom_photo} alt={t("Chú rể", "Groom")} className="w-full h-full object-cover" />
               </div>
               {!isGuestMode && (
                 <button
@@ -243,7 +263,7 @@ export default function TemplateLayouts({
                 onClick={() => onSelectPhoto(wedding.bride_photo)}
                 className="aspect-[3/4] rounded-xl overflow-hidden border-2 border-[#D9B36C] cursor-pointer"
               >
-                <img src={wedding.bride_photo} alt="Cô dâu" className="w-full h-full object-cover" />
+                <img src={wedding.bride_photo} alt={t("Cô dâu", "Bride")} className="w-full h-full object-cover" />
               </div>
               {!isGuestMode && (
                 <button
@@ -262,10 +282,10 @@ export default function TemplateLayouts({
         <section id="arch-events-section" className="px-5 pb-8 bg-[#FDF6F2] space-y-5">
           <div className="text-center space-y-1">
             <p className="text-[10px] uppercase tracking-[0.25em] text-[#8F1D2C] font-bold">
-              Trân Trọng Báo Hỷ
+              {t("Trân Trọng Báo Hỷ", "Joyfully Announcing")}
             </p>
             <h3 className="text-2xl font-display font-bold text-stone-900">
-              Thời Gian & Địa Điểm
+              {t("Thời Gian & Địa Điểm", "Date & Venue")}
             </h3>
             <p className="text-xs text-[#8F1D2C] font-medium">
               {wedding.wedding_date_display} · ({wedding.lunar_date})
@@ -308,7 +328,12 @@ export default function TemplateLayouts({
             className="w-full py-3 rounded-xl bg-[#731522] hover:bg-[#5E111C] text-[#F7DC94] font-semibold text-xs flex items-center justify-center gap-2 shadow-sm transition"
           >
             <Navigation size={13} />
-            <span>Xem Chỉ Đường Trên Google Maps</span>
+            <span>
+              {t(
+                "Xem Chỉ Đường Trên Google Maps",
+                "View Directions on Google Maps"
+              )}
+            </span>
           </a>
         </section>
 
@@ -316,7 +341,7 @@ export default function TemplateLayouts({
         <section id="schedule-section" className="px-5 py-7 bg-white border-y border-[#E8D5C4] space-y-6">
           <div className="space-y-3">
             <h4 className="text-xl font-display font-bold text-[#731522] text-center">
-              Lịch Trình Hôn Lễ
+              {t("Lịch Trình Hôn Lễ", "Wedding Schedule")}
             </h4>
             <div className="space-y-2.5">
               {wedding.timeline.map((item, idx) => (
@@ -340,14 +365,17 @@ export default function TemplateLayouts({
           <div className="pt-4 border-t border-[#F0E2D6] text-center space-y-2.5">
             <div className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-widest text-[#8F1D2C]">
               <Shirt size={13} />
-              <span>Dress Code Gợi Ý</span>
+              <span>{t("Dress Code Gợi Ý", "Suggested Dress Code")}</span>
             </div>
             <p className="text-[11px] text-stone-600">
-              Áo dài truyền thống hoặc trang phục lịch sự theo bảng màu:
+              {t(
+                "Áo dài truyền thống hoặc trang phục lịch sự theo bảng màu:",
+                "Traditional Ao Dai or formal attire in these colors:"
+              )}
             </p>
             <div className="flex justify-center gap-4 pt-1">
               {dressColors.map((c) => (
-                <div key={c.name} className="flex flex-col items-center gap-1">
+                <div key={c.hex} className="flex flex-col items-center gap-1">
                   <span
                     className="w-7 h-7 rounded-full border border-stone-300 shadow-xs"
                     style={{ backgroundColor: c.hex }}
@@ -366,7 +394,7 @@ export default function TemplateLayouts({
               Our Love Story
             </p>
             <h3 className="text-2xl font-display font-bold text-stone-900">
-              Chặng Đường Yêu Thương
+              {t("Chặng Đường Yêu Thương", "Our Journey of Love")}
             </h3>
           </div>
 
@@ -377,11 +405,13 @@ export default function TemplateLayouts({
                 className="bg-white rounded-xl p-3.5 border border-[#D9B36C]/40 shadow-2xs"
               >
                 <span className="text-[10px] font-bold uppercase text-[#8F1D2C]">
-                  {m.date}
+                  {isEnglish ? m.dateEn : m.date}
                 </span>
-                <p className="text-xs font-bold text-stone-900 mt-0.5">{m.title}</p>
+                <p className="text-xs font-bold text-stone-900 mt-0.5">
+                  {isEnglish ? m.titleEn : m.title}
+                </p>
                 <p className="text-[11px] text-stone-600 mt-0.5 leading-relaxed">
-                  {m.desc}
+                  {isEnglish ? m.descEn : m.desc}
                 </p>
               </div>
             ))}
@@ -406,14 +436,14 @@ export default function TemplateLayouts({
           className="bg-[#731522] text-white py-8 px-5 text-center space-y-4"
         >
           <p className="text-[10px] uppercase tracking-[0.25em] text-[#F2CF7E]">
-            Đếm Ngược Ngày Chung Đôi
+            {t("Đếm Ngược Ngày Chung Đôi", "Counting Down to Forever")}
           </p>
           <div className="grid grid-cols-4 gap-2">
             {[
-              { v: timeLeft.days, l: "Ngày" },
-              { v: timeLeft.hours, l: "Giờ" },
-              { v: timeLeft.minutes, l: "Phút" },
-              { v: timeLeft.seconds, l: "Giây" },
+              { v: timeLeft.days, l: t("Ngày", "Days") },
+              { v: timeLeft.hours, l: t("Giờ", "Hours") },
+              { v: timeLeft.minutes, l: t("Phút", "Mins") },
+              { v: timeLeft.seconds, l: t("Giây", "Secs") },
             ].map((c, idx) => (
               <div
                 key={idx}
@@ -438,10 +468,10 @@ export default function TemplateLayouts({
   // =========================================================================
   if (layoutType === "editorial") {
     const dressColors = [
-      { name: "Đen", hex: "#1C1917" },
-      { name: "Trắng", hex: "#FFFFFF" },
-      { name: "Be", hex: "#E7DFD3" },
-      { name: "Xám Ghi", hex: "#78716C" },
+      { name: t("Đen", "Black"), hex: "#1C1917" },
+      { name: t("Trắng", "White"), hex: "#FFFFFF" },
+      { name: t("Be", "Beige"), hex: "#E7DFD3" },
+      { name: t("Xám Ghi", "Charcoal"), hex: "#78716C" },
     ];
     const gallery = [weddingCouple, galleryCeremony, galleryBouquet, beachHero];
 
@@ -453,7 +483,7 @@ export default function TemplateLayouts({
             onClick={onCloseEnvelope}
             className="text-stone-700 hover:text-black cursor-pointer"
           >
-            ← Bìa tạp chí
+            ← {t("Bìa tạp chí", "Magazine Cover")}
           </button>
           <span>{wedding.date_badge}</span>
         </div>
@@ -484,7 +514,7 @@ export default function TemplateLayouts({
                 className="absolute bottom-3 right-3 bg-black/75 text-white px-2.5 py-1.5 rounded-full text-[11px] flex items-center gap-1 cursor-pointer"
               >
                 <Camera size={12} />
-                <span>Đổi ảnh bìa</span>
+                <span>{t("Đổi ảnh bìa", "Change cover")}</span>
               </button>
             )}
           </div>
@@ -497,7 +527,7 @@ export default function TemplateLayouts({
           <div className="grid grid-cols-2 gap-4 pt-3 border-t border-stone-200 text-[11px]">
             <div>
               <p className="uppercase tracking-widest text-[9px] text-stone-500 font-bold">
-                Groom&apos;s Family
+                {t("Nhà Trai", "Groom's Family")}
               </p>
               <p className="font-medium text-stone-800 whitespace-pre-line mt-1">
                 {wedding.groom_parents}
@@ -505,7 +535,7 @@ export default function TemplateLayouts({
             </div>
             <div>
               <p className="uppercase tracking-widest text-[9px] text-stone-500 font-bold">
-                Bride&apos;s Family
+                {t("Nhà Gái", "Bride's Family")}
               </p>
               <p className="font-medium text-stone-800 whitespace-pre-line mt-1">
                 {wedding.bride_parents}
@@ -531,7 +561,7 @@ export default function TemplateLayouts({
                 onClick={() => onSelectPhoto(wedding.groom_photo)}
                 className="aspect-[3/4] overflow-hidden cursor-pointer bg-stone-100"
               >
-                <img src={wedding.groom_photo} alt="Chú rể" className="w-full h-full object-cover" />
+                <img src={wedding.groom_photo} alt={t("Chú rể", "Groom")} className="w-full h-full object-cover" />
               </div>
               {!isGuestMode && (
                 <button
@@ -543,7 +573,7 @@ export default function TemplateLayouts({
                 </button>
               )}
               <p className="text-[11px] font-display italic text-stone-800 mt-2 text-center">
-                Groom · {wedding.groom_name}
+                {t("Chú rể", "Groom")} · {wedding.groom_name}
               </p>
             </div>
 
@@ -552,7 +582,7 @@ export default function TemplateLayouts({
                 onClick={() => onSelectPhoto(wedding.bride_photo)}
                 className="aspect-[3/4] overflow-hidden cursor-pointer bg-stone-100"
               >
-                <img src={wedding.bride_photo} alt="Cô dâu" className="w-full h-full object-cover" />
+                <img src={wedding.bride_photo} alt={t("Cô dâu", "Bride")} className="w-full h-full object-cover" />
               </div>
               {!isGuestMode && (
                 <button
@@ -564,7 +594,7 @@ export default function TemplateLayouts({
                 </button>
               )}
               <p className="text-[11px] font-display italic text-stone-800 mt-2 text-center">
-                Bride · {wedding.bride_name}
+                {t("Cô dâu", "Bride")} · {wedding.bride_name}
               </p>
             </div>
           </div>
@@ -577,7 +607,7 @@ export default function TemplateLayouts({
               ITINERARY & VENUE
             </p>
             <h3 className="text-2xl font-display font-semibold text-stone-900 mt-0.5">
-              Lịch Trình & Sự Kiện
+              {t("Lịch Trình & Sự Kiện", "Schedule & Events")}
             </h3>
             <p className="text-xs text-stone-600 mt-1 flex items-center gap-1.5">
               <MapPin size={12} />
@@ -614,7 +644,7 @@ export default function TemplateLayouts({
             <div className="flex gap-2">
               {dressColors.map((c) => (
                 <span
-                  key={c.name}
+                  key={c.hex}
                   title={c.name}
                   className="w-6 h-6 rounded-full border border-stone-400"
                   style={{ backgroundColor: c.hex }}
@@ -630,7 +660,7 @@ export default function TemplateLayouts({
             className="inline-flex items-center gap-2 rounded-full border border-stone-900 px-4 py-2 text-xs font-semibold text-stone-900 hover:bg-stone-900 hover:text-white transition"
           >
             <Navigation size={12} />
-            <span>Mở Bản Đồ Chỉ Đường</span>
+            <span>{t("Mở Bản Đồ Chỉ Đường", "Open Map Directions")}</span>
           </a>
         </section>
 
@@ -642,9 +672,15 @@ export default function TemplateLayouts({
           <div className="space-y-2.5">
             {LOVE_STORY_MILESTONES.map((m, idx) => (
               <div key={idx} className="bg-white border border-stone-300 p-3 space-y-0.5">
-                <p className="text-[10px] font-mono uppercase text-stone-500">{m.date}</p>
-                <p className="text-xs font-bold text-stone-900">{m.title}</p>
-                <p className="text-[11px] text-stone-600">{m.desc}</p>
+                <p className="text-[10px] font-mono uppercase text-stone-500">
+                  {isEnglish ? m.dateEn : m.date}
+                </p>
+                <p className="text-xs font-bold text-stone-900">
+                  {isEnglish ? m.titleEn : m.title}
+                </p>
+                <p className="text-[11px] text-stone-600">
+                  {isEnglish ? m.descEn : m.desc}
+                </p>
               </div>
             ))}
           </div>
@@ -668,10 +704,10 @@ export default function TemplateLayouts({
           </p>
           <div className="grid grid-cols-4 divide-x divide-stone-700">
             {[
-              { v: timeLeft.days, l: "Days" },
-              { v: timeLeft.hours, l: "Hrs" },
-              { v: timeLeft.minutes, l: "Min" },
-              { v: timeLeft.seconds, l: "Sec" },
+              { v: timeLeft.days, l: t("Ngày", "Days") },
+              { v: timeLeft.hours, l: t("Giờ", "Hours") },
+              { v: timeLeft.minutes, l: t("Phút", "Mins") },
+              { v: timeLeft.seconds, l: t("Giây", "Secs") },
             ].map((c, idx) => (
               <div key={idx} className="py-1">
                 <span className="block text-2xl font-display font-semibold">{c.v}</span>
@@ -691,9 +727,9 @@ export default function TemplateLayouts({
   // =========================================================================
   const gardenDressColors = [
     { name: "Sage", hex: "#88A889" },
-    { name: "Kem", hex: "#FAF6EE" },
-    { name: "Nâu Đất", hex: "#9E7E63" },
-    { name: "Rêu", hex: "#4A634E" },
+    { name: t("Kem", "Cream"), hex: "#FAF6EE" },
+    { name: t("Nâu Đất", "Earth Brown"), hex: "#9E7E63" },
+    { name: t("Rêu", "Moss"), hex: "#4A634E" },
   ];
   const gardenAlbum = [galleryCeremony, galleryBouquet, galleryDining, weddingCouple];
 
@@ -705,14 +741,14 @@ export default function TemplateLayouts({
           onClick={onCloseEnvelope}
           className="text-xs text-[#4A634E] hover:underline font-medium cursor-pointer"
         >
-          ← Xem lại Thiệp Vòm Hoa Lá
+          ← {t("Xem lại Thiệp Vòm Hoa Lá", "Back to Botanical Arch Card")}
         </button>
       </div>
 
       {/* 1. Botanical Arch Cover */}
       <section id="cover-section" className="p-6 text-center space-y-5 bg-[#FAFDF8]">
         <p className="text-[10px] uppercase tracking-[0.3em] text-[#4A634E] font-semibold">
-          GARDEN WEDDING · KÍNH MỜI {guestName.toUpperCase()}
+          GARDEN WEDDING · {t("KÍNH MỜI", "INVITING")} {guestName.toUpperCase()}
         </p>
 
         <div className="relative max-w-[290px] mx-auto aspect-[3/4] rounded-t-full overflow-hidden border-2 border-[#8FA88E] p-1.5 bg-white shadow-lg">
@@ -729,7 +765,7 @@ export default function TemplateLayouts({
                 className="absolute bottom-3 right-3 bg-black/60 text-white px-2.5 py-1.5 rounded-full text-[11px] flex items-center gap-1 cursor-pointer"
               >
                 <Camera size={12} />
-                <span>Đổi ảnh</span>
+                <span>{t("Đổi ảnh", "Change photo")}</span>
               </button>
             )}
           </div>
@@ -755,10 +791,10 @@ export default function TemplateLayouts({
         </p>
         <div className="flex justify-center gap-3">
           {[
-            { v: timeLeft.days, l: "Ngày" },
-            { v: timeLeft.hours, l: "Giờ" },
-            { v: timeLeft.minutes, l: "Phút" },
-            { v: timeLeft.seconds, l: "Giây" },
+            { v: timeLeft.days, l: t("Ngày", "Days") },
+            { v: timeLeft.hours, l: t("Giờ", "Hours") },
+            { v: timeLeft.minutes, l: t("Phút", "Mins") },
+            { v: timeLeft.seconds, l: t("Giây", "Secs") },
           ].map((c, idx) => (
             <div
               key={idx}
@@ -776,7 +812,7 @@ export default function TemplateLayouts({
         <div className="text-center">
           <Heart className="w-4 h-4 text-[#4A634E] mx-auto mb-1" />
           <h3 className="text-2xl font-display italic font-semibold text-[#243025]">
-            Khoảnh Khắc Của Chúng Mình
+            {t("Khoảnh Khắc Của Chúng Mình", "Our Cherished Moments")}
           </h3>
         </div>
 
@@ -786,7 +822,7 @@ export default function TemplateLayouts({
               onClick={() => onSelectPhoto(wedding.groom_photo)}
               className="aspect-[3/4] rounded-3xl overflow-hidden border border-[#CAD6C4] shadow-sm cursor-pointer"
             >
-              <img src={wedding.groom_photo} alt="Chú rể" className="w-full h-full object-cover" />
+              <img src={wedding.groom_photo} alt={t("Chú rể", "Groom")} className="w-full h-full object-cover" />
             </div>
             {!isGuestMode && (
               <button
@@ -798,7 +834,7 @@ export default function TemplateLayouts({
               </button>
             )}
             <p className="text-[11px] font-medium text-[#4A634E] text-center mt-1.5">
-              Chú rể {wedding.groom_name}
+              {t("Chú rể", "Groom")} {wedding.groom_name}
             </p>
           </div>
 
@@ -807,7 +843,7 @@ export default function TemplateLayouts({
               onClick={() => onSelectPhoto(wedding.bride_photo)}
               className="aspect-[3/4] rounded-3xl overflow-hidden border border-[#CAD6C4] shadow-sm cursor-pointer"
             >
-              <img src={wedding.bride_photo} alt="Cô dâu" className="w-full h-full object-cover" />
+              <img src={wedding.bride_photo} alt={t("Cô dâu", "Bride")} className="w-full h-full object-cover" />
             </div>
             {!isGuestMode && (
               <button
@@ -819,7 +855,7 @@ export default function TemplateLayouts({
               </button>
             )}
             <p className="text-[11px] font-medium text-[#4A634E] text-center mt-1.5">
-              Cô dâu {wedding.bride_name}
+              {t("Cô dâu", "Bride")} {wedding.bride_name}
             </p>
           </div>
         </div>
@@ -836,7 +872,7 @@ export default function TemplateLayouts({
         <div className="bg-white rounded-3xl border border-[#CAD6C4] p-5 space-y-3 shadow-xs">
           <div className="flex items-center gap-2 text-[#4A634E] font-bold text-xs uppercase tracking-wider">
             <Calendar size={14} />
-            <span>Địa Điểm & Nghi Lễ</span>
+            <span>{t("Địa Điểm & Nghi Lễ", "Venue & Ceremonies")}</span>
           </div>
           {wedding.events.map((ev, i) => (
             <div
@@ -855,7 +891,7 @@ export default function TemplateLayouts({
             className="w-full mt-2 py-2.5 rounded-2xl bg-[#4A634E] hover:bg-[#324535] text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition"
           >
             <Navigation size={12} />
-            <span>Chỉ Đường Google Maps</span>
+            <span>{t("Chỉ Đường Google Maps", "Google Maps Directions")}</span>
           </a>
         </div>
 
@@ -863,7 +899,7 @@ export default function TemplateLayouts({
         <div id="schedule-section" className="bg-white rounded-3xl border border-[#CAD6C4] p-5 space-y-3 shadow-xs">
           <div className="flex items-center gap-2 text-[#4A634E] font-bold text-xs uppercase tracking-wider">
             <Clock size={14} />
-            <span>Lịch Trình Tiệc Cưới</span>
+            <span>{t("Lịch Trình Tiệc Cưới", "Wedding Schedule")}</span>
           </div>
           <div className="space-y-2">
             {wedding.timeline.map((item, idx) => (
@@ -881,11 +917,11 @@ export default function TemplateLayouts({
         <div id="our-story-section" className="bg-white rounded-3xl border border-[#CAD6C4] p-5 space-y-4 shadow-xs text-center">
           <div className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#4A634E]">
             <Sparkles size={13} />
-            <span>Dress Code & Album Kỷ Niệm</span>
+            <span>{t("Dress Code & Album Kỷ Niệm", "Dress Code & Photo Album")}</span>
           </div>
           <div className="flex justify-center gap-4">
             {gardenDressColors.map((c) => (
-              <div key={c.name} className="flex flex-col items-center gap-1">
+              <div key={c.hex} className="flex flex-col items-center gap-1">
                 <span
                   className="w-7 h-7 rounded-full border border-[#CAD6C4]"
                   style={{ backgroundColor: c.hex }}

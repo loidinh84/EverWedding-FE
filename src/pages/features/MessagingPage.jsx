@@ -16,33 +16,44 @@ import {
   BookOpen,
   AlertCircle,
 } from "lucide-react";
-import { useToast } from "../../components/common";
+import { LanguageSwitcher, useToast } from "../../components/common";
+import { useLanguage } from "../../hooks/useLanguage";
 import weddingApi from "../../services/weddingApi";
 import { extractApiError } from "../../services/api";
 import { ROUTE_PATHS } from "../../constants/roles";
 import { useCurrentWedding, useWeddingFeature } from "./useCurrentWedding";
 import { CLOUD_ASSETS } from "../../constants/cloudAssets";
-
-const weddingCouple = CLOUD_ASSETS.WEDDING_COUPLE;
-const galleryBouquet = CLOUD_ASSETS.GALLERY_BOUQUET;
 import {
   EMAIL_HTML_TEMPLATES,
-  PAPER_DIGITAL_CARDS,
-  QUICK_TEMPLATES,
+  getLocalizedPaperDigitalCards,
+  getLocalizedQuickTemplates,
   renderEmailTemplate,
 } from "./messaging/constants";
 import { getGuests } from "../../services/guestApi";
-import { mapDbGuestsToUi } from "../../utils/guestMapper";
+import { mapDbGuestsToUi, normalizeRsvpCode } from "../../utils/guestMapper";
+
+const weddingCouple = CLOUD_ASSETS.WEDDING_COUPLE;
+const galleryBouquet = CLOUD_ASSETS.GALLERY_BOUQUET;
 
 export default function MessagingPage() {
   const toast = useToast();
   const navigate = useNavigate();
+  const { language, isEnglish, t } = useLanguage();
   const { wedding } = useCurrentWedding();
 
   const defaultCoupleName =
     wedding?.couple ||
     wedding?.title ||
-    "Cô dâu & Chú rể";
+    t("Cô dâu & Chú rể", "Bride & Groom");
+
+  const quickTemplates = useMemo(
+    () => getLocalizedQuickTemplates(language),
+    [language]
+  );
+  const paperDigitalCards = useMemo(
+    () => getLocalizedPaperDigitalCards(language),
+    [language]
+  );
 
   const defaultDrafts = useMemo(() => [], []);
 
@@ -114,29 +125,55 @@ export default function MessagingPage() {
 
   const guestList = useMemo(() => {
     if (wedding?.id && Array.isArray(dbGuests)) {
-      return mapDbGuestsToUi(dbGuests, ccData.guestMetaById || {});
+      return mapDbGuestsToUi(dbGuests, ccData.guestMetaById || {}, language);
     }
     if (Array.isArray(ccData.guestList) && ccData.guestList.length > 0) {
       return ccData.guestList;
     }
     return [];
-  }, [dbGuests, ccData.guestMetaById, ccData.guestList, wedding?.id]);
+  }, [dbGuests, ccData.guestMetaById, ccData.guestList, wedding?.id, language]);
 
   const allGuests = guestList;
   const attendingGuests = useMemo(
-    () => guestList.filter((g) => g.rsvp === "Tham dự"),
+    () =>
+      guestList.filter(
+        (g) => normalizeRsvpCode(g.rsvpCode || g.rsvp) === "attending"
+      ),
     [guestList]
   );
   const pendingGuests = useMemo(
-    () => guestList.filter((g) => g.rsvp === "Chờ phản hồi" || !g.rsvp || g.rsvp === "Chưa phản hồi"),
+    () =>
+      guestList.filter(
+        (g) => normalizeRsvpCode(g.rsvpCode || g.rsvp) === "pending"
+      ),
     [guestList]
   );
   const bridesmaidGuests = useMemo(
-    () => guestList.filter((g) => (g.tag || "").toLowerCase().includes("phù") || (g.tag || "").toLowerCase().includes("bạn")),
+    () =>
+      guestList.filter((g) => {
+        const tag = `${g.rawTag || ""} ${g.tag || ""}`.toLowerCase();
+        return (
+          tag.includes("phù") ||
+          tag.includes("bạn") ||
+          tag.includes("bridesmaid") ||
+          tag.includes("groomsman") ||
+          tag.includes("friend")
+        );
+      }),
     [guestList]
   );
   const vipGuests = useMemo(
-    () => guestList.filter((g) => (g.tag || "").toLowerCase().includes("vip") || (g.tag || "").toLowerCase().includes("họ hàng") || (g.tag || "").toLowerCase().includes("gia đình")),
+    () =>
+      guestList.filter((g) => {
+        const tag = `${g.rawTag || ""} ${g.tag || ""}`.toLowerCase();
+        return (
+          tag.includes("vip") ||
+          tag.includes("họ hàng") ||
+          tag.includes("gia đình") ||
+          tag.includes("relative") ||
+          tag.includes("family")
+        );
+      }),
     [guestList]
   );
 
@@ -158,11 +195,22 @@ export default function MessagingPage() {
     scheduledTime: "09:00",
     recipientsGroup: "all",
     fromName: defaultCoupleName,
-    subject: "Thông báo từ tiệc cưới của tụi mình",
-    headline: "Chúng mình rất mong được đón tiếp bạn!",
-    message:
+    subject: t(
+      "Thông báo từ tiệc cưới của tụi mình",
+      "An update from our wedding"
+    ),
+    headline: t(
+      "Chúng mình rất mong được đón tiếp bạn!",
+      "We can't wait to celebrate with you!"
+    ),
+    message: t(
       "Để chuẩn bị chu đáo nhất cho ngày vui sắp tới, tụi mình đang cập nhật thông tin liên lạc của khách mời. Bạn vui lòng chia sẻ thông tin nhé.",
-    buttonText: "Xác nhận & Cập nhật thông tin",
+      "To prepare thoughtfully for our big day, we are updating our guests' contact details. Please take a moment to share yours!"
+    ),
+    buttonText: t(
+      "Xác nhận & Cập nhật thông tin",
+      "Confirm & Update Details"
+    ),
     linkUrl: "",
   });
 
@@ -245,7 +293,7 @@ export default function MessagingPage() {
         contact_form_url: `${origin}/contact/${slugSegment}`,
         wedding_site_url: `${origin}/w/${slugSegment}`,
       },
-      { useSampleFallback: true }
+      { useSampleFallback: true, language }
     );
   }, [
     activeHtmlTemplate,
@@ -253,6 +301,7 @@ export default function MessagingPage() {
     currentRecipientsList,
     composeForm.fromName,
     defaultCoupleName,
+    language,
   ]);
 
   const handleApplyEmailHtmlTemplate = (tpl) => {
@@ -269,16 +318,21 @@ export default function MessagingPage() {
           : urls.invitationUrl;
     const targetBtn =
       tpl.id === "collect-contacts"
-        ? "Cập nhật địa chỉ nhận thiệp"
+        ? t("Cập nhật địa chỉ nhận thiệp", "Update Mailing Address")
         : tpl.id === "rsvp-confirmation-reminder"
-          ? "Xác nhận tham dự (RSVP)"
-          : "Mở thiệp cưới 3D & RSVP";
+          ? t("Xác nhận tham dự (RSVP)", "Confirm Attendance (RSVP)")
+          : t("Mở thiệp cưới 3D & RSVP", "Open 3D Invitation & RSVP");
+    const localizedSubject = isEnglish ? tpl.subjectEn || tpl.subject : tpl.subject;
+    const localizedName = isEnglish ? tpl.nameEn || tpl.name : tpl.name;
 
     setSelectedEmailTemplateId(tpl.id);
     setComposeForm((prev) => ({
       ...prev,
-      subject: tpl.subject.replace(/\{\{\s*couple_names\s*\}\}/gi, prev.fromName || defaultCoupleName),
-      headline: tpl.name,
+      subject: localizedSubject.replace(
+        /\{\{\s*couple_names\s*\}\}/gi,
+        prev.fromName || defaultCoupleName
+      ),
+      headline: localizedName,
       buttonText: targetBtn,
       linkUrl: targetUrl,
     }));
@@ -327,8 +381,11 @@ export default function MessagingPage() {
       deliveryMethod: "both",
       subject: card.title,
       headline: card.subtitle,
-      message: `Tụi mình thân gửi bạn ${card.title}. Mọi thông tin chi tiết và lịch trình ngày cưới đã được cập nhật đầy đủ, mời bạn cùng xem nhé!`,
-      buttonText: "Xem chi tiết thiệp cưới",
+      message: t(
+        `Tụi mình thân gửi bạn ${card.title}. Mọi thông tin chi tiết và lịch trình ngày cưới đã được cập nhật đầy đủ, mời bạn cùng xem nhé!`,
+        `We're delighted to share our ${card.title} with you. All wedding details and schedules are up to date—take a look!`
+      ),
+      buttonText: t("Xem chi tiết thiệp cưới", "View Wedding Invitation"),
       linkUrl: urls.invitationUrl,
     }));
     setPreviewTab("email");
@@ -349,8 +406,13 @@ export default function MessagingPage() {
   const handleSaveDraft = () => {
     const draftItem = {
       id: composeForm.id || `draft-${Date.now()}`,
-      title: composeForm.subject || `Tin nhắn từ ${composeForm.fromName}`,
-      createdAt: new Date().toLocaleDateString("vi-VN", {
+      title:
+        composeForm.subject ||
+        t(
+          `Tin nhắn từ ${composeForm.fromName}`,
+          `Message from ${composeForm.fromName}`
+        ),
+      createdAt: new Date().toLocaleDateString(isEnglish ? "en-US" : "vi-VN", {
         day: "2-digit",
         month: "short",
         year: "numeric",
@@ -358,10 +420,19 @@ export default function MessagingPage() {
       deliveryMethod: composeForm.deliveryMethod,
       recipients:
         composeForm.recipientsGroup === "all"
-          ? `Tất cả khách mời (${allGuests.length} khách)`
+          ? t(
+              `Tất cả khách mời (${allGuests.length} khách)`,
+              `All guests (${allGuests.length})`
+            )
           : composeForm.recipientsGroup === "attending"
-          ? `Khách đã xác nhận (${attendingGuests.length} khách)`
-          : `Khách chọn lọc (${currentRecipientsList.length} khách)`,
+            ? t(
+                `Khách đã xác nhận (${attendingGuests.length} khách)`,
+                `Confirmed guests (${attendingGuests.length})`
+              )
+            : t(
+                `Khách chọn lọc (${currentRecipientsList.length} khách)`,
+                `Selected guests (${currentRecipientsList.length})`
+              ),
       message: composeForm.message,
     };
 
@@ -375,13 +446,15 @@ export default function MessagingPage() {
       return [draftItem, ...prev];
     });
 
-    toast.success("Đã lưu bản nháp tin nhắn thành công!");
+    toast.success(
+      t("Đã lưu bản nháp tin nhắn thành công!", "Message draft saved successfully!")
+    );
     setViewMode("hub");
   };
 
   const handleSendOrSchedule = async () => {
     if (!composeForm.message.trim()) {
-      toast.error("Vui lòng nhập nội dung tin nhắn!");
+      toast.error(t("Vui lòng nhập nội dung tin nhắn!", "Please enter a message!"));
       return;
     }
 
@@ -404,18 +477,24 @@ export default function MessagingPage() {
           if (
             btnLower.includes("thu thập") ||
             btnLower.includes("địa chỉ") ||
-            subjLower.includes("địa chỉ")
+            subjLower.includes("địa chỉ") ||
+            btnLower.includes("address") ||
+            btnLower.includes("contact") ||
+            subjLower.includes("address")
           ) {
             ctaUrl = urls.contactUrl;
           } else if (
             btnLower.includes("rsvp") ||
             btnLower.includes("xác nhận") ||
-            subjLower.includes("rsvp")
+            subjLower.includes("rsvp") ||
+            btnLower.includes("confirm")
           ) {
             ctaUrl = urls.rsvpUrl;
           } else if (
             btnLower.includes("thiệp") ||
-            subjLower.includes("thiệp")
+            subjLower.includes("thiệp") ||
+            btnLower.includes("invitation") ||
+            subjLower.includes("invitation")
           ) {
             ctaUrl = urls.invitationUrl;
           } else {
@@ -430,19 +509,30 @@ export default function MessagingPage() {
         const res = await weddingApi.sendEmail(wedding.id, {
           senderName: composeForm.fromName,
           headline: composeForm.headline,
-          subject: composeForm.subject || `Thông báo từ ${composeForm.fromName}`,
+          subject:
+            composeForm.subject ||
+            t(
+              `Thông báo từ ${composeForm.fromName}`,
+              `Update from ${composeForm.fromName}`
+            ),
           body: composeForm.message,
-          buttonText: composeForm.buttonText || "Xem Website cưới",
+          buttonText:
+            composeForm.buttonText ||
+            t("Xem Website cưới", "View Wedding Website"),
           ctaUrl,
           recipients: targetEmails.length > 0 ? targetEmails : undefined,
         });
         sentCountFromApi = res?.sentCount ?? targetEmails.length;
         toast.success(
-          `Đã gửi Email cá nhân hóa tới ${sentCountFromApi || 1} khách mời!`
+          t(
+            `Đã gửi Email cá nhân hóa tới ${sentCountFromApi || 1} khách mời!`,
+            `Sent personalized email to ${sentCountFromApi || 1} guest(s)!`
+          )
         );
       } catch (err) {
         toast.error(
-          extractApiError(err, "Không thể gửi Email").message
+          extractApiError(err, t("Không thể gửi Email", "Unable to send email"))
+            .message
         );
         return;
       } finally {
@@ -453,18 +543,35 @@ export default function MessagingPage() {
     if (composeForm.sendTime === "scheduled") {
       const scheduledItem = {
         id: `sched-${Date.now()}`,
-        title: composeForm.subject || `Tin nhắn từ ${composeForm.fromName}`,
-        scheduledFor: `${composeForm.scheduledDate} lúc ${composeForm.scheduledTime}`,
+        title:
+          composeForm.subject ||
+          t(
+            `Tin nhắn từ ${composeForm.fromName}`,
+            `Message from ${composeForm.fromName}`
+          ),
+        scheduledFor: t(
+          `${composeForm.scheduledDate} lúc ${composeForm.scheduledTime}`,
+          `${composeForm.scheduledDate} at ${composeForm.scheduledTime}`
+        ),
         deliveryMethod: composeForm.deliveryMethod,
         recipients:
           composeForm.recipientsGroup === "all"
-            ? `Tất cả khách mời (${allGuests.length})`
-            : `Nhóm khách chọn lọc (${currentRecipientsList.length})`,
+            ? t(
+                `Tất cả khách mời (${allGuests.length})`,
+                `All guests (${allGuests.length})`
+              )
+            : t(
+                `Nhóm khách chọn lọc (${currentRecipientsList.length})`,
+                `Selected group (${currentRecipientsList.length})`
+              ),
         message: composeForm.message,
       };
       updateScheduled((prev) => [scheduledItem, ...prev]);
       toast.success(
-        `Đã lên lịch gửi tin nhắn vào ${composeForm.scheduledDate} lúc ${composeForm.scheduledTime}!`
+        t(
+          `Đã lên lịch gửi tin nhắn vào ${composeForm.scheduledDate} lúc ${composeForm.scheduledTime}!`,
+          `Message scheduled for ${composeForm.scheduledDate} at ${composeForm.scheduledTime}!`
+        )
       );
     } else {
       const actualCount =
@@ -473,22 +580,38 @@ export default function MessagingPage() {
           : currentRecipientsList.length;
       const sentItem = {
         id: `sent-${Date.now()}`,
-        title: composeForm.subject || `Tin nhắn từ ${composeForm.fromName}`,
-        sentAt: new Date().toLocaleTimeString("vi-VN", {
+        title:
+          composeForm.subject ||
+          t(
+            `Tin nhắn từ ${composeForm.fromName}`,
+            `Message from ${composeForm.fromName}`
+          ),
+        sentAt: new Date().toLocaleTimeString(isEnglish ? "en-US" : "vi-VN", {
           hour: "2-digit",
           minute: "2-digit",
         }),
         deliveryMethod: composeForm.deliveryMethod,
         recipients:
           composeForm.recipientsGroup === "all"
-            ? `Tất cả khách mời (${actualCount})`
-            : `Khách chọn lọc (${actualCount})`,
+            ? t(
+                `Tất cả khách mời (${actualCount})`,
+                `All guests (${actualCount})`
+              )
+            : t(
+                `Khách chọn lọc (${actualCount})`,
+                `Selected guests (${actualCount})`
+              ),
         deliveredCount: actualCount,
         openedCount: 0,
       };
       updateSent((prev) => [sentItem, ...prev]);
       if (sentCountFromApi === null) {
-        toast.success("Đã gửi tin nhắn thành công tới khách mời!");
+        toast.success(
+          t(
+            "Đã gửi tin nhắn thành công tới khách mời!",
+            "Message sent to guests successfully!"
+          )
+        );
       }
     }
 
@@ -511,16 +634,16 @@ export default function MessagingPage() {
     return (
       <div className="min-h-screen bg-white text-[#1F1A17] font-sans antialiased flex flex-col">
         {/* Header trình soạn thảo chuyên biệt toàn màn hình: 1 header duy nhất */}
-        <header className="h-14 flex items-center justify-between px-6 sm:px-10 border-b border-stone-200 bg-white sticky top-0 z-30 shadow-2xs">
+        <header className="sticky top-0 z-30 min-h-14 flex flex-wrap items-center justify-between gap-2 px-4 sm:px-6 lg:px-10 py-2 border-b border-stone-200 bg-white shadow-2xs">
           <div className="flex items-center gap-3">
             <button
               type="button"
               onClick={() => setViewMode("hub")}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold text-stone-700 hover:bg-stone-100 hover:text-black transition cursor-pointer"
-              title="Quay lại danh sách tin nhắn"
+              title={t("Quay lại danh sách tin nhắn", "Back to messaging hub")}
             >
               <ArrowLeft size={16} />
-              <span>Quay lại</span>
+              <span>{t("Quay lại", "Back")}</span>
             </button>
             <span className="h-4 w-px bg-stone-200" />
             <div className="flex items-center gap-2">
@@ -529,20 +652,21 @@ export default function MessagingPage() {
               </span>
               <span className="text-stone-300">|</span>
               <h1 className="text-sm font-semibold text-[#1F1A17]">
-                Soạn tin nhắn
+                {t("Soạn tin nhắn", "Compose Message")}
               </h1>
               <span className="rounded-md bg-stone-100 px-2 py-0.5 text-[10px] font-bold text-stone-600 border border-stone-200 uppercase tracking-wider">
-                TIN NHẮN+
+                {t("TIN NHẮN+", "MESSAGING+")}
               </span>
             </div>
           </div>
 
           <div className="flex items-center gap-3">
+            <LanguageSwitcher />
             <button
               type="button"
               onClick={() => setViewMode("hub")}
               className="p-2 rounded-full text-stone-400 hover:text-stone-700 hover:bg-stone-100 transition cursor-pointer"
-              title="Đóng trình soạn thảo"
+              title={t("Đóng trình soạn thảo", "Close composer")}
             >
               <X className="w-5 h-5" />
             </button>
@@ -552,20 +676,23 @@ export default function MessagingPage() {
         {/* Thân 2 cột: Cột trái Form, Cột phải Live Preview */}
         <div className="flex-1 grid grid-cols-1 lg:grid-cols-12 min-h-[calc(100vh-56px)]">
           {/* CỘT TRÁI: FORM CẤU HÌNH */}
-          <div className="lg:col-span-6 p-8 lg:p-12 space-y-6 overflow-y-auto border-r border-stone-200">
+          <div className="lg:col-span-6 p-5 sm:p-8 lg:p-10 space-y-6 overflow-y-auto lg:border-r border-stone-200">
             <div>
               <h2 className="text-2xl font-bold tracking-tight text-[#1F1A17]">
-                Soạn tin nhắn gửi khách
+                {t("Soạn tin nhắn gửi khách", "Compose Guest Message")}
               </h2>
               <p className="mt-1 text-xs sm:text-sm text-stone-500">
-                Tùy chỉnh thông điệp được gửi tới từng khách mời qua tin nhắn SMS và Email.
+                {t(
+                  "Tùy chỉnh thông điệp được gửi tới từng khách mời qua tin nhắn SMS và Email.",
+                  "Customize the message delivered to each guest via SMS and Email."
+                )}
               </p>
             </div>
 
             {/* 1. Thời gian gửi */}
             <div className="space-y-1.5">
               <label className="text-xs font-semibold text-stone-700">
-                Thời gian gửi
+                {t("Thời gian gửi", "Send Time")}
               </label>
               <div className="grid grid-cols-2 p-1 rounded-2xl bg-stone-100 border border-stone-200/80">
                 <button
@@ -579,7 +706,7 @@ export default function MessagingPage() {
                       : "text-stone-500 hover:text-stone-800"
                   }`}
                 >
-                  Gửi ngay
+                  {t("Gửi ngay", "Send Now")}
                 </button>
                 <button
                   type="button"
@@ -595,14 +722,16 @@ export default function MessagingPage() {
                       : "text-stone-500 hover:text-stone-800"
                   }`}
                 >
-                  Lên lịch gửi
+                  {t("Lên lịch gửi", "Schedule")}
                 </button>
               </div>
 
               {composeForm.sendTime === "scheduled" && (
                 <div className="grid grid-cols-2 gap-3 pt-2">
                   <div>
-                    <label className="text-[11px] text-stone-500">Chọn ngày gửi</label>
+                    <label className="text-[11px] text-stone-500">
+                      {t("Chọn ngày gửi", "Select date")}
+                    </label>
                     <input
                       type="date"
                       value={composeForm.scheduledDate}
@@ -616,7 +745,9 @@ export default function MessagingPage() {
                     />
                   </div>
                   <div>
-                    <label className="text-[11px] text-stone-500">Chọn giờ gửi</label>
+                    <label className="text-[11px] text-stone-500">
+                      {t("Chọn giờ gửi", "Select time")}
+                    </label>
                     <input
                       type="time"
                       value={composeForm.scheduledTime}
@@ -636,13 +767,13 @@ export default function MessagingPage() {
             {/* 2. Kênh gửi */}
             <div className="space-y-1.5">
               <label className="text-xs font-semibold text-stone-700">
-                Kênh gửi tin nhắn
+                {t("Kênh gửi tin nhắn", "Delivery Channel")}
               </label>
               <div className="grid grid-cols-3 p-1 rounded-2xl bg-stone-100 border border-stone-200/80">
                 {[
-                  { id: "text", label: "Tin nhắn (SMS)" },
+                  { id: "text", label: t("Tin nhắn (SMS)", "Text (SMS)") },
                   { id: "email", label: "Email" },
-                  { id: "both", label: "Cả hai kênh" },
+                  { id: "both", label: t("Cả hai kênh", "Both Channels") },
                 ].map((item) => {
                   const isActive = composeForm.deliveryMethod === item.id;
                   return (
@@ -672,7 +803,7 @@ export default function MessagingPage() {
             {/* 3. Người nhận */}
             <div className="space-y-2">
               <label className="text-xs font-semibold text-stone-700">
-                Đối tượng nhận
+                {t("Đối tượng nhận", "Recipients")}
               </label>
               <div className="relative">
                 <select
@@ -686,19 +817,34 @@ export default function MessagingPage() {
                   className="w-full rounded-2xl border border-stone-200 py-3 px-4 text-xs sm:text-sm font-semibold text-[#1F1A17] bg-white outline-none focus:border-[#3B52DE] transition cursor-pointer appearance-none shadow-2xs"
                 >
                   <option value="all">
-                    Tất cả khách mời ({allGuests.length > 0 ? `Toàn bộ ${allGuests.length} khách` : "Toàn bộ 142 khách"})
+                    {t(
+                      `Tất cả khách mời (${allGuests.length > 0 ? `Toàn bộ ${allGuests.length} khách` : "Toàn bộ 142 khách"})`,
+                      `All guests (${allGuests.length > 0 ? `All ${allGuests.length} guests` : "All 142 guests"})`
+                    )}
                   </option>
                   <option value="attending">
-                    Khách đã xác nhận tham dự ({attendingGuests.length > 0 ? `${attendingGuests.length} khách` : "88 khách"})
+                    {t(
+                      `Khách đã xác nhận tham dự (${attendingGuests.length > 0 ? `${attendingGuests.length} khách` : "88 khách"})`,
+                      `Confirmed attending (${attendingGuests.length > 0 ? `${attendingGuests.length} guests` : "88 guests"})`
+                    )}
                   </option>
                   <option value="pending">
-                    Khách chưa phản hồi RSVP ({pendingGuests.length > 0 ? `${pendingGuests.length} khách` : "45 khách"})
+                    {t(
+                      `Khách chưa phản hồi RSVP (${pendingGuests.length > 0 ? `${pendingGuests.length} khách` : "45 khách"})`,
+                      `Pending RSVP (${pendingGuests.length > 0 ? `${pendingGuests.length} guests` : "45 guests"})`
+                    )}
                   </option>
                   <option value="bridesmaids">
-                    Phù dâu & Bạn thân ({bridesmaidGuests.length > 0 ? `${bridesmaidGuests.length} khách` : "12 khách"})
+                    {t(
+                      `Phù dâu & Bạn thân (${bridesmaidGuests.length > 0 ? `${bridesmaidGuests.length} khách` : "12 khách"})`,
+                      `Bridal Party & Close Friends (${bridesmaidGuests.length > 0 ? `${bridesmaidGuests.length} guests` : "12 guests"})`
+                    )}
                   </option>
                   <option value="vip">
-                    Khách VIP & Họ hàng ({vipGuests.length > 0 ? `${vipGuests.length} khách` : "35 khách"})
+                    {t(
+                      `Khách VIP & Họ hàng (${vipGuests.length > 0 ? `${vipGuests.length} khách` : "35 khách"})`,
+                      `VIP & Family (${vipGuests.length > 0 ? `${vipGuests.length} guests` : "35 guests"})`
+                    )}
                   </option>
                 </select>
                 <ChevronDown className="w-4 h-4 text-stone-400 absolute right-4 top-4 pointer-events-none" />
@@ -710,13 +856,16 @@ export default function MessagingPage() {
                   <div className="flex items-center gap-2">
                     <span className="font-semibold text-[#1F1A17]">
                       {composeForm.recipientsGroup === "pending"
-                        ? "Khách chưa phản hồi RSVP"
+                        ? t("Khách chưa phản hồi RSVP", "Pending RSVP Guests")
                         : composeForm.recipientsGroup === "attending"
-                        ? "Khách đã xác nhận tham dự"
-                        : "Khách trong nhóm"}
+                          ? t("Khách đã xác nhận tham dự", "Confirmed Attending Guests")
+                          : t("Khách trong nhóm", "Guests in Group")}
                     </span>
                     <span className="rounded-full bg-amber-100 text-amber-800 px-2 py-0.5 text-[10px] font-bold">
-                      {currentRecipientsList.length} khách
+                      {t(
+                        `${currentRecipientsList.length} khách`,
+                        `${currentRecipientsList.length} guests`
+                      )}
                     </span>
                   </div>
                   <button
@@ -724,13 +873,19 @@ export default function MessagingPage() {
                     onClick={() => navigate(ROUTE_PATHS.GUEST_LIST)}
                     className="text-[11px] font-semibold text-[#3B52DE] hover:underline cursor-pointer flex items-center gap-1"
                   >
-                    Mở Danh sách khách mời →
+                    {t("Mở Danh sách khách mời →", "Open Guest List →")}
                   </button>
                 </div>
 
                 <div className="flex items-center gap-4 text-[11px] text-stone-500">
-                  <span>Có Email: <strong className="text-stone-700">{guestsWithEmail.length}</strong></span>
-                  <span>Có SĐT: <strong className="text-stone-700">{guestsWithPhone.length}</strong></span>
+                  <span>
+                    {t("Có Email:", "With Email:")}{" "}
+                    <strong className="text-stone-700">{guestsWithEmail.length}</strong>
+                  </span>
+                  <span>
+                    {t("Có SĐT:", "With Phone:")}{" "}
+                    <strong className="text-stone-700">{guestsWithPhone.length}</strong>
+                  </span>
                 </div>
 
                 {currentRecipientsList.length > 0 ? (
@@ -743,19 +898,27 @@ export default function MessagingPage() {
                         <div className="flex items-center gap-2 text-[10px] text-stone-500 font-mono">
                           <span>{g.phone || "—"}</span>
                           <span className="text-stone-300">·</span>
-                          <span className="truncate max-w-[130px]">{g.email || "Chưa có email"}</span>
+                          <span className="truncate max-w-[130px]">
+                            {g.email || t("Chưa có email", "No email")}
+                          </span>
                         </div>
                       </div>
                     ))}
                     {currentRecipientsList.length > 5 && (
                       <p className="text-[10px] text-stone-400 text-center pt-1">
-                        ...và {currentRecipientsList.length - 5} khách khác (Xem trọn vẹn trong trang Danh sách khách mời)
+                        {t(
+                          `...và ${currentRecipientsList.length - 5} khách khác (Xem trọn vẹn trong trang Danh sách khách mời)`,
+                          `...and ${currentRecipientsList.length - 5} more guests (View all in Guest List)`
+                        )}
                       </p>
                     )}
                   </div>
                 ) : (
                   <p className="text-[11px] text-stone-400 italic">
-                    Chưa có khách nào trong nhóm này.
+                    {t(
+                      "Chưa có khách nào trong nhóm này.",
+                      "No guests in this group yet."
+                    )}
                   </p>
                 )}
               </div>
@@ -764,7 +927,7 @@ export default function MessagingPage() {
             {/* 4. Người gửi */}
             <div className="space-y-1.5">
               <label className="text-xs font-semibold text-stone-700">
-                Người gửi
+                {t("Người gửi", "Sender Name")}
               </label>
               <input
                 type="text"
@@ -772,7 +935,7 @@ export default function MessagingPage() {
                 onChange={(e) =>
                   setComposeForm((prev) => ({ ...prev, fromName: e.target.value }))
                 }
-                placeholder="Tên cô dâu & chú rể"
+                placeholder={t("Tên cô dâu & chú rể", "Bride & Groom names")}
                 className="w-full rounded-2xl border border-stone-200 py-3 px-4 text-xs sm:text-sm text-[#1F1A17] bg-white outline-none focus:border-[#3B52DE] transition shadow-2xs"
               />
             </div>
@@ -783,7 +946,7 @@ export default function MessagingPage() {
               <div className="space-y-3">
                 <div className="space-y-1.5">
                   <label className="text-xs font-semibold text-stone-700 block">
-                    Mẫu bố cục Email HTML
+                    {t("Mẫu bố cục Email HTML", "HTML Email Layout Templates")}
                   </label>
                   <div className="flex flex-wrap gap-1.5">
                     <button
@@ -795,7 +958,7 @@ export default function MessagingPage() {
                           : "border-stone-200 bg-white text-stone-600 hover:bg-stone-50"
                       }`}
                     >
-                      Tùy chỉnh cơ bản
+                      {t("Tùy chỉnh cơ bản", "Basic Custom Layout")}
                     </button>
                     {EMAIL_HTML_TEMPLATES.map((tpl) => (
                       <button
@@ -808,16 +971,19 @@ export default function MessagingPage() {
                             : "border-stone-200 bg-white text-stone-700 hover:bg-stone-50"
                         }`}
                       >
-                        {tpl.name}
+                        {isEnglish ? tpl.nameEn || tpl.name : tpl.name}
                       </button>
                     ))}
                   </div>
                 </div>
                 <div className="space-y-1.5">
                   <label className="text-xs font-semibold text-stone-700 flex items-center justify-between">
-                    <span>Tiêu đề thư Email</span>
+                    <span>{t("Tiêu đề thư Email", "Email Subject")}</span>
                     <span className="text-[10px] text-stone-400 font-normal">
-                      Chỉ hiển thị trên hộp thư Email
+                      {t(
+                        "Chỉ hiển thị trên hộp thư Email",
+                        "Shown only in email inboxes"
+                      )}
                     </span>
                   </label>
                   <input
@@ -829,7 +995,10 @@ export default function MessagingPage() {
                         subject: e.target.value,
                       }))
                     }
-                    placeholder="Tiêu đề email gửi khách..."
+                    placeholder={t(
+                      "Tiêu đề email gửi khách...",
+                      "Email subject line..."
+                    )}
                     className="w-full rounded-2xl border border-stone-200 py-3 px-4 text-xs sm:text-sm text-[#1F1A17] bg-white outline-none focus:border-[#3B52DE] transition shadow-2xs"
                   />
                 </div>
@@ -840,10 +1009,13 @@ export default function MessagingPage() {
             <div className="space-y-1.5">
               <div className="flex items-center justify-between">
                 <label className="text-xs font-semibold text-stone-700">
-                  Nội dung tin nhắn
+                  {t("Nội dung tin nhắn", "Message Body")}
                 </label>
                 <span className="text-[11px] font-mono text-stone-400">
-                  SMS: {smsCharCount}/308 ký tự
+                  {t(
+                    `SMS: ${smsCharCount}/308 ký tự`,
+                    `SMS: ${smsCharCount}/308 chars`
+                  )}
                 </span>
               </div>
               <textarea
@@ -852,7 +1024,10 @@ export default function MessagingPage() {
                 onChange={(e) =>
                   setComposeForm((prev) => ({ ...prev, message: e.target.value }))
                 }
-                placeholder="Nhập lời nhắn gửi đến khách mời..."
+                placeholder={t(
+                  "Nhập lời nhắn gửi đến khách mời...",
+                  "Write your message to guests..."
+                )}
                 className="w-full rounded-2xl border border-stone-200 p-4 text-xs sm:text-sm text-[#1F1A17] bg-white outline-none focus:border-[#3B52DE] transition shadow-2xs leading-relaxed"
               />
             </div>
@@ -861,7 +1036,7 @@ export default function MessagingPage() {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="space-y-1">
                 <label className="text-xs font-semibold text-stone-700">
-                  Tên nút bấm liên kết
+                  {t("Tên nút bấm liên kết", "Button Label")}
                 </label>
                 <input
                   type="text"
@@ -878,10 +1053,10 @@ export default function MessagingPage() {
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between">
                   <label className="text-xs font-semibold text-stone-700">
-                    Đường link đính kèm
+                    {t("Đường link đính kèm", "Attached Link")}
                   </label>
                   <span className="text-[10px] text-stone-400">
-                    Chọn nhanh đích đến:
+                    {t("Chọn nhanh đích đến:", "Quick destination:")}
                   </span>
                 </div>
                 <input
@@ -899,12 +1074,12 @@ export default function MessagingPage() {
                       setComposeForm((prev) => ({
                         ...prev,
                         linkUrl: resolvePublicUrls().siteUrl,
-                        buttonText: "Xem Website cưới",
+                        buttonText: t("Xem Website cưới", "View Wedding Website"),
                       }))
                     }
                     className="rounded-lg border border-stone-200 bg-stone-50 px-2 py-1 text-[11px] font-medium text-stone-700 hover:bg-stone-100 transition cursor-pointer"
                   >
-                    Website cưới (/w/...)
+                    {t("Website cưới (/w/...)", "Wedding Website (/w/...)")}
                   </button>
                   <button
                     type="button"
@@ -912,12 +1087,12 @@ export default function MessagingPage() {
                       setComposeForm((prev) => ({
                         ...prev,
                         linkUrl: resolvePublicUrls().invitationUrl,
-                        buttonText: "Xem thiệp cưới",
+                        buttonText: t("Xem thiệp cưới", "View 3D Invitation"),
                       }))
                     }
                     className="rounded-lg border border-stone-200 bg-stone-50 px-2 py-1 text-[11px] font-medium text-stone-700 hover:bg-stone-100 transition cursor-pointer"
                   >
-                    Thiệp cưới 3D (/invitation)
+                    {t("Thiệp cưới 3D (/invitation)", "3D Invitation (/invitation)")}
                   </button>
                   <button
                     type="button"
@@ -925,12 +1100,15 @@ export default function MessagingPage() {
                       setComposeForm((prev) => ({
                         ...prev,
                         linkUrl: resolvePublicUrls().rsvpUrl,
-                        buttonText: "Xác nhận tham dự (RSVP)",
+                        buttonText: t(
+                          "Xác nhận tham dự (RSVP)",
+                          "Confirm Attendance (RSVP)"
+                        ),
                       }))
                     }
                     className="rounded-lg border border-stone-200 bg-stone-50 px-2 py-1 text-[11px] font-medium text-stone-700 hover:bg-stone-100 transition cursor-pointer"
                   >
-                    Xác nhận RSVP (/rsvp/...)
+                    {t("Xác nhận RSVP (/rsvp/...)", "RSVP Page (/rsvp/...)")}
                   </button>
                   <button
                     type="button"
@@ -938,12 +1116,15 @@ export default function MessagingPage() {
                       setComposeForm((prev) => ({
                         ...prev,
                         linkUrl: resolvePublicUrls().contactUrl,
-                        buttonText: "Cập nhật địa chỉ nhận thiệp",
+                        buttonText: t(
+                          "Cập nhật địa chỉ nhận thiệp",
+                          "Update Mailing Address"
+                        ),
                       }))
                     }
                     className="rounded-lg border border-stone-200 bg-stone-50 px-2 py-1 text-[11px] font-medium text-stone-700 hover:bg-stone-100 transition cursor-pointer"
                   >
-                    Thu thập liên hệ (/contact/...)
+                    {t("Thu thập liên hệ (/contact/...)", "Collect Contacts (/contact/...)")}
                   </button>
                 </div>
               </div>
@@ -952,8 +1133,10 @@ export default function MessagingPage() {
             <div className="p-3.5 rounded-2xl bg-amber-50/70 border border-amber-200/70 flex items-start gap-2.5 text-xs text-amber-900">
               <AlertCircle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
               <p>
-                Tin nhắn SMS và Email gửi hàng loạt yêu cầu khách mời phải có số
-                điện thoại hoặc địa chỉ email hợp lệ trong danh bạ khách mời.
+                {t(
+                  "Tin nhắn SMS và Email gửi hàng loạt yêu cầu khách mời phải có số điện thoại hoặc địa chỉ email hợp lệ trong danh bạ khách mời.",
+                  "Bulk SMS and Email delivery requires guests to have a valid phone number or email address in your guest list."
+                )}
               </p>
             </div>
 
@@ -967,10 +1150,10 @@ export default function MessagingPage() {
               >
                 <span>
                   {isSending
-                    ? "Đang gửi Email..."
+                    ? t("Đang gửi Email...", "Sending Email...")
                     : composeForm.sendTime === "scheduled"
-                    ? "Lên lịch gửi tin nhắn"
-                    : "Gửi ngay cho khách"}
+                      ? t("Lên lịch gửi tin nhắn", "Schedule Message")
+                      : t("Gửi ngay cho khách", "Send to Guests Now")}
                 </span>
                 <ArrowRight className="w-4 h-4" />
               </button>
@@ -979,7 +1162,7 @@ export default function MessagingPage() {
                 onClick={handleSaveDraft}
                 className="py-3 px-5 rounded-2xl border border-stone-300 text-stone-700 text-xs sm:text-sm font-medium hover:bg-stone-50 transition cursor-pointer whitespace-nowrap active:scale-[0.99]"
               >
-                Lưu bản nháp
+                {t("Lưu bản nháp", "Save Draft")}
               </button>
             </div>
           </div>
@@ -997,7 +1180,7 @@ export default function MessagingPage() {
                       : "text-stone-600 hover:text-stone-900"
                   }`}
                 >
-                  Xem tin nhắn SMS
+                  {t("Xem tin nhắn SMS", "SMS Preview")}
                 </button>
                 <button
                   type="button"
@@ -1008,7 +1191,7 @@ export default function MessagingPage() {
                       : "text-stone-600 hover:text-stone-900"
                   }`}
                 >
-                  Xem thư Email
+                  {t("Xem thư Email", "Email Preview")}
                 </button>
               </div>
             </div>
@@ -1020,26 +1203,30 @@ export default function MessagingPage() {
                   <div>
                     <div className="w-24 h-5 bg-black rounded-full mx-auto mb-3" />
                     <div className="border-b border-stone-100 pb-2.5 mb-3 flex items-center gap-1.5 text-xs">
-                      <span className="text-stone-400">Đến:</span>
+                      <span className="text-stone-400">{t("Đến:", "To:")}</span>
                       <span className="font-semibold text-[#1F1A17] bg-stone-100 px-2 py-0.5 rounded-md text-[11px] truncate max-w-[200px]">
                         {composeForm.recipientsGroup === "all"
-                          ? "Tất cả khách mời"
+                          ? t("Tất cả khách mời", "All guests")
                           : composeForm.recipientsGroup === "attending"
-                          ? "Khách tham dự"
-                          : "Khách chọn lọc"}
+                            ? t("Khách tham dự", "Attending guests")
+                            : t("Khách chọn lọc", "Selected guests")}
                       </span>
                     </div>
 
                     <div className="rounded-2xl rounded-tl-sm bg-[#E9E9EB] p-3.5 space-y-2 text-xs text-[#1F1A17] leading-relaxed shadow-2xs">
                       <p className="text-[11px] font-medium text-stone-500">
-                        Tin nhắn từ{" "}
+                        {t("Tin nhắn từ", "Message from")}{" "}
                         <span className="font-semibold text-[#1F1A17]">
                           {composeForm.fromName}
                         </span>
                         :
                       </p>
                       <p className="text-stone-800 whitespace-pre-wrap">
-                        {composeForm.message || "Nội dung tin nhắn gửi khách..."}
+                        {composeForm.message ||
+                          t(
+                            "Nội dung tin nhắn gửi khách...",
+                            "Your message to guests..."
+                          )}
                       </p>
                     </div>
 
@@ -1061,7 +1248,12 @@ export default function MessagingPage() {
                   </div>
 
                   <div className="pt-4 border-t border-stone-100 text-[10px] text-center text-stone-400">
-                    <span>SMS: {smsCharCount}/308 ký tự</span>
+                    <span>
+                      {t(
+                        `SMS: ${smsCharCount}/308 ký tự`,
+                        `SMS: ${smsCharCount}/308 chars`
+                      )}
+                    </span>
                   </div>
                 </div>
               </div>
@@ -1070,16 +1262,23 @@ export default function MessagingPage() {
               <div className="w-full max-w-[440px] bg-white rounded-3xl border border-stone-200/90 shadow-xl overflow-hidden text-xs">
                 <div className="p-3.5 bg-stone-50 border-b border-stone-200/80 space-y-1 text-[11px]">
                   <p className="text-stone-500">
-                    <span className="font-semibold text-stone-700">Từ:</span>{" "}
+                    <span className="font-semibold text-stone-700">
+                      {t("Từ:", "From:")}
+                    </span>{" "}
                     {composeForm.fromName} &lt;no-reply@everwedding.vn&gt;
                   </p>
                   <p className="text-stone-500 truncate">
-                    <span className="font-semibold text-stone-700">Tiêu đề:</span>{" "}
+                    <span className="font-semibold text-stone-700">
+                      {t("Tiêu đề:", "Subject:")}
+                    </span>{" "}
                     {composeForm.subject}
                   </p>
                 </div>
                 <iframe
-                  title="Xem trước mẫu Email HTML"
+                  title={t(
+                    "Xem trước mẫu Email HTML",
+                    "HTML Email Template Preview"
+                  )}
                   srcDoc={renderedEmailTemplateHtml}
                   sandbox=""
                   className="w-full h-[540px] border-0 bg-[#FAF8F5]"
@@ -1090,11 +1289,15 @@ export default function MessagingPage() {
               <div className="w-full max-w-[380px] bg-white rounded-3xl border border-stone-200/90 shadow-xl overflow-hidden text-xs">
                 <div className="p-3.5 bg-stone-50 border-b border-stone-200/80 space-y-1 text-[11px]">
                   <p className="text-stone-500">
-                    <span className="font-semibold text-stone-700">Từ:</span>{" "}
+                    <span className="font-semibold text-stone-700">
+                      {t("Từ:", "From:")}
+                    </span>{" "}
                     {composeForm.fromName} &lt;no-reply@everwedding.vn&gt;
                   </p>
                   <p className="text-stone-500 truncate">
-                    <span className="font-semibold text-stone-700">Tiêu đề:</span>{" "}
+                    <span className="font-semibold text-stone-700">
+                      {t("Tiêu đề:", "Subject:")}
+                    </span>{" "}
                     {composeForm.subject}
                   </p>
                 </div>
@@ -1110,7 +1313,7 @@ export default function MessagingPage() {
 
                   <div>
                     <p className="text-[11px] text-stone-400 uppercase tracking-widest font-medium">
-                      Kính gửi Quý khách,
+                      {t("Kính gửi Quý khách,", "Dear Valued Guest,")}
                     </p>
                     <h3 className="text-base font-bold text-[#1F1A17] mt-1 font-serif">
                       {composeForm.headline}
@@ -1137,10 +1340,16 @@ export default function MessagingPage() {
                     .EverWedding
                   </p>
                   <p className="text-stone-400">
-                    Cùng bạn chuẩn bị trọn vẹn cho ngày hạnh phúc.
+                    {t(
+                      "Cùng bạn chuẩn bị trọn vẹn cho ngày hạnh phúc.",
+                      "Helping you craft every moment of your wedding day."
+                    )}
                   </p>
                   <p className="text-stone-500 text-[9px] pt-1">
-                    Thư này được gửi tự động thay mặt cho {composeForm.fromName}.
+                    {t(
+                      `Thư này được gửi tự động thay mặt cho ${composeForm.fromName}.`,
+                      `This email was sent automatically on behalf of ${composeForm.fromName}.`
+                    )}
                   </p>
                 </div>
               </div>
@@ -1148,7 +1357,10 @@ export default function MessagingPage() {
 
             <div className="mt-8 pt-4 border-t border-stone-200/60 w-full max-w-[400px] text-center">
               <p className="text-[11px] uppercase font-bold tracking-wider text-stone-400 mb-3">
-                Quy trình gửi tin nhắn tự động
+                {t(
+                  "Quy trình gửi tin nhắn tự động",
+                  "Automated Messaging Workflow"
+                )}
               </p>
               <div className="grid grid-cols-3 gap-2 text-center text-[11px]">
                 <div className="flex flex-col items-center space-y-1">
@@ -1156,7 +1368,10 @@ export default function MessagingPage() {
                     <MessageSquare className="w-4 h-4" />
                   </div>
                   <span className="text-stone-600 text-[10px] leading-tight">
-                    1. Soạn tin qua SMS hoặc Email
+                    {t(
+                      "1. Soạn tin qua SMS hoặc Email",
+                      "1. Compose via SMS or Email"
+                    )}
                   </span>
                 </div>
                 <div className="flex flex-col items-center space-y-1">
@@ -1164,7 +1379,10 @@ export default function MessagingPage() {
                     <BookOpen className="w-4 h-4" />
                   </div>
                   <span className="text-stone-600 text-[10px] leading-tight">
-                    2. Khách mở link điền thông tin
+                    {t(
+                      "2. Khách mở link điền thông tin",
+                      "2. Guests open link & respond"
+                    )}
                   </span>
                 </div>
                 <div className="flex flex-col items-center space-y-1">
@@ -1172,7 +1390,10 @@ export default function MessagingPage() {
                     <Users className="w-4 h-4" />
                   </div>
                   <span className="text-stone-600 text-[10px] leading-tight">
-                    3. Danh sách khách tự cập nhật
+                    {t(
+                      "3. Danh sách khách tự cập nhật",
+                      "3. Guest list updates automatically"
+                    )}
                   </span>
                 </div>
               </div>
@@ -1186,10 +1407,10 @@ export default function MessagingPage() {
   return (
     <div className="flex min-h-screen bg-white text-[#1F1A17] font-sans antialiased">
       {/* =========================================================================
-          LEFT SIDEBAR: VIỆT HÓA TOÀN BỘ MENU
+          LEFT SIDEBAR: MENU SONG NGỮ VI/EN
          ========================================================================= */}
       {isSidebarOpen && (
-        <aside className="w-64 border-r border-stone-200 bg-white flex flex-col justify-between shrink-0 select-none z-20">
+        <aside className="fixed inset-y-0 left-0 md:static w-64 border-r border-stone-200 bg-white flex flex-col justify-between shrink-0 select-none z-30 shadow-xl md:shadow-none">
           <div>
             {/* Top Logo: Hamburger Menu + .EverWedding Tin nhắn */}
             <div className="h-14 flex items-center gap-3 px-6 border-b border-stone-100">
@@ -1197,7 +1418,7 @@ export default function MessagingPage() {
                 type="button"
                 onClick={() => setIsSidebarOpen(false)}
                 className="text-stone-700 hover:text-black transition cursor-pointer"
-                title="Đóng thanh bên"
+                title={t("Đóng thanh bên", "Close sidebar")}
               >
                 <Menu size={20} />
               </button>
@@ -1206,7 +1427,7 @@ export default function MessagingPage() {
                   .EverWedding
                 </span>
                 <span className="text-base font-semibold text-[#1F1A17]">
-                  Tin nhắn
+                  {t("Tin nhắn", "Messaging")}
                 </span>
               </div>
             </div>
@@ -1215,7 +1436,7 @@ export default function MessagingPage() {
             <div className="p-4 space-y-4">
               <div>
                 <p className="px-3 text-[10px] font-bold text-stone-400 tracking-wider uppercase mb-2">
-                  TIN NHẮN
+                  {t("TIN NHẮN", "MESSAGING")}
                 </p>
                 <nav className="space-y-1">
                   {/* Tạo tin nhắn */}
@@ -1231,7 +1452,7 @@ export default function MessagingPage() {
                         : "text-stone-700 hover:bg-stone-50 hover:text-stone-900 font-medium"
                     }`}
                   >
-                    <span>Tạo tin nhắn</span>
+                    <span>{t("Tạo tin nhắn", "Create Message")}</span>
                   </button>
 
                   {/* Bản nháp */}
@@ -1247,7 +1468,7 @@ export default function MessagingPage() {
                         : "text-stone-700 hover:bg-stone-50 hover:text-stone-900 font-medium"
                     }`}
                   >
-                    <span>Bản nháp</span>
+                    <span>{t("Bản nháp", "Drafts")}</span>
                     <span className="flex h-5 w-5 items-center justify-center rounded-full bg-black text-[11px] font-bold text-white">
                       {drafts.length}
                     </span>
@@ -1266,7 +1487,7 @@ export default function MessagingPage() {
                         : "text-stone-700 hover:bg-stone-50 hover:text-stone-900 font-medium"
                     }`}
                   >
-                    <span>Đã lên lịch</span>
+                    <span>{t("Đã lên lịch", "Scheduled")}</span>
                     {scheduledMessages.length > 0 && (
                       <span className="flex h-5 w-5 items-center justify-center rounded-full bg-blue-100 text-[11px] font-bold text-blue-800">
                         {scheduledMessages.length}
@@ -1287,7 +1508,7 @@ export default function MessagingPage() {
                         : "text-stone-700 hover:bg-stone-50 hover:text-stone-900 font-medium"
                     }`}
                   >
-                    <span>Đã gửi</span>
+                    <span>{t("Đã gửi", "Sent")}</span>
                   </button>
                 </nav>
               </div>
@@ -1300,71 +1521,90 @@ export default function MessagingPage() {
           RIGHT MAIN CONTENT AREA: CĂN ĐỀU VỚI HEADER
          ========================================================================= */}
       <div className="flex-1 flex flex-col min-w-0 min-h-screen overflow-x-hidden">
-        {/* TOP UTILITY HEADER: 1 NÚT BACK DUY NHẤT */}
-        <header className="h-14 flex items-center justify-between px-8 lg:px-12 border-b border-stone-200 bg-white sticky top-0 z-10">
-          <div className="flex items-center gap-3">
-            {/* Nút quay lại Trung tâm sự kiện duy nhất */}
-            <button
-              type="button"
-              onClick={() => navigate(ROUTE_PATHS.EVENT_HUB, { state: { wedding } })}
-              className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold text-stone-700 hover:bg-stone-100 hover:text-black transition cursor-pointer"
-              title="Quay lại Trung tâm sự kiện"
-            >
-              <ArrowLeft size={15} />
-              <span>Trung tâm sự kiện</span>
-            </button>
+        {/* TOP UTILITY HEADER: 1 NÚT BACK DUY NHẤT — thẳng lề tuyệt đối với <main> */}
+        <header className="border-b border-stone-200 bg-white sticky top-0 z-10">
+          <div className="mx-auto w-full max-w-[1440px] min-h-14 flex flex-wrap items-center justify-between gap-2 px-4 sm:px-6 lg:px-10 py-2">
+            <div className="flex items-center gap-3">
+              {/* Nút quay lại Trung tâm sự kiện duy nhất */}
+              <button
+                type="button"
+                onClick={() => navigate(ROUTE_PATHS.EVENT_HUB, { state: { wedding } })}
+                className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold text-stone-700 hover:bg-stone-100 hover:text-black transition cursor-pointer"
+                title={t("Quay lại Trung tâm sự kiện", "Back to Event Hub")}
+              >
+                <ArrowLeft size={15} />
+                <span className="hidden sm:inline">
+                  {t("Trung tâm sự kiện", "Event Hub")}
+                </span>
+              </button>
 
-            <span className="h-4 w-px bg-stone-200" />
+              <span className="hidden sm:block h-4 w-px bg-stone-200" />
 
-            <button
-              type="button"
-              onClick={() => setIsSidebarOpen((prev) => !prev)}
-              className="text-stone-700 hover:text-black transition cursor-pointer"
-              title={isSidebarOpen ? "Ẩn thanh bên" : "Mở thanh bên"}
-            >
-              <PanelLeft size={19} />
-            </button>
+              <button
+                type="button"
+                onClick={() => setIsSidebarOpen((prev) => !prev)}
+                className="text-stone-700 hover:text-black transition cursor-pointer"
+                title={
+                  isSidebarOpen
+                    ? t("Ẩn thanh bên", "Hide sidebar")
+                    : t("Mở thanh bên", "Show sidebar")
+                }
+              >
+                <PanelLeft size={19} />
+              </button>
 
-            {/* Pill Badge */}
-            <span className="rounded-md border border-stone-300 px-2.5 py-0.5 text-[10px] font-bold tracking-wider text-stone-500 uppercase">
-              TIN NHẮN+
-            </span>
-          </div>
+              {/* Pill Badge */}
+              <span className="rounded-md border border-stone-300 px-2.5 py-0.5 text-[10px] font-bold tracking-wider text-stone-500 uppercase">
+                {t("TIN NHẮN+", "MESSAGING+")}
+              </span>
+            </div>
 
-          {/* Nút soạn tin mới bên phải */}
-          <div className="flex items-center gap-3">
-            <button
-              type="button"
-              onClick={() => {
-                setComposeForm((prev) => ({
-                  ...prev,
-                  id: `msg-${Date.now()}`,
-                  deliveryMethod: "both",
-                  subject: "Thông báo từ tiệc cưới",
-                  message: "",
-                }));
-                setViewMode("compose");
-              }}
-              className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-[#1F1A17] text-white text-xs font-semibold hover:bg-stone-800 transition cursor-pointer shadow-xs"
-            >
-              <Plus size={14} />
-              <span>Soạn tin mới</span>
-            </button>
+            {/* Thanh thao tác bên phải: LanguageSwitcher + Nút soạn tin mới */}
+            <div className="flex items-center gap-3">
+              <LanguageSwitcher />
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedEmailTemplateId("");
+                  setComposeForm((prev) => ({
+                    ...prev,
+                    id: `msg-${Date.now()}`,
+                    deliveryMethod: "both",
+                    fromName: defaultCoupleName,
+                    subject: t("Thông báo từ tiệc cưới", "Wedding Update"),
+                    headline: t(
+                      "Chúng mình rất mong được đón tiếp bạn!",
+                      "We can't wait to celebrate with you!"
+                    ),
+                    buttonText: t(
+                      "Xác nhận & Cập nhật thông tin",
+                      "Confirm & Update Details"
+                    ),
+                    message: "",
+                  }));
+                  setViewMode("compose");
+                }}
+                className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-[#1F1A17] text-white text-xs font-semibold hover:bg-stone-800 transition cursor-pointer shadow-xs"
+              >
+                <Plus size={14} />
+                <span>{t("Soạn tin mới", "New Message")}</span>
+              </button>
+            </div>
           </div>
         </header>
 
         {/* =========================================================================
-            GIAO DIỆN CHÍNH: VIỆT HÓA TOÀN DIỆN, CĂN ĐỀU 6 CỘT
+            GIAO DIỆN CHÍNH: SONG NGỮ VI/EN, CĂN ĐỀU 6 CỘT
            ========================================================================= */}
-        <main className="flex-1 w-full px-8 lg:px-12 py-8 sm:py-10 space-y-10">
+        <main className="flex-1 w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 py-6 sm:py-8 space-y-10">
             {/* 1. KHỐI: Mẫu tin nhắn nhanh (6 CỘT) */}
             <section className="space-y-4">
               <h2 className="text-2xl font-bold tracking-tight text-[#1F1A17]">
-                Mẫu tin nhắn nhanh
+                {t("Mẫu tin nhắn nhanh", "Quick Message Templates")}
               </h2>
 
               <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-4 sm:gap-5">
-                {QUICK_TEMPLATES.map((tmpl) => {
+                {quickTemplates.map((tmpl) => {
                   const Icon = tmpl.icon;
                   return (
                     <div
@@ -1397,7 +1637,7 @@ export default function MessagingPage() {
             <section className="space-y-3">
               <div className="flex items-center gap-2">
                 <h3 className="text-lg font-bold tracking-tight text-[#1F1A17]">
-                  Bản nháp
+                  {t("Bản nháp", "Drafts")}
                 </h3>
                 <span className="rounded-full bg-stone-100 border border-stone-200 px-2 py-0.5 text-xs font-semibold text-stone-700">
                   {drafts.length}
@@ -1405,31 +1645,37 @@ export default function MessagingPage() {
               </div>
 
               <div className="space-y-2">
-                {drafts.map((d) => (
-                  <div
-                    key={d.id}
-                    onClick={() => handleOpenDraft(d)}
-                    className="group flex items-center justify-between p-4 rounded-2xl bg-white border border-stone-200/90 hover:border-stone-400 hover:shadow-xs transition cursor-pointer"
-                  >
-                    <div className="flex items-center gap-3.5 min-w-0">
-                      <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-stone-100 text-stone-600 group-hover:bg-[#1F1A17] group-hover:text-white transition shrink-0">
-                        <Mail size={16} />
+                {drafts.length === 0 ? (
+                  <p className="text-xs text-stone-400 py-2">
+                    {t("Chưa có bản nháp nào được lưu.", "No saved drafts yet.")}
+                  </p>
+                ) : (
+                  drafts.map((d) => (
+                    <div
+                      key={d.id}
+                      onClick={() => handleOpenDraft(d)}
+                      className="group flex items-center justify-between p-4 rounded-2xl bg-white border border-stone-200/90 hover:border-stone-400 hover:shadow-xs transition cursor-pointer"
+                    >
+                      <div className="flex items-center gap-3.5 min-w-0">
+                        <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-stone-100 text-stone-600 group-hover:bg-[#1F1A17] group-hover:text-white transition shrink-0">
+                          <Mail size={16} />
+                        </div>
+                        <div className="min-w-0">
+                          <p className="text-sm font-semibold text-stone-900 group-hover:text-[#3B52DE] transition truncate">
+                            {d.title}
+                          </p>
+                          <p className="text-xs text-stone-400 truncate mt-0.5">
+                            {d.recipients} · {t("Tạo ngày", "Created")} {d.createdAt}
+                          </p>
+                        </div>
                       </div>
-                      <div className="min-w-0">
-                        <p className="text-sm font-semibold text-stone-900 group-hover:text-[#3B52DE] transition truncate">
-                          {d.title}
-                        </p>
-                        <p className="text-xs text-stone-400 truncate mt-0.5">
-                          {d.recipients} · Tạo ngày {d.createdAt}
-                        </p>
+                      <div className="flex items-center gap-2 text-xs font-medium text-stone-400 group-hover:text-stone-700 transition shrink-0 ml-4">
+                        <span>{t("Chỉnh sửa", "Edit")}</span>
+                        <ArrowRight size={14} className="group-hover:translate-x-0.5 transition" />
                       </div>
                     </div>
-                    <div className="flex items-center gap-2 text-xs font-medium text-stone-400 group-hover:text-stone-700 transition shrink-0 ml-4">
-                      <span>Chỉnh sửa</span>
-                      <ArrowRight size={14} className="group-hover:translate-x-0.5 transition" />
-                    </div>
-                  </div>
-                ))}
+                  ))
+                )}
               </div>
             </section>
 
@@ -1437,15 +1683,21 @@ export default function MessagingPage() {
             <section className="space-y-4">
               <div className="flex items-center justify-between">
                 <h3 className="text-lg font-bold tracking-tight text-[#1F1A17]">
-                  Khám phá Thiệp giấy & Thiệp số
+                  {t(
+                    "Khám phá Thiệp giấy & Thiệp số",
+                    "Explore Paper & Digital Cards"
+                  )}
                 </h3>
                 <span className="text-xs text-stone-400">
-                  Mẫu thiệp in ấn & thiệp số đồng bộ
+                  {t(
+                    "Mẫu thiệp in ấn & thiệp số đồng bộ",
+                    "Matching printed & digital wedding stationery"
+                  )}
                 </span>
               </div>
 
               <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-4 sm:gap-5">
-                {PAPER_DIGITAL_CARDS.map((card, idx) => (
+                {paperDigitalCards.map((card, idx) => (
                   <div
                     key={idx}
                     onClick={() => handleSelectCard(card)}
@@ -1476,15 +1728,21 @@ export default function MessagingPage() {
               <section className="rounded-2xl border border-stone-200 p-6 space-y-4 bg-white animate-in fade-in">
                 <div className="flex items-center justify-between border-b border-stone-100 pb-3">
                   <h3 className="text-base font-bold text-[#1F1A17]">
-                    Tin nhắn đã lên lịch
+                    {t("Tin nhắn đã lên lịch", "Scheduled Messages")}
                   </h3>
                   <span className="text-xs text-stone-400">
-                    {scheduledMessages.length} tin
+                    {t(
+                      `${scheduledMessages.length} tin`,
+                      `${scheduledMessages.length} scheduled`
+                    )}
                   </span>
                 </div>
                 {scheduledMessages.length === 0 ? (
                   <p className="text-xs text-stone-400 text-center py-4">
-                    Chưa có tin nhắn nào được lên lịch gửi.
+                    {t(
+                      "Chưa có tin nhắn nào được lên lịch gửi.",
+                      "No messages scheduled yet."
+                    )}
                   </p>
                 ) : (
                   <div className="space-y-2">
@@ -1505,7 +1763,7 @@ export default function MessagingPage() {
                           </div>
                         </div>
                         <span className="text-[10px] uppercase font-bold px-2 py-0.5 rounded-full bg-blue-100 text-blue-800">
-                          Đã hẹn giờ
+                          {t("Đã hẹn giờ", "Scheduled")}
                         </span>
                       </div>
                     ))}
@@ -1518,36 +1776,48 @@ export default function MessagingPage() {
             {activeNav === "sent" && (
               <section className="rounded-2xl border border-stone-200 p-6 space-y-4 bg-white animate-in fade-in">
                 <h3 className="text-base font-bold text-[#1F1A17]">
-                  Lịch sử tin nhắn đã gửi
+                  {t("Lịch sử tin nhắn đã gửi", "Sent Message History")}
                 </h3>
-                <div className="divide-y divide-stone-100">
-                  {sentMessages.map((sent) => (
-                    <div
-                      key={sent.id}
-                      className="py-3 flex items-center justify-between"
-                    >
-                      <div className="flex items-center gap-3">
-                        <CheckCheck className="w-4 h-4 text-emerald-600" />
-                        <div>
-                          <p className="text-xs font-semibold text-stone-900">
-                            {sent.title}
-                          </p>
-                          <p className="text-[11px] text-stone-400">
-                            Gửi lúc {sent.sentAt} · Đối tượng: {sent.recipients}
-                          </p>
+                {sentMessages.length === 0 ? (
+                  <p className="text-xs text-stone-400 text-center py-4">
+                    {t(
+                      "Chưa có tin nhắn nào đã gửi.",
+                      "No messages sent yet."
+                    )}
+                  </p>
+                ) : (
+                  <div className="divide-y divide-stone-100">
+                    {sentMessages.map((sent) => (
+                      <div
+                        key={sent.id}
+                        className="py-3 flex items-center justify-between"
+                      >
+                        <div className="flex items-center gap-3">
+                          <CheckCheck className="w-4 h-4 text-emerald-600" />
+                          <div>
+                            <p className="text-xs font-semibold text-stone-900">
+                              {sent.title}
+                            </p>
+                            <p className="text-[11px] text-stone-400">
+                              {t(
+                                `Gửi lúc ${sent.sentAt} · Đối tượng: ${sent.recipients}`,
+                                `Sent at ${sent.sentAt} · Recipients: ${sent.recipients}`
+                              )}
+                            </p>
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-3 text-xs font-mono">
+                          <span className="text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
+                            {t("Đã gửi:", "Delivered:")} {sent.deliveredCount}
+                          </span>
+                          <span className="text-blue-700 bg-blue-50 px-2 py-0.5 rounded-full border border-blue-200">
+                            {t("Đã xem:", "Opened:")} {sent.openedCount}
+                          </span>
                         </div>
                       </div>
-                      <div className="flex items-center gap-3 text-xs font-mono">
-                        <span className="text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
-                          Đã gửi: {sent.deliveredCount}
-                        </span>
-                        <span className="text-blue-700 bg-blue-50 px-2 py-0.5 rounded-full border border-blue-200">
-                          Đã xem: {sent.openedCount}
-                        </span>
-                      </div>
-                    </div>
-                  ))}
-                </div>
+                    ))}
+                  </div>
+                )}
               </section>
             )}
           </main>

@@ -48,11 +48,19 @@ const InvitationsStudioPage = lazy(() =>
   import("./pages/features/InvitationsStudioPage")
 );
 const GuestListPage = lazy(() => import("./pages/features/GuestListPage"));
+const SeatingChartPage = lazy(() =>
+  import("./pages/features/SeatingChartPage")
+);
+const BudgetPage = lazy(() => import("./pages/features/BudgetPage"));
+const RegistryPage = lazy(() => import("./pages/features/RegistryPage"));
 const AdminDashboardPage = lazy(() =>
   import("./pages/admin/AdminDashboardPage")
 );
 const UnauthorizedPage = lazy(() => import("./pages/errors/UnauthorizedPage"));
 const NotFoundPage = lazy(() => import("./pages/errors/NotFoundPage"));
+const WeddingAssistantChatbot = lazy(() =>
+  import("./components/chat/WeddingAssistantChatbot")
+);
 
 function PageLoader() {
   const { t } = useLanguage();
@@ -90,8 +98,9 @@ function HomeRoute() {
 
 function App() {
   return (
-    <Suspense fallback={<PageLoader />}>
-      <Routes>
+    <>
+      <Suspense fallback={<PageLoader />}>
+        <Routes>
         <Route path={ROUTE_PATHS.HOME} element={<HomeRoute />} />
         <Route path={ROUTE_PATHS.INVITATION} element={<InvitationPreview />} />
         <Route
@@ -156,6 +165,12 @@ function App() {
           />
           <Route path={ROUTE_PATHS.GUEST_LIST} element={<GuestListPage />} />
           <Route
+            path={ROUTE_PATHS.SEATING_CHART}
+            element={<SeatingChartPage />}
+          />
+          <Route path={ROUTE_PATHS.BUDGET} element={<BudgetPage />} />
+          <Route path={ROUTE_PATHS.REGISTRY} element={<RegistryPage />} />
+          <Route
             path="/dashboard"
             element={<Navigate to={ROUTE_PATHS.EVENT_HUB} replace />}
           />
@@ -176,8 +191,12 @@ function App() {
         </Route>
 
         <Route path="*" element={<NotFoundPage />} />
-      </Routes>
-    </Suspense>
+        </Routes>
+      </Suspense>
+      <Suspense fallback={null}>
+        <WeddingAssistantChatbot />
+      </Suspense>
+    </>
   );
 }
 

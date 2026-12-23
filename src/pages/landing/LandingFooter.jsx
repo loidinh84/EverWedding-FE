@@ -7,7 +7,7 @@ export default function LandingFooter({ onOpenDashboard }) {
   return (
     <footer className="w-full select-none">
       <div className="w-full bg-[#1F1D1B] py-6 sm:py-7 border-b border-stone-800">
-        <div className="max-w-6xl mx-auto px-4 sm:px-8 flex items-center justify-center">
+        <div className="max-w-6xl mx-auto px-4 sm:px-8 lg:px-10 flex items-center justify-center">
           <div className="flex items-center gap-4">
             <div className="flex items-baseline">
               <div className="w-16 sm:w-28 h-px bg-stone-500/80 mr-2 self-end mb-1" />
@@ -25,30 +25,30 @@ export default function LandingFooter({ onOpenDashboard }) {
         </div>
       </div>
 
-      <div className="w-full bg-[#2F2D2A] text-white pt-10 pb-8 px-4 sm:px-8">
-        <div className="max-w-6xl mx-auto space-y-7">
+      <div className="w-full bg-[#2F2D2A] text-white pt-10 pb-8">
+        <div className="max-w-6xl mx-auto px-4 sm:px-8 lg:px-10 space-y-7">
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 pb-2">
             <div className="flex items-center gap-2 sm:gap-3 flex-wrap">
               <a
-                href="#wedding"
+                href="#cover"
                 className="px-4 py-1.5 rounded-full bg-stone-700/90 text-white text-xs font-semibold shadow-xs transition-colors hover:bg-stone-600"
               >
                 {t("EverWedding Cưới", "EverWedding")}
               </a>
               <a
-                href="#invites"
+                href="#scene-invites"
                 className="px-3.5 py-1.5 rounded-full text-stone-300 hover:text-white text-xs font-medium transition-colors"
               >
                 {t("Thiệp Số", "Digital Invitations")}
               </a>
               <a
-                href="#events"
+                href="#ai-assistant"
                 className="px-3.5 py-1.5 rounded-full text-stone-300 hover:text-white text-xs font-medium transition-colors"
               >
-                {t("Sự Kiện & Lịch Trình", "Events & Schedule")}
+                {t("Cố Vấn Cưới AI", "AI Wedding Advisor")}
               </a>
               <a
-                href="#pro"
+                href="#pricing"
                 className="px-3.5 py-1.5 rounded-full text-stone-300 hover:text-white text-xs font-medium transition-colors"
               >
                 EverWedding Pro
@@ -100,7 +100,7 @@ export default function LandingFooter({ onOpenDashboard }) {
                 <ChevronRight className="w-4 h-4" />
               </button>
               <a
-                href="#find"
+                href="#pricing"
                 className="text-stone-200 hover:text-white text-sm sm:text-base font-medium flex items-center gap-2 transition-colors"
               >
                 <Search className="w-4 h-4 text-stone-300" />

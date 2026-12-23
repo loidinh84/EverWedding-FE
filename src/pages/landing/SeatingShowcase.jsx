@@ -179,8 +179,11 @@ export default function SeatingShowcase() {
   }, [cycle]);
 
   return (
-    <section className="relative w-full bg-white text-[#231F1C] py-20 lg:py-28 px-4 sm:px-8 lg:px-16 border-t border-stone-200/70 overflow-hidden">
-      <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center">
+    <section
+      id="seating"
+      className="relative w-full scroll-mt-28 bg-white text-[#231F1C] py-20 lg:py-28 px-4 sm:px-8 lg:px-10 border-t border-stone-200/70 overflow-hidden"
+    >
+      <div className="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center">
         
         <div className="lg:col-span-5 flex flex-col items-start">
           <div className="flex items-center gap-2 mb-4">
@@ -208,7 +211,7 @@ export default function SeatingShowcase() {
 
           <div className="mt-8 flex items-center gap-4">
             <a
-              href="#seating"
+              href="#pricing"
               className="inline-flex h-11 px-7 items-center justify-center rounded-full border border-[#231F1C] bg-transparent text-[#231F1C] font-semibold text-xs sm:text-sm transition-all duration-200 hover:bg-[#F3ECE2] hover:border-[#231F1C] hover:text-[#231F1C] shadow-sm"
             >
               {t("Trải nghiệm ngay", "Try it now")}
@@ -390,7 +393,7 @@ export default function SeatingShowcase() {
                           })}
                         </div>
 
-                        <div className="w-[360px] sm:w-[400px] h-10 rounded-xl bg-stone-50 border border-stone-200/90 flex items-center justify-between px-5 text-sm font-semibold text-stone-700 shadow-2xs">
+                        <div className="w-full max-w-[340px] sm:max-w-[400px] h-10 rounded-xl bg-stone-50 border border-stone-200/90 flex items-center justify-between px-5 text-sm font-semibold text-stone-700 shadow-2xs">
                           <span>{t("Bàn Danh Dự", "Head Table")}</span>
                           <span className="text-stone-400 font-normal">
                             {stage === "empty_chart" ? "0/8" : "8/8"}
@@ -398,7 +401,7 @@ export default function SeatingShowcase() {
                         </div>
                       </div>
 
-                      <div className="w-full flex items-center justify-between px-2 sm:px-6 py-4">
+                      <div className="w-full flex items-center justify-center sm:justify-between gap-2 px-1 sm:px-4 py-4 origin-center scale-[0.62] sm:scale-[0.86] xl:scale-100">
                         
                         <div className="relative w-44 h-44 flex items-center justify-center">
                           <div className="w-28 h-28 rounded-full bg-stone-50/90 border border-stone-200/90 flex flex-col items-center justify-center text-center shadow-2xs z-10">

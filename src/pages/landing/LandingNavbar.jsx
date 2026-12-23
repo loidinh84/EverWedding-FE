@@ -18,7 +18,9 @@ import { ROUTE_PATHS } from "../../constants/roles";
 import {
   getActiveSubscription,
   getLocalizedPricingData,
+  saveActiveSubscription,
 } from "../../constants/pricingPlans";
+import subscriptionApi from "../../services/subscriptionApi";
 import { LANGUAGE_OPTIONS } from "../../context/languageContextObject";
 import { useAuth } from "../../hooks/useAuth";
 import { useLanguage } from "../../hooks/useLanguage";
@@ -46,6 +48,23 @@ export default function LandingNavbar({ onOpenDashboard }) {
     return () =>
       window.removeEventListener("everweb:subscription-updated", syncSub);
   }, []);
+
+  useEffect(() => {
+    if (!isAuthenticated) return undefined;
+    let cancelled = false;
+    subscriptionApi
+      .getMySubscription()
+      .then((res) => {
+        if (!cancelled && res?.subscription) {
+          saveActiveSubscription(res.subscription);
+          setActiveSub(res.subscription);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [isAuthenticated]);
 
   const initials = (user?.full_name || user?.email || "U")
     .slice(0, 1)
@@ -83,50 +102,50 @@ export default function LandingNavbar({ onOpenDashboard }) {
   return (
     <div className="fixed top-0 left-0 right-0 z-50 w-full select-none">
       <div className="bg-[#3446EB] text-white text-xs font-medium relative w-full h-10 shrink-0">
-        <div className="w-full flex h-10 items-center justify-between px-4 sm:px-8 lg:px-12">
-          <div className="flex items-center gap-1.5 overflow-x-auto ew-no-scrollbar">
-            <span className="rounded-full bg-white/20 px-3 py-1 font-semibold text-white whitespace-nowrap">
+        <div className="mx-auto w-full max-w-[1440px] flex h-10 items-center justify-between gap-4 px-4 sm:px-6 lg:px-10">
+          <div className="flex items-center gap-1.5 min-w-0 lg:shrink-0 overflow-x-auto ew-no-scrollbar">
+            <span className="rounded-full bg-white/20 px-3 py-1 font-semibold text-white whitespace-nowrap shrink-0">
               {t("EverWedding Cưới", "EverWedding")}
             </span>
             <a
-              href="#pillars"
-              className="rounded-full px-2.5 py-1 text-white/80 hover:text-white hover:bg-white/10 transition whitespace-nowrap"
+              href="#scene-invites"
+              className="rounded-full px-2.5 py-1 text-white/80 hover:text-white hover:bg-white/10 transition whitespace-nowrap shrink-0"
             >
               {t("Thiệp số", "Invitations")}
             </a>
             <a
-              href="#pillars"
-              className="rounded-full px-2.5 py-1 text-white/80 hover:text-white hover:bg-white/10 transition whitespace-nowrap"
+              href="#scene-rsvp"
+              className="hidden sm:inline-block rounded-full px-2.5 py-1 text-white/80 hover:text-white hover:bg-white/10 transition whitespace-nowrap shrink-0"
             >
               {t("Xác nhận tham dự", "RSVP")}
             </a>
             <a
-              href="#pillars"
-              className="hidden sm:inline-block rounded-full px-2.5 py-1 text-white/80 hover:text-white hover:bg-white/10 transition whitespace-nowrap"
+              href="#ai-assistant"
+              className="hidden 2xl:inline-block rounded-full px-2.5 py-1 text-white/80 hover:text-white hover:bg-white/10 transition whitespace-nowrap shrink-0"
             >
               {t("Trợ lý AI", "AI Assistant")}
             </a>
           </div>
 
-          <div className="hidden lg:flex items-center gap-2 text-white/95">
-            <span>
+          <div className="hidden xl:flex flex-1 min-w-0 items-center justify-center gap-2 text-white/95">
+            <span className="truncate">
               {promoConfig.label}: {promoConfig.description}
             </span>
             <a
               href="#pricing"
-              className="inline-flex items-center gap-1 underline underline-offset-4 font-semibold text-white hover:text-white/90"
+              className="inline-flex items-center gap-1 underline underline-offset-4 font-semibold text-white hover:text-white/90 whitespace-nowrap shrink-0"
             >
               <span>{t("Khám phá ngay", "Explore now")}</span>
-              <ArrowRight className="h-3.5 w-3.5" />
+              <ArrowRight className="h-3.5 w-3.5 shrink-0" />
             </a>
           </div>
 
-          <div className="flex items-center gap-4 text-white/90 shrink-0">
+          <div className="flex items-center gap-3 text-white/90 shrink-0">
             <a
               href="#pricing"
-              className="hidden sm:flex items-center gap-1.5 hover:text-white transition cursor-pointer"
+              className="hidden md:flex items-center gap-1.5 hover:text-white transition cursor-pointer whitespace-nowrap shrink-0"
             >
-              <Search className="h-3.5 w-3.5" />
+              <Search className="h-3.5 w-3.5 shrink-0" />
               <span>{t("Tìm sự kiện", "Find a wedding")}</span>
             </a>
 
@@ -134,14 +153,14 @@ export default function LandingNavbar({ onOpenDashboard }) {
               <button
                 type="button"
                 onClick={() => setIsLangMenuOpen((prev) => !prev)}
-                className="flex items-center gap-1.5 rounded-full bg-white/12 hover:bg-white/20 px-2.5 py-1 text-white transition cursor-pointer"
+                className="flex items-center gap-1.5 rounded-full bg-white/12 hover:bg-white/20 px-2.5 py-1 text-white transition cursor-pointer whitespace-nowrap shrink-0"
                 aria-label={t("Chuyển đổi ngôn ngữ", "Switch language")}
                 aria-expanded={isLangMenuOpen}
               >
-                <Globe className="h-3.5 w-3.5" />
+                <Globe className="h-3.5 w-3.5 shrink-0" />
                 <span>{currentLangOption.label}</span>
                 <ChevronDown
-                  className={`h-3 w-3 opacity-80 transition-transform duration-150 ${
+                  className={`h-3 w-3 shrink-0 opacity-80 transition-transform duration-150 ${
                     isLangMenuOpen ? "rotate-180" : ""
                   }`}
                 />
@@ -197,15 +216,18 @@ export default function LandingNavbar({ onOpenDashboard }) {
             : "bg-transparent border-b border-transparent"
         }`}
       >
-        <div className="w-full flex h-18 items-center justify-between px-4 sm:px-8 lg:px-12">
-          <a href="#cover" className="flex items-center gap-2.5 group">
+        <div className="mx-auto w-full max-w-[1440px] flex h-18 items-center justify-between gap-4 px-4 sm:px-6 lg:px-10">
+          <a
+            href="#cover"
+            className="flex items-center gap-2.5 group shrink-0 whitespace-nowrap"
+          >
             <img
               src={everwebLogo}
               alt="EverWedding Logo"
               className="h-9 w-9 rounded-xl object-cover border border-white/30 shadow-sm shrink-0"
             />
             <span
-              className={`font-display text-3xl sm:text-4xl font-normal tracking-tight transition-colors duration-300 ${
+              className={`font-display text-2xl sm:text-3xl font-normal tracking-tight transition-colors duration-300 ${
                 isScrolled
                   ? "text-[#231F1C]"
                   : "text-white drop-shadow-[0_1px_3px_rgba(0,0,0,0.85)]"
@@ -223,46 +245,43 @@ export default function LandingNavbar({ onOpenDashboard }) {
           </a>
 
           <nav
-            className={`hidden md:flex items-center gap-8 text-sm font-medium transition-colors duration-300 ${
+            className={`hidden lg:flex items-center gap-5 xl:gap-7 text-[13px] xl:text-sm font-medium whitespace-nowrap transition-colors duration-300 ${
               isScrolled ? "text-[#231F1C]" : "text-white"
             }`}
           >
             <a
               href="#pillars"
-              className={`flex items-center gap-1 transition ${
+              className={`whitespace-nowrap transition ${
                 isScrolled
                   ? "hover:text-[#5239D8]"
                   : "hover:text-white/80 drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)]"
               }`}
             >
-              <span>{t("Kế hoạch & Thiệp cưới", "Planning & Invites")}</span>
-              <ChevronDown className="h-4 w-4 opacity-70" />
+              {t("Kế hoạch & Thiệp cưới", "Planning & Invites")}
             </a>
             <a
-              href="#lookbook"
-              className={`flex items-center gap-1 transition ${
+              href="#ai-assistant"
+              className={`whitespace-nowrap transition ${
                 isScrolled
                   ? "hover:text-[#5239D8]"
                   : "hover:text-white/80 drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)]"
               }`}
             >
-              <span>{t("Bộ sưu tập Mẫu", "Templates & Lookbook")}</span>
-              <ChevronDown className="h-4 w-4 opacity-70" />
+              {t("Cố vấn cưới AI", "AI Wedding Advisor")}
             </a>
             <a
-              href="#journey"
-              className={`flex items-center gap-1 transition ${
+              href="#messaging"
+              className={`whitespace-nowrap transition ${
                 isScrolled
                   ? "hover:text-[#5239D8]"
                   : "hover:text-white/80 drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)]"
               }`}
             >
-              <span>{t("Cố vấn cưới AI", "AI Wedding Advisor")}</span>
-              <ChevronDown className="h-4 w-4 opacity-70" />
+              {t("Nhắn tin & Sơ đồ bàn", "Messaging & Seating")}
             </a>
             <a
               href="#pricing"
-              className={`transition ${
+              className={`whitespace-nowrap transition ${
                 isScrolled
                   ? "hover:text-[#5239D8]"
                   : "hover:text-white/80 drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)]"
@@ -272,25 +291,25 @@ export default function LandingNavbar({ onOpenDashboard }) {
             </a>
           </nav>
 
-          <div className="flex items-center gap-3 sm:gap-4">
+          <div className="flex items-center gap-2.5 sm:gap-3 shrink-0">
             {isAuthenticated ? (
               <div ref={userMenuRef} className="relative">
                 <button
                   type="button"
                   onClick={() => setIsUserMenuOpen((prev) => !prev)}
-                  className={`flex items-center gap-2 rounded-full border py-1 pl-1.5 pr-3 text-xs font-semibold transition cursor-pointer ${
+                  className={`flex items-center gap-2 rounded-full border py-1 pl-1.5 pr-2.5 sm:pr-3 text-xs font-semibold transition cursor-pointer whitespace-nowrap shrink-0 ${
                     isScrolled
                       ? "border-[#EAE3DB] bg-[#FAF8F5] text-[#231F1C] hover:border-[#3B52DE]"
                       : "border-white/30 bg-black/35 text-white hover:bg-black/50 backdrop-blur-md"
                   }`}
                 >
-                  <div className="flex h-7 w-7 items-center justify-center rounded-full bg-[#3B52DE] text-white font-bold text-xs shadow-xs">
+                  <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#3B52DE] text-white font-bold text-xs shadow-xs">
                     {initials}
                   </div>
-                  <span className="hidden sm:inline max-w-[120px] truncate">
+                  <span className="hidden sm:inline lg:hidden xl:inline max-w-[130px] truncate">
                     {displayName}
                   </span>
-                  <ChevronDown className="h-3.5 w-3.5 opacity-70" />
+                  <ChevronDown className="h-3.5 w-3.5 shrink-0 opacity-70" />
                 </button>
 
                 <AnimatePresence>
@@ -380,7 +399,7 @@ export default function LandingNavbar({ onOpenDashboard }) {
               <button
                 type="button"
                 onClick={() => navigate(ROUTE_PATHS.LOGIN)}
-                className={`hidden sm:inline-block text-sm font-medium transition cursor-pointer ${
+                className={`hidden sm:inline-block text-sm font-medium whitespace-nowrap shrink-0 transition cursor-pointer ${
                   isScrolled
                     ? "text-[#231F1C] hover:text-[#5239D8]"
                     : "text-white hover:text-white/80 drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)]"
@@ -393,7 +412,7 @@ export default function LandingNavbar({ onOpenDashboard }) {
             <button
               type="button"
               onClick={onOpenDashboard}
-              className={`rounded-full px-5 py-2.5 text-xs sm:text-sm font-semibold shadow-md transition duration-200 cursor-pointer ${
+              className={`rounded-full px-4 sm:px-5 py-2 sm:py-2.5 text-xs sm:text-sm font-semibold whitespace-nowrap shrink-0 shadow-md transition duration-200 cursor-pointer ${
                 isScrolled
                   ? "bg-[#5239D8] text-white hover:bg-[#432BC2]"
                   : "bg-white text-[#231F1C] hover:bg-neutral-100"
@@ -405,7 +424,7 @@ export default function LandingNavbar({ onOpenDashboard }) {
             <button
               type="button"
               onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-              className={`rounded-lg p-2 transition md:hidden cursor-pointer ${
+              className={`rounded-lg p-2 transition lg:hidden cursor-pointer ${
                 isScrolled
                   ? "text-[#231F1C] hover:bg-[#EAE3DB]"
                   : "text-white hover:bg-white/10"
@@ -427,7 +446,7 @@ export default function LandingNavbar({ onOpenDashboard }) {
               initial={{ opacity: 0, height: 0 }}
               animate={{ opacity: 1, height: "auto" }}
               exit={{ opacity: 0, height: 0 }}
-              className={`border-b px-6 py-4 md:hidden backdrop-blur-md ${
+              className={`border-b px-6 py-4 lg:hidden backdrop-blur-md ${
                 isScrolled
                   ? "border-[#EAE3DB] bg-white text-[#231F1C]"
                   : "border-white/10 bg-black/90 text-white"
@@ -442,18 +461,18 @@ export default function LandingNavbar({ onOpenDashboard }) {
                   {t("Kế hoạch & Thiệp cưới", "Planning & Invites")}
                 </a>
                 <a
-                  href="#lookbook"
-                  onClick={() => setIsMobileMenuOpen(false)}
-                  className="py-1.5"
-                >
-                  {t("Bộ sưu tập Mẫu", "Templates & Lookbook")}
-                </a>
-                <a
-                  href="#journey"
+                  href="#ai-assistant"
                   onClick={() => setIsMobileMenuOpen(false)}
                   className="py-1.5"
                 >
                   {t("Cố vấn cưới AI", "AI Wedding Advisor")}
+                </a>
+                <a
+                  href="#messaging"
+                  onClick={() => setIsMobileMenuOpen(false)}
+                  className="py-1.5"
+                >
+                  {t("Nhắn tin & Sơ đồ bàn", "Messaging & Seating")}
                 </a>
                 <a
                   href="#pricing"

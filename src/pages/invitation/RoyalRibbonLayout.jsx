@@ -15,19 +15,26 @@ import {
   Train,
   Camera,
 } from "lucide-react";
+import { useLanguage } from "../../hooks/useLanguage";
 
 const DEFAULT_FAQS = [
   {
     q: "Tôi có thể đi cùng người thân hoặc trẻ nhỏ không?",
+    qEn: "Can I bring family members or children?",
     a: "Rất hân hạnh được đón tiếp bạn và gia đình! Bạn vui lòng chọn đúng số lượng người đi cùng ở mục Xác nhận tham dự (RSVP) bên dưới để tụi mình chuẩn bị chỗ ngồi chu đáo nhất.",
+    aEn: "We would be delighted to welcome you and your family! Please select the total number of guests in the RSVP section below so we can prepare comfortable seating for everyone.",
   },
   {
     q: "Trang phục gợi ý khi tham dự lễ cưới là gì?",
+    qEn: "What is the suggested dress code?",
     a: "Tụi mình gợi ý trang phục lịch sự, thanh lịch (tông kem, xanh navy, pastel). Vui lòng tránh trang phục màu trắng tinh dành riêng cho cô dâu nhé.",
+    aEn: "We suggest formal or elegant attire in ivory, navy blue, or soft pastels. Kindly avoid pure white attire, reserved for the bride.",
   },
   {
     q: "Khu vực sảnh tiệc có bãi đỗ xe cho khách không?",
+    qEn: "Is parking available at the wedding venue?",
     a: "Tại sảnh tiệc có bãi đỗ xe ô tô và xe máy rộng rãi, hoàn toàn miễn phí cho khách mời tham dự.",
+    aEn: "Yes, the banquet hall offers spacious, complimentary car and motorbike parking for all wedding guests.",
   },
 ];
 
@@ -127,12 +134,19 @@ export default function RoyalRibbonLayout({
   onUploadHero,
   onCloseEnvelope,
 }) {
+  const { isEnglish, t } = useLanguage();
   const [showBankInfo, setShowBankInfo] = useState(false);
   const [copiedBank, setCopiedBank] = useState("");
   const [openFaqIdx, setOpenFaqIdx] = useState(0);
 
-  const groomInitial = (wedding.groom_name || "C").trim().charAt(0).toUpperCase();
-  const brideInitial = (wedding.bride_name || "D").trim().charAt(0).toUpperCase();
+  const groomInitial = (wedding.groom_name || (isEnglish ? "G" : "C"))
+    .trim()
+    .charAt(0)
+    .toUpperCase();
+  const brideInitial = (wedding.bride_name || (isEnglish ? "B" : "D"))
+    .trim()
+    .charAt(0)
+    .toUpperCase();
   const monogram = `${groomInitial}&${brideInitial}`;
 
   const handleCopyAccount = (label, accountNo) => {
@@ -158,7 +172,7 @@ export default function RoyalRibbonLayout({
           onClick={onCloseEnvelope}
           className="text-[11px] text-white/85 hover:text-white underline-offset-4 hover:underline cursor-pointer"
         >
-          ← Đóng phong bì ruy-băng
+          ← {t("Đóng phong bì ruy-băng", "Close ribbon envelope")}
         </button>
       </header>
 
@@ -175,7 +189,7 @@ export default function RoyalRibbonLayout({
         <div className="relative z-10 max-w-[300px] mx-auto bg-[#FAF8F4]/95 border border-[#B8C7DD] rounded-sm px-6 py-10 text-center shadow-sm">
           <div className="border border-[#DCE4F0] p-4 space-y-4">
             <p className="text-[9px] uppercase tracking-[0.28em] text-[#4E688E]">
-              TRÂN TRỌNG KÍNH MỜI
+              {t("TRÂN TRỌNG KÍNH MỜI", "CORDIALLY INVITING")}
             </p>
             <h1 className="font-display text-3xl sm:text-4xl font-semibold text-[#1B365D] leading-tight">
               {wedding.groom_name}
@@ -196,7 +210,7 @@ export default function RoyalRibbonLayout({
               <div className="relative mt-3 rounded-lg overflow-hidden border border-[#DCE4F0] aspect-[4/3]">
                 <img
                   src={wedding.hero_photo}
-                  alt="Ảnh cưới"
+                  alt={t("Ảnh cưới", "Wedding photo")}
                   className="w-full h-full object-cover"
                 />
                 {!isGuestMode && (
@@ -206,7 +220,7 @@ export default function RoyalRibbonLayout({
                     className="absolute bottom-2 right-2 inline-flex items-center gap-1 rounded-full bg-white/90 px-2.5 py-1 text-[10px] font-semibold text-[#1B365D] shadow cursor-pointer hover:bg-white"
                   >
                     <Camera size={11} />
-                    <span>Đổi ảnh</span>
+                    <span>{t("Đổi ảnh", "Change photo")}</span>
                   </button>
                 )}
               </div>
@@ -217,7 +231,7 @@ export default function RoyalRibbonLayout({
               onClick={() => scrollTo("countdown-section")}
               className="inline-flex items-center gap-1 text-[10px] uppercase tracking-[0.22em] text-[#4E688E] hover:text-[#1B365D] pt-2 cursor-pointer"
             >
-              <span>Cuộn xuống</span>
+              <span>{t("Cuộn xuống", "Scroll down")}</span>
               <ChevronDown size={12} />
             </button>
           </div>
@@ -231,19 +245,19 @@ export default function RoyalRibbonLayout({
       >
         <div className="space-y-1">
           <p className="text-[10px] uppercase tracking-[0.25em] text-[#6B82A3]">
-            Đếm ngược
+            {t("Đếm ngược", "Countdown")}
           </p>
           <h2 className="font-display italic text-2xl text-[#1B365D]">
-            Hành trình hạnh phúc bắt đầu sau
+            {t("Hành trình hạnh phúc bắt đầu sau", "Our forever begins in")}
           </h2>
         </div>
 
         <div className="grid grid-cols-4 gap-2 max-w-[320px] mx-auto">
           {[
-            { val: timeLeft.days, label: "Ngày" },
-            { val: timeLeft.hours, label: "Giờ" },
-            { val: timeLeft.minutes, label: "Phút" },
-            { val: timeLeft.seconds, label: "Giây" },
+            { val: timeLeft.days, label: t("Ngày", "Days") },
+            { val: timeLeft.hours, label: t("Giờ", "Hours") },
+            { val: timeLeft.minutes, label: t("Phút", "Mins") },
+            { val: timeLeft.seconds, label: t("Giây", "Secs") },
           ].map((item) => (
             <div key={item.label} className="py-2">
               <p className="font-display text-2xl sm:text-3xl font-semibold text-[#1B365D] tabular-nums">
@@ -260,7 +274,7 @@ export default function RoyalRibbonLayout({
 
         <div className="pt-2 space-y-1">
           <p className="text-[10px] uppercase tracking-[0.25em] text-[#6B82A3]">
-            Ngày trọng đại
+            {t("Ngày trọng đại", "The Big Day")}
           </p>
           <p className="font-display text-xl text-[#1B365D]">
             {wedding.wedding_date_display}
@@ -278,7 +292,9 @@ export default function RoyalRibbonLayout({
           <p className="text-[11px] font-semibold tracking-[0.25em] text-[#6B82A3]">
             01
           </p>
-          <h2 className="font-display text-3xl text-[#1B365D]">Địa Điểm</h2>
+          <h2 className="font-display text-3xl text-[#1B365D]">
+            {t("Địa Điểm", "Location")}
+          </h2>
         </div>
 
         <div className="space-y-4">
@@ -288,7 +304,9 @@ export default function RoyalRibbonLayout({
               className="bg-white border border-[#DCE4F0] rounded-xl p-5 text-center space-y-2 shadow-2xs"
             >
               <p className="text-[10px] uppercase tracking-[0.22em] text-[#6B82A3]">
-                {idx === 0 ? "Nghi thức & Đón khách" : "Tiệc chiêu đãi"}
+                {idx === 0
+                  ? t("Nghi thức & Đón khách", "Ceremony & Welcome")
+                  : t("Tiệc chiêu đãi", "Wedding Reception")}
               </p>
               <h3 className="font-display text-xl font-semibold text-[#1B365D]">
                 {ev.venue || wedding.venue_name}
@@ -306,7 +324,7 @@ export default function RoyalRibbonLayout({
                   className="inline-flex items-center gap-1.5 rounded-md border border-[#1B365D] px-4 py-1.5 text-[11px] font-semibold text-[#1B365D] hover:bg-[#1B365D] hover:text-white transition"
                 >
                   <Navigation size={11} />
-                  <span>Mở Google Maps</span>
+                  <span>{t("Mở Google Maps", "Open Google Maps")}</span>
                 </a>
               </div>
             </div>
@@ -317,15 +335,29 @@ export default function RoyalRibbonLayout({
           <div className="flex items-start gap-2.5">
             <Car size={15} className="shrink-0 mt-0.5 text-[#1B365D]" />
             <div>
-              <span className="font-semibold text-[#1B365D]">Di chuyển ô tô / xe máy: </span>
-              <span>Có bãi đỗ xe rộng rãi, miễn phí ngay tại khuôn viên sảnh tiệc.</span>
+              <span className="font-semibold text-[#1B365D]">
+                {t("Di chuyển ô tô / xe máy: ", "By car / motorbike: ")}
+              </span>
+              <span>
+                {t(
+                  "Có bãi đỗ xe rộng rãi, miễn phí ngay tại khuôn viên sảnh tiệc.",
+                  "Spacious, complimentary parking is available right at the venue."
+                )}
+              </span>
             </div>
           </div>
           <div className="flex items-start gap-2.5">
             <Train size={15} className="shrink-0 mt-0.5 text-[#1B365D]" />
             <div>
-              <span className="font-semibold text-[#1B365D]">Gợi ý đi lại: </span>
-              <span>Vui lòng có mặt trước giờ khai lễ 15–20 phút để chụp ảnh lưu niệm cùng cô dâu &amp; chú rể.</span>
+              <span className="font-semibold text-[#1B365D]">
+                {t("Gợi ý đi lại: ", "Arrival tip: ")}
+              </span>
+              <span>
+                {t(
+                  "Vui lòng có mặt trước giờ khai lễ 15–20 phút để chụp ảnh lưu niệm cùng cô dâu & chú rể.",
+                  "Please arrive 15–20 minutes before the ceremony for photos with the bride & groom."
+                )}
+              </span>
             </div>
           </div>
         </div>
@@ -340,7 +372,9 @@ export default function RoyalRibbonLayout({
           <p className="text-[11px] font-semibold tracking-[0.25em] text-[#6B82A3]">
             02
           </p>
-          <h2 className="font-display text-3xl text-[#1B365D]">Lịch Trình</h2>
+          <h2 className="font-display text-3xl text-[#1B365D]">
+            {t("Lịch Trình", "Schedule")}
+          </h2>
         </div>
 
         <div className="space-y-4 max-w-[330px] mx-auto">
@@ -367,22 +401,25 @@ export default function RoyalRibbonLayout({
           03
         </p>
         <p className="text-[10px] uppercase tracking-[0.24em] text-[#6B82A3]">
-          Trang phục gợi ý
+          {t("Trang phục gợi ý", "Dress Code")}
         </p>
         <h2 className="font-display text-3xl text-[#1B365D]">
-          Thanh Lịch &amp; Trang Trọng
+          {t("Thanh Lịch & Trang Trọng", "Elegant & Formal")}
         </h2>
         <p className="text-xs text-[#4E688E] max-w-[290px] mx-auto leading-relaxed">
-          Kính mong quý khách lựa chọn trang phục lịch sự (ưu tiên tông kem, xanh navy hoặc pastel). Vui lòng tránh màu trắng tinh nhé.
+          {t(
+            "Kính mong quý khách lựa chọn trang phục lịch sự (ưu tiên tông kem, xanh navy hoặc pastel). Vui lòng tránh màu trắng tinh nhé.",
+            "Kindly dress in formal attire (ivory, navy blue, or soft pastels preferred). Please avoid pure white."
+          )}
         </p>
         <div className="flex justify-center gap-3 pt-1">
           {[
-            { name: "Xanh Navy", hex: "#1B365D" },
-            { name: "Kem Ngà", hex: "#EFE8DC" },
-            { name: "Xanh Pastel", hex: "#A8C0DB" },
-            { name: "Xám Bạc", hex: "#C8CDD5" },
+            { name: t("Xanh Navy", "Navy Blue"), hex: "#1B365D" },
+            { name: t("Kem Ngà", "Ivory"), hex: "#EFE8DC" },
+            { name: t("Xanh Pastel", "Pastel Blue"), hex: "#A8C0DB" },
+            { name: t("Xám Bạc", "Silver Gray"), hex: "#C8CDD5" },
           ].map((c) => (
-            <div key={c.name} className="flex flex-col items-center gap-1">
+            <div key={c.hex} className="flex flex-col items-center gap-1">
               <span
                 className="w-7 h-7 rounded-full border border-[#DCE4F0] shadow-2xs"
                 style={{ backgroundColor: c.hex }}
@@ -402,10 +439,15 @@ export default function RoyalRibbonLayout({
           <p className="text-[11px] font-semibold tracking-[0.25em] text-[#6B82A3]">
             04
           </p>
-          <h2 className="font-display text-3xl text-[#1B365D]">Mừng Cưới</h2>
+          <h2 className="font-display text-3xl text-[#1B365D]">
+            {t("Mừng Cưới", "Wedding Gift")}
+          </h2>
         </div>
         <p className="text-xs text-[#4E688E] max-w-[300px] mx-auto leading-relaxed">
-          Sự hiện diện của bạn là món quà quý giá nhất với tụi mình. Nếu bạn muốn gửi lời chúc mừng từ xa, thông tin tài khoản ở ngay bên dưới:
+          {t(
+            "Sự hiện diện của bạn là món quà quý giá nhất với tụi mình. Nếu bạn muốn gửi lời chúc mừng từ xa, thông tin tài khoản ở ngay bên dưới:",
+            "Your presence is the greatest gift to us. If you would like to send your blessings from afar, bank details are below:"
+          )}
         </p>
 
         <button
@@ -414,14 +456,26 @@ export default function RoyalRibbonLayout({
           className="inline-flex items-center gap-2 rounded-md border border-[#1B365D] px-5 py-2 text-xs font-semibold text-[#1B365D] hover:bg-[#1B365D] hover:text-white transition cursor-pointer"
         >
           <Gift size={14} />
-          <span>{showBankInfo ? "Ẩn số tài khoản" : "Xem số tài khoản"}</span>
+          <span>
+            {showBankInfo
+              ? t("Ẩn số tài khoản", "Hide bank details")
+              : t("Xem số tài khoản", "View bank details")}
+          </span>
         </button>
 
         {showBankInfo && (
           <div className="space-y-3 pt-2 max-w-[330px] mx-auto text-left">
             {[
-              { key: "groom", label: "Mừng cưới Chú rể", bank: wedding.groom_bank },
-              { key: "bride", label: "Mừng cưới Cô dâu", bank: wedding.bride_bank },
+              {
+                key: "groom",
+                label: t("Mừng cưới Chú rể", "Gift for Groom"),
+                bank: wedding.groom_bank,
+              },
+              {
+                key: "bride",
+                label: t("Mừng cưới Cô dâu", "Gift for Bride"),
+                bank: wedding.bride_bank,
+              },
             ].map(({ key, label, bank }) => (
               <div
                 key={key}
@@ -431,10 +485,12 @@ export default function RoyalRibbonLayout({
                   {label}
                 </p>
                 <p className="text-xs font-bold text-[#1B365D]">
-                  {bank?.bank_name || "Ngân hàng"} · {bank?.account_name || "Chưa cập nhật"}
+                  {bank?.bank_name || t("Ngân hàng", "Bank")} ·{" "}
+                  {bank?.account_name || t("Chưa cập nhật", "Not updated")}
                 </p>
                 <p className="font-mono text-sm font-semibold text-[#1B365D]">
-                  {bank?.account_no || "Chưa cập nhật số tài khoản"}
+                  {bank?.account_no ||
+                    t("Chưa cập nhật số tài khoản", "Account number not provided")}
                 </p>
                 {bank?.account_no && (
                   <button
@@ -443,7 +499,11 @@ export default function RoyalRibbonLayout({
                     className="inline-flex items-center gap-1.5 rounded bg-[#1B365D] px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-[#132744] transition cursor-pointer"
                   >
                     {copiedBank === key ? <Check size={12} /> : <Copy size={12} />}
-                    <span>{copiedBank === key ? "Đã sao chép" : "Sao chép STK"}</span>
+                    <span>
+                      {copiedBank === key
+                        ? t("Đã sao chép", "Copied")
+                        : t("Sao chép STK", "Copy account no.")}
+                    </span>
                   </button>
                 )}
               </div>
@@ -459,7 +519,7 @@ export default function RoyalRibbonLayout({
             05
           </p>
           <h2 className="font-display text-2xl text-[#1B365D]">
-            Câu Hỏi Thường Gặp
+            {t("Câu Hỏi Thường Gặp", "Frequently Asked Questions")}
           </h2>
         </div>
 
@@ -476,7 +536,7 @@ export default function RoyalRibbonLayout({
                   onClick={() => setOpenFaqIdx(isOpen ? -1 : idx)}
                   className="w-full flex items-center justify-between gap-3 py-2 text-left text-xs font-semibold text-[#1B365D] cursor-pointer"
                 >
-                  <span>{item.q}</span>
+                  <span>{isEnglish ? item.qEn : item.q}</span>
                   {isOpen ? (
                     <Minus size={14} className="shrink-0 text-[#6B82A3]" />
                   ) : (
@@ -485,7 +545,7 @@ export default function RoyalRibbonLayout({
                 </button>
                 {isOpen && (
                   <p className="text-xs text-[#4E688E] leading-relaxed pb-1">
-                    {item.a}
+                    {isEnglish ? item.aEn : item.a}
                   </p>
                 )}
               </div>
@@ -499,7 +559,9 @@ export default function RoyalRibbonLayout({
         <div className="w-12 h-12 rounded-full border border-[#B8C7DD] mx-auto flex items-center justify-center font-display font-bold text-sm text-[#1B365D]">
           {monogram}
         </div>
-        <p className="text-xs italic text-[#6B82A3]">Trân trọng đón tiếp</p>
+        <p className="text-xs italic text-[#6B82A3]">
+          {t("Trân trọng đón tiếp", "Warmly welcoming you")}
+        </p>
         <p className="font-display text-2xl text-[#1B365D]">
           {wedding.groom_name} &amp; {wedding.bride_name}
         </p>
@@ -515,21 +577,21 @@ export default function RoyalRibbonLayout({
           onClick={() => scrollTo("cover-section")}
           className="hover:text-[#1B365D] cursor-pointer py-1"
         >
-          Trang chủ
+          {t("Trang chủ", "Home")}
         </button>
         <button
           type="button"
           onClick={() => scrollTo("location-section")}
           className="hover:text-[#1B365D] cursor-pointer py-1 inline-flex items-center gap-1"
         >
-          <MapPin size={11} /> Địa điểm
+          <MapPin size={11} /> {t("Địa điểm", "Venue")}
         </button>
         <button
           type="button"
           onClick={() => scrollTo("gift-section")}
           className="hover:text-[#1B365D] cursor-pointer py-1 inline-flex items-center gap-1"
         >
-          <Gift size={11} /> Mừng cưới
+          <Gift size={11} /> {t("Mừng cưới", "Gift")}
         </button>
         <button
           type="button"
@@ -543,7 +605,7 @@ export default function RoyalRibbonLayout({
           onClick={() => scrollTo("schedule-section")}
           className="hover:text-[#1B365D] cursor-pointer py-1 inline-flex items-center gap-1"
         >
-          <Clock size={11} /> Lịch
+          <Clock size={11} /> {t("Lịch", "Schedule")}
         </button>
       </nav>
     </div>

@@ -1,11 +1,14 @@
 import { useEffect, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { CheckCircle2, Heart, Loader2, Send } from "lucide-react";
+import { LanguageSwitcher } from "../components/common";
+import { useLanguage } from "../hooks/useLanguage";
 import weddingApi from "../services/weddingApi";
 
 export default function PublicRsvpPage() {
   const { slug } = useParams();
   const [searchParams] = useSearchParams();
+  const { t } = useLanguage();
   const prefillGuest = searchParams.get("guest") || "";
 
   const [loading, setLoading] = useState(true);
@@ -37,7 +40,7 @@ export default function PublicRsvpPage() {
       })
       .catch(() => {
         if (!active) return;
-        setError("Không tìm thấy biểu mẫu RSVP cho đường dẫn này.");
+        setError("NOT_FOUND");
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -50,7 +53,9 @@ export default function PublicRsvpPage() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!guestName.trim()) {
-      setError("Vui lòng nhập họ và tên của bạn.");
+      setError(
+        t("Vui lòng nhập họ và tên của bạn.", "Please enter your full name.")
+      );
       return;
     }
     setError("");
@@ -71,7 +76,11 @@ export default function PublicRsvpPage() {
       setSubmitted(true);
     } catch (err) {
       setError(
-        err?.response?.data?.message || "Không thể gửi xác nhận, vui lòng thử lại."
+        err?.response?.data?.message ||
+          t(
+            "Không thể gửi xác nhận, vui lòng thử lại.",
+            "Could not submit your RSVP. Please try again."
+          )
       );
     } finally {
       setSubmitting(false);
@@ -83,7 +92,7 @@ export default function PublicRsvpPage() {
       <div className="min-h-screen bg-[#FAF8F5] flex items-center justify-center p-6">
         <div className="flex items-center gap-2 text-sm text-stone-600">
           <Loader2 className="w-4 h-4 animate-spin" />
-          <span>Đang tải biểu mẫu RSVP...</span>
+          <span>{t("Đang tải biểu mẫu RSVP...", "Loading RSVP form...")}</span>
         </div>
       </div>
     );
@@ -93,11 +102,22 @@ export default function PublicRsvpPage() {
     return (
       <div className="min-h-screen bg-[#FAF8F5] flex items-center justify-center p-6">
         <div className="max-w-md w-full rounded-3xl bg-white border border-stone-200 p-8 text-center space-y-3 shadow-sm">
+          <div className="flex justify-end">
+            <LanguageSwitcher />
+          </div>
           <h1 className="text-lg font-bold text-[#1F1A17]">
-            {error || "Không tìm thấy biểu mẫu RSVP cho đường dẫn này."}
+            {error && error !== "NOT_FOUND"
+              ? error
+              : t(
+                  "Không tìm thấy biểu mẫu RSVP cho đường dẫn này.",
+                  "RSVP form not found for this link."
+                )}
           </h1>
           <p className="text-xs text-stone-500">
-            Vui lòng kiểm tra lại đường dẫn hoặc liên hệ cô dâu &amp; chú rể.
+            {t(
+              "Vui lòng kiểm tra lại đường dẫn hoặc liên hệ cô dâu & chú rể.",
+              "Please double-check the URL or contact the couple."
+            )}
           </p>
         </div>
       </div>
@@ -119,15 +139,18 @@ export default function PublicRsvpPage() {
   const coupleNames =
     wedding?.title ||
     [wedding?.groom_name, wedding?.bride_name].filter(Boolean).join(" & ") ||
-    "Cô dâu & Chú rể";
+    t("Cô dâu & Chú rể", "Bride & Groom");
 
   return (
     <div className="min-h-screen bg-[#FAF8F5] py-10 px-4 flex items-center justify-center">
       <div className="w-full max-w-lg rounded-3xl bg-white border border-stone-200 shadow-lg overflow-hidden">
-        <div className="bg-[#1F1A17] text-white px-6 py-7 text-center">
+        <div className="relative bg-[#1F1A17] text-white px-6 py-7 text-center">
+          <div className="absolute top-4 right-4">
+            <LanguageSwitcher variant="dark" />
+          </div>
           <div className="inline-flex items-center gap-1.5 text-[11px] uppercase tracking-widest text-amber-200/90 mb-2">
             <Heart className="w-3.5 h-3.5 fill-amber-200/90" />
-            <span>Xác nhận tham dự (RSVP)</span>
+            <span>{t("Xác nhận tham dự (RSVP)", "Wedding RSVP")}</span>
           </div>
           <h1 className="text-xl sm:text-2xl font-bold">{coupleNames}</h1>
           {wedding?.venue_name && (
@@ -141,41 +164,56 @@ export default function PublicRsvpPage() {
               <Heart className="w-10 h-10 text-stone-400 mx-auto" />
               <h2 className="text-lg font-bold text-[#1F1A17]">
                 {isDeadlinePassed
-                  ? "Đã hết hạn xác nhận tham dự (RSVP)"
-                  : "Cổng xác nhận tham dự hiện đang đóng"}
+                  ? t(
+                      "Đã hết hạn xác nhận tham dự (RSVP)",
+                      "The RSVP deadline has passed"
+                    )
+                  : t(
+                      "Cổng xác nhận tham dự hiện đang đóng",
+                      "RSVP is currently closed"
+                    )}
               </h2>
               <p className="text-xs sm:text-sm text-stone-600">
-                Vui lòng liên hệ trực tiếp với{" "}
+                {t("Vui lòng liên hệ trực tiếp với", "Please contact")}{" "}
                 <span className="font-semibold text-[#1F1A17]">{coupleNames}</span>{" "}
-                nếu bạn cần thay đổi thông tin tham dự.
+                {t(
+                  "nếu bạn cần thay đổi thông tin tham dự.",
+                  "directly if you need to update your attendance."
+                )}
               </p>
               <Link
                 to={`/w/${slug}`}
                 className="inline-flex items-center justify-center rounded-full bg-[#1F1A17] px-5 py-2.5 text-xs font-semibold text-white hover:bg-stone-800 transition"
               >
-                Quay lại Website cưới
+                {t("Quay lại Website cưới", "Back to Wedding Website")}
               </Link>
             </div>
           ) : submitted ? (
             <div className="text-center py-6 space-y-4">
               <CheckCircle2 className="w-12 h-12 text-emerald-600 mx-auto" />
               <h2 className="text-lg font-bold text-[#1F1A17]">
-                Cảm ơn {guestName} đã xác nhận!
+                {t(
+                  `Cảm ơn ${guestName} đã xác nhận!`,
+                  `Thank you, ${guestName}, for your RSVP!`
+                )}
               </h2>
               <p className="text-xs sm:text-sm text-stone-600">
-                Phản hồi của bạn đã được lưu trực tiếp vào danh sách khách mời của{" "}
+                {t(
+                  "Phản hồi của bạn đã được lưu trực tiếp vào danh sách khách mời của",
+                  "Your response has been saved to the guest list of"
+                )}{" "}
                 <span className="font-semibold text-[#1F1A17]">{coupleNames}</span>.
               </p>
               <Link
                 to={`/w/${slug}`}
                 className="inline-flex items-center justify-center rounded-full bg-[#1F1A17] px-5 py-2.5 text-xs font-semibold text-white hover:bg-stone-800 transition"
               >
-                Xem Website cưới
+                {t("Xem Website cưới", "View Wedding Website")}
               </Link>
             </div>
           ) : (
             <form onSubmit={handleSubmit} className="space-y-4">
-              {error && (
+              {error && error !== "NOT_FOUND" && (
                 <div className="rounded-xl bg-rose-50 border border-rose-200 px-3.5 py-2.5 text-xs text-rose-700">
                   {error}
                 </div>
@@ -183,21 +221,28 @@ export default function PublicRsvpPage() {
 
               {rsvpCfg.restrictToGuestList && (
                 <div className="rounded-xl bg-amber-50 border border-amber-200 px-3.5 py-2 text-[11px] text-amber-800">
-                  Sự kiện này chỉ nhận phản hồi từ khách có tên trong danh sách khách mời. Vui lòng nhập chính xác họ tên của bạn.
+                  {t(
+                    "Sự kiện này chỉ nhận phản hồi từ khách có tên trong danh sách khách mời. Vui lòng nhập chính xác họ tên của bạn.",
+                    "This event only accepts responses from invited guests. Please enter your exact full name."
+                  )}
                 </div>
               )}
 
               {requirePassword && (
                 <div className="space-y-1">
                   <label className="block text-xs font-semibold text-stone-700">
-                    Mật khẩu sự kiện <span className="text-rose-600">*</span>
+                    {t("Mật khẩu sự kiện", "Event Password")}{" "}
+                    <span className="text-rose-600">*</span>
                   </label>
                   <input
                     type="password"
                     required
                     value={rsvpPassword}
                     onChange={(e) => setRsvpPassword(e.target.value)}
-                    placeholder="Nhập mật khẩu được ghi trên thiệp mời"
+                    placeholder={t(
+                      "Nhập mật khẩu được ghi trên thiệp mời",
+                      "Enter the password from your invitation"
+                    )}
                     className="w-full rounded-xl border border-stone-200 px-3.5 py-2.5 text-xs sm:text-sm text-[#1F1A17] outline-none focus:border-[#3B52DE]"
                   />
                 </div>
@@ -205,14 +250,15 @@ export default function PublicRsvpPage() {
 
               <div className="space-y-1">
                 <label className="block text-xs font-semibold text-stone-700">
-                  Họ và tên khách mời <span className="text-rose-600">*</span>
+                  {t("Họ và tên khách mời", "Guest Full Name")}{" "}
+                  <span className="text-rose-600">*</span>
                 </label>
                 <input
                   type="text"
                   required
                   value={guestName}
                   onChange={(e) => setGuestName(e.target.value)}
-                  placeholder="VD: Nguyễn Văn A"
+                  placeholder={t("VD: Nguyễn Văn A", "e.g., John Doe")}
                   className="w-full rounded-xl border border-stone-200 px-3.5 py-2.5 text-xs sm:text-sm text-[#1F1A17] outline-none focus:border-[#3B52DE]"
                 />
               </div>
@@ -220,7 +266,7 @@ export default function PublicRsvpPage() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-1">
                   <label className="block text-xs font-semibold text-stone-700">
-                    Số điện thoại
+                    {t("Số điện thoại", "Phone Number")}
                   </label>
                   <input
                     type="text"
@@ -246,7 +292,10 @@ export default function PublicRsvpPage() {
 
               <div className="space-y-1.5">
                 <label className="block text-xs font-semibold text-stone-700">
-                  Bạn có thể đến chung vui cùng chúng mình không?
+                  {t(
+                    "Bạn có thể đến chung vui cùng chúng mình không?",
+                    "Will you be able to celebrate with us?"
+                  )}
                 </label>
                 <div className="grid grid-cols-2 gap-2.5">
                   <button
@@ -258,7 +307,7 @@ export default function PublicRsvpPage() {
                         : "border-stone-200 bg-white text-stone-600 hover:bg-stone-50"
                     }`}
                   >
-                    Vui vẻ nhận lời
+                    {t("Vui vẻ nhận lời", "Joyfully Accepts")}
                   </button>
                   <button
                     type="button"
@@ -269,7 +318,7 @@ export default function PublicRsvpPage() {
                         : "border-stone-200 bg-white text-stone-600 hover:bg-stone-50"
                     }`}
                   >
-                    Tiếc quá không dự được
+                    {t("Tiếc quá không dự được", "Regretfully Declines")}
                   </button>
                 </div>
               </div>
@@ -279,7 +328,7 @@ export default function PublicRsvpPage() {
                   {allowPlusOne && (
                     <div className="space-y-1">
                       <label className="block text-xs font-semibold text-stone-700">
-                        Số người đi cùng
+                        {t("Số người đi cùng", "Plus-ones / Companions")}
                       </label>
                       <input
                         type="number"
@@ -293,16 +342,22 @@ export default function PublicRsvpPage() {
                   )}
                   <div className="space-y-1">
                     <label className="block text-xs font-semibold text-stone-700">
-                      Khẩu phần ăn
+                      {t("Khẩu phần ăn", "Meal Preference")}
                     </label>
                     <select
                       value={meal}
                       onChange={(e) => setMeal(e.target.value)}
                       className="w-full rounded-xl border border-stone-200 px-3.5 py-2.5 text-xs sm:text-sm text-[#1F1A17] outline-none focus:border-[#3B52DE]"
                     >
-                      <option value="Món mặn">Món mặn</option>
-                      <option value="Món chay">Món chay</option>
-                      <option value="Suất trẻ em">Suất trẻ em</option>
+                      <option value="Món mặn">
+                        {t("Món mặn", "Standard Menu")}
+                      </option>
+                      <option value="Món chay">
+                        {t("Món chay", "Vegetarian Menu")}
+                      </option>
+                      <option value="Suất trẻ em">
+                        {t("Suất trẻ em", "Kids Meal")}
+                      </option>
                     </select>
                   </div>
                 </div>
@@ -311,13 +366,19 @@ export default function PublicRsvpPage() {
               {attending && (
                 <div className="space-y-1">
                   <label className="block text-xs font-semibold text-stone-700">
-                    Lưu ý dị ứng / Yêu cầu đặc biệt
+                    {t(
+                      "Lưu ý dị ứng / Yêu cầu đặc biệt",
+                      "Allergies / Special Dietary Notes"
+                    )}
                   </label>
                   <input
                     type="text"
                     value={allergy}
                     onChange={(e) => setAllergy(e.target.value)}
-                    placeholder="VD: Không ăn hải sản, cần ghế trẻ em..."
+                    placeholder={t(
+                      "VD: Không ăn hải sản, cần ghế trẻ em...",
+                      "e.g., No seafood, high chair needed..."
+                    )}
                     className="w-full rounded-xl border border-stone-200 px-3.5 py-2.5 text-xs sm:text-sm text-[#1F1A17] outline-none focus:border-[#3B52DE]"
                   />
                 </div>
@@ -325,13 +386,19 @@ export default function PublicRsvpPage() {
 
               <div className="space-y-1">
                 <label className="block text-xs font-semibold text-stone-700">
-                  Lời chúc gửi cô dâu &amp; chú rể
+                  {t(
+                    "Lời chúc gửi cô dâu & chú rể",
+                    "Wishes for the Bride & Groom"
+                  )}
                 </label>
                 <textarea
                   rows={3}
                   value={note}
                   onChange={(e) => setNote(e.target.value)}
-                  placeholder="Chúc hai bạn trăm năm hạnh phúc!"
+                  placeholder={t(
+                    "Chúc hai bạn trăm năm hạnh phúc!",
+                    "Wishing you a lifetime of love and happiness!"
+                  )}
                   className="w-full rounded-xl border border-stone-200 px-3.5 py-2.5 text-xs sm:text-sm text-[#1F1A17] outline-none focus:border-[#3B52DE]"
                 />
               </div>
@@ -344,12 +411,12 @@ export default function PublicRsvpPage() {
                 {submitting ? (
                   <>
                     <Loader2 className="w-4 h-4 animate-spin" />
-                    <span>Đang gửi xác nhận...</span>
+                    <span>{t("Đang gửi xác nhận...", "Submitting RSVP...")}</span>
                   </>
                 ) : (
                   <>
                     <Send className="w-4 h-4" />
-                    <span>Gửi xác nhận RSVP</span>
+                    <span>{t("Gửi xác nhận RSVP", "Submit RSVP")}</span>
                   </>
                 )}
               </button>

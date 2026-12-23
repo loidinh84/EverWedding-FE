@@ -69,6 +69,55 @@ export const INITIAL_INVITATION_DATA = {
   ],
 };
 
+export const INITIAL_INVITATION_DATA_EN = {
+  ...INITIAL_INVITATION_DATA,
+  title: "WEDDING CEREMONY",
+  quote:
+    "At the right moment, in the loveliest wedding gown, marrying the one I trust most.",
+  groom_parents: "Mr. Nguyễn Văn Sơn & Mrs. Lê Thị Tám",
+  bride_parents: "Mr. Trần Thái & Mrs. Vũ Thị Thạch",
+  groom_address: "No. 73, Dong Que St., Thach Quy Ward, Ha Tinh City",
+  bride_address: "Nguyen Cong Tru St., Nam Ha Ward, Ha Tinh City",
+  wedding_date_display: "11:00 · FRIDAY, 13.11.2026",
+  lunar_date: "5th day of the 10th Lunar Month, Year of the Fire Horse",
+  venue_name: "Groom's Family Residence",
+  hall_name: "Hoa Mai Hall",
+  venue_address: "No. 2, Xo Viet Nghe Tinh Blvd., Ha Tinh City",
+  events: [
+    {
+      title: "WEDDING CEREMONY",
+      time: "11:00 Friday, 13.11.2026",
+      venue: "Groom's Family Residence - Hoa Mai Hall",
+      address: "No. 2, Xo Viet Nghe Tinh Blvd., Ha Tinh City",
+      photo: beachHero,
+    },
+    {
+      title: "GROOM'S FAMILY RECEPTION",
+      time: "11:30 Friday, 13.11.2026",
+      venue: "Groom's Family Residence",
+      address: "No. 73, Dong Que St., Ha Tinh City",
+      photo: beachThumb,
+    },
+    {
+      title: "BRIDE'S FAMILY RECEPTION",
+      time: "09:00 Thursday, 12.11.2026",
+      venue: "Bride's Family Residence",
+      address: "Nguyen Cong Tru St., Ha Tinh City",
+      photo: weddingCouple,
+    },
+  ],
+  timeline: [
+    { time: "10:30", label: "Guest Welcome", desc: "Welcoming guests & keepsake portraits" },
+    { time: "11:00", label: "Wedding Ceremony", desc: "Formal wedding vows before both families" },
+    { time: "11:30", label: "Banquet Begins", desc: "Celebratory toast and wedding feast" },
+    { time: "12:30", label: "Photos & Music", desc: "Live music, mingling, and group photos" },
+  ],
+};
+
+export function getInitialInvitationData(lang = "vi") {
+  return lang === "en" ? INITIAL_INVITATION_DATA_EN : INITIAL_INVITATION_DATA;
+}
+
 export const INITIAL_WISHES = [];
 
 export const INITIAL_GUEST_TRACKING = [];

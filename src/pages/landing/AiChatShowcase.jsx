@@ -271,8 +271,11 @@ export default function AiChatShowcase() {
   const showContent = step === "content_revealed" || step === "transitioning";
 
   return (
-    <section className="relative w-full bg-white text-[#231F1C] py-20 lg:py-28 px-4 sm:px-8 lg:px-16 border-t border-stone-200/70">
-      <div className="max-w-5xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center">
+    <section
+      id="ai-assistant"
+      className="relative w-full scroll-mt-28 bg-white text-[#231F1C] py-20 lg:py-28 px-4 sm:px-8 lg:px-10 border-t border-stone-200/70"
+    >
+      <div className="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center">
         
         <div className="lg:col-span-5 flex flex-col items-start">
           <h2 className="font-sans text-4xl sm:text-5xl lg:text-[2.75rem] font-bold leading-[1.15] tracking-[-0.02em] text-[#231F1C]">
@@ -288,13 +291,13 @@ export default function AiChatShowcase() {
 
           <div className="mt-8 flex items-center gap-4">
             <a
-              href="#chat"
+              href="#pricing"
               className="inline-flex h-11 px-7 items-center justify-center rounded-full border border-[#231F1C] bg-transparent text-[#231F1C] font-semibold text-xs sm:text-sm transition-all duration-200 hover:bg-[#F3ECE2] hover:border-[#231F1C] hover:text-[#231F1C] shadow-sm"
             >
               {t("Trải nghiệm ngay", "Try it now")}
             </a>
             <a
-              href="#learn-more"
+              href="#messaging"
               className="inline-flex h-11 px-4 items-center justify-center text-[#231F1C] font-semibold text-xs sm:text-sm hover:opacity-70 transition-opacity"
             >
               {t("Tìm hiểu thêm", "Learn more")}

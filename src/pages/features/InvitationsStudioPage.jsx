@@ -10,6 +10,7 @@ import {
 import { Modal, useToast } from "../../components/common";
 import { ROUTE_PATHS } from "../../constants/roles";
 import { CLOUD_ASSETS } from "../../constants/cloudAssets";
+import { useLanguage } from "../../hooks/useLanguage";
 
 const galleryBouquet = CLOUD_ASSETS.GALLERY_BOUQUET;
 const galleryCeremony = CLOUD_ASSETS.GALLERY_CEREMONY;
@@ -19,25 +20,30 @@ import FeatureShell from "./FeatureShell";
 import { useCurrentWedding, useWeddingFeature } from "./useCurrentWedding";
 
 const CATEGORIES = [
-  "Tất cả",
-  "Save the Dates",
-  "Thiệp mời",
-  "Thiệp cảm ơn",
-  "Thực đơn & Bảng tên",
+  { key: "Tất cả", labelVi: "Tất cả", labelEn: "All" },
+  { key: "Save the Dates", labelVi: "Save the Dates", labelEn: "Save the Dates" },
+  { key: "Thiệp mời", labelVi: "Thiệp mời", labelEn: "Invitations" },
+  { key: "Thiệp cảm ơn", labelVi: "Thiệp cảm ơn", labelEn: "Thank You Cards" },
+  {
+    key: "Thực đơn & Bảng tên",
+    labelVi: "Thực đơn & Bảng tên",
+    labelEn: "Menus & Place Cards",
+  },
 ];
 
 const STYLE_BUBBLES = [
-  { key: "Tất cả", label: "Tất cả", img: heroWedding },
-  { key: "Botanical", label: "Hoa lá", img: galleryBouquet },
-  { key: "Cổ điển", label: "Cổ điển", img: galleryCeremony },
-  { key: "Tối giản", label: "Tối giản", img: heroWedding },
-  { key: "Sang trọng", label: "Sang trọng", img: galleryDining },
+  { key: "Tất cả", labelVi: "Tất cả", labelEn: "All", img: heroWedding },
+  { key: "Botanical", labelVi: "Hoa lá", labelEn: "Botanical", img: galleryBouquet },
+  { key: "Cổ điển", labelVi: "Cổ điển", labelEn: "Classic", img: galleryCeremony },
+  { key: "Tối giản", labelVi: "Tối giản", labelEn: "Minimal", img: heroWedding },
+  { key: "Sang trọng", labelVi: "Sang trọng", labelEn: "Luxury", img: galleryDining },
 ];
 
 const CARD_TEMPLATES = [
   {
     id: "c1",
     name: "Gỗ Cổ Điển (Antique Woodgrain)",
+    nameEn: "Antique Woodgrain",
     category: "Thiệp mời",
     style: "Cổ điển",
     matchesSite: true,
@@ -48,6 +54,7 @@ const CARD_TEMPLATES = [
   {
     id: "c2",
     name: "Meadow Hoa Cỏ",
+    nameEn: "Botanical Meadow",
     category: "Thiệp mời",
     style: "Botanical",
     matchesSite: true,
@@ -58,6 +65,7 @@ const CARD_TEMPLATES = [
   {
     id: "c3",
     name: "Romantic Monogram",
+    nameEn: "Romantic Monogram",
     category: "Thiệp mời",
     style: "Sang trọng",
     matchesSite: false,
@@ -68,6 +76,7 @@ const CARD_TEMPLATES = [
   {
     id: "c4",
     name: "Simplicity Tối Giản",
+    nameEn: "Minimal Simplicity",
     category: "Save the Dates",
     style: "Tối giản",
     matchesSite: true,
@@ -78,6 +87,7 @@ const CARD_TEMPLATES = [
   {
     id: "c5",
     name: "Botanical Arch",
+    nameEn: "Botanical Arch",
     category: "Save the Dates",
     style: "Botanical",
     matchesSite: false,
@@ -88,6 +98,7 @@ const CARD_TEMPLATES = [
   {
     id: "c6",
     name: "Concerto Tiệc Tối",
+    nameEn: "Evening Concerto",
     category: "Thiệp cảm ơn",
     style: "Sang trọng",
     matchesSite: true,
@@ -98,6 +109,7 @@ const CARD_TEMPLATES = [
   {
     id: "c7",
     name: "Menu & Place Card",
+    nameEn: "Menu & Place Card",
     category: "Thực đơn & Bảng tên",
     style: "Tối giản",
     matchesSite: false,
@@ -108,6 +120,7 @@ const CARD_TEMPLATES = [
   {
     id: "c8",
     name: "Quill Thư Pháp",
+    nameEn: "Calligraphy Quill",
     category: "Thiệp mời",
     style: "Cổ điển",
     matchesSite: false,
@@ -122,6 +135,12 @@ export default function InvitationsStudioPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const { wedding } = useCurrentWedding();
+  const { isEnglish, language, t } = useLanguage();
+
+  const defaultGreetingVi =
+    "Trân trọng kính mời Quý khách tới chung vui cùng gia đình chúng tôi.";
+  const defaultGreetingEn =
+    "We warmly invite you to celebrate this joyous occasion with our families.";
 
   const { data: stationeryData, saveSection } = useWeddingFeature(
     wedding,
@@ -131,8 +150,7 @@ export default function InvitationsStudioPage() {
       drafts: ["c1"],
       activeColors: {},
       selectedCardId: "c1",
-      customGreeting:
-        "Trân trọng kính mời Quý khách tới chung vui cùng gia đình chúng tôi.",
+      customGreeting: defaultGreetingVi,
     }
   );
 
@@ -145,6 +163,14 @@ export default function InvitationsStudioPage() {
   const [search, setSearch] = useState("");
   const [selectedCard, setSelectedCard] = useState(null);
 
+  const getCategoryLabel = (key) => {
+    const found = CATEGORIES.find((c) => c.key === key);
+    if (!found) return key;
+    return isEnglish ? found.labelEn : found.labelVi;
+  };
+
+  const getCardName = (card) => (isEnglish ? card.nameEn || card.name : card.name);
+
   const favorites = useMemo(
     () => stationeryData.favorites || ["c1", "c4"],
     [stationeryData.favorites]
@@ -156,8 +182,10 @@ export default function InvitationsStudioPage() {
   const activeColors = stationeryData.activeColors || {};
   const selectedCardId = stationeryData.selectedCardId || "c1";
   const customGreeting =
-    stationeryData.customGreeting ||
-    "Trân trọng kính mời Quý khách tới chung vui cùng gia đình chúng tôi.";
+    !stationeryData.customGreeting ||
+    stationeryData.customGreeting === defaultGreetingVi
+      ? t(defaultGreetingVi, defaultGreetingEn)
+      : stationeryData.customGreeting;
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -174,7 +202,10 @@ export default function InvitationsStudioPage() {
         categoryFilter === "Tất cả" || c.category === categoryFilter;
       const matchStyle = styleFilter === "Tất cả" || c.style === styleFilter;
       const matchFree = !onlyFree || c.isFree;
-      const matchQ = !q || c.name.toLowerCase().includes(q);
+      const matchQ =
+        !q ||
+        c.name.toLowerCase().includes(q) ||
+        (c.nameEn || "").toLowerCase().includes(q);
       return matchTop && matchCat && matchStyle && matchFree && matchQ;
     });
   }, [
@@ -204,44 +235,71 @@ export default function InvitationsStudioPage() {
     wedding?.title || "Trần Thanh Khang & Trần Ngọc An"
   ).normalize("NFC");
   const displayDate = wedding?.wedding_date
-    ? new Date(wedding.wedding_date).toLocaleDateString("vi-VN")
+    ? new Date(wedding.wedding_date).toLocaleDateString(
+        language === "en" ? "en-US" : "vi-VN"
+      )
+    : language === "en"
+    ? "Aug 23, 2027"
     : "23/08/2027";
   const displayVenue = (
-    wedding?.venue_name || "Sảnh Hoa Mai - TP. Hồ Chí Minh"
+    wedding?.venue_name ||
+    t("Sảnh Hoa Mai - TP. Hồ Chí Minh", "Hoa Mai Hall - Ho Chi Minh City")
   ).normalize("NFC");
 
   return (
     <FeatureShell
-      title="Thiệp mời & Menu tiệc cưới (Stationery)"
-      subtitle="Save the Dates, Thiệp mời cưới, Thiệp cảm ơn & Ấn phẩm bàn tiệc"
+      title={t(
+        "Thiệp mời & Menu tiệc cưới (Stationery)",
+        "Invitations & Wedding Stationery"
+      )}
+      subtitle={t(
+        "Save the Dates, Thiệp mời cưới, Thiệp cảm ơn & Ấn phẩm bàn tiệc",
+        "Save the Dates, Wedding Invitations, Thank You Cards & Table Stationery"
+      )}
       wedding={wedding}
       actions={
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={() => navigate(ROUTE_PATHS.INVITATION)}
             className="inline-flex items-center gap-1.5 rounded-full border border-stone-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-stone-700 hover:border-[#1F1A17] hover:bg-stone-50 transition cursor-pointer"
           >
-            <Heart size={13} className="text-rose-500 fill-rose-500" /> Xem Thiệp điện tử (Lễ Thành Hôn) →
+            <Heart size={13} className="text-rose-500 fill-rose-500" />{" "}
+            {t(
+              "Xem Thiệp điện tử (Lễ Thành Hôn) →",
+              "Open Digital Invitation →"
+            )}
           </button>
           <div className="flex items-center gap-1 rounded-full border border-stone-200 bg-stone-50 p-0.5 text-xs font-semibold">
             {[
-              { key: "designs", label: "Mẫu thiết kế" },
-              { key: "favorites", label: `Yêu thích (${favorites.length})` },
-              { key: "drafts", label: `Bản nháp (${drafts.length})` },
-              { key: "orders", label: "Đang chọn" },
-            ].map((t) => (
+              { key: "designs", label: t("Mẫu thiết kế", "Designs") },
+              {
+                key: "favorites",
+                label: t(
+                  `Yêu thích (${favorites.length})`,
+                  `Favorites (${favorites.length})`
+                ),
+              },
+              {
+                key: "drafts",
+                label: t(
+                  `Bản nháp (${drafts.length})`,
+                  `Drafts (${drafts.length})`
+                ),
+              },
+              { key: "orders", label: t("Đang chọn", "Selected") },
+            ].map((tab) => (
               <button
-                key={t.key}
+                key={tab.key}
                 type="button"
-                onClick={() => setTopTab(t.key)}
-                className={`rounded-full px-3 py-1 transition ${
-                  topTab === t.key
+                onClick={() => setTopTab(tab.key)}
+                className={`rounded-full px-3 py-1 transition cursor-pointer ${
+                  topTab === tab.key
                     ? "bg-white text-[#1F1A17] shadow-2xs"
                     : "text-stone-500 hover:text-[#1F1A17]"
                 }`}
               >
-                {t.label}
+                {tab.label}
               </button>
             ))}
           </div>
@@ -252,16 +310,16 @@ export default function InvitationsStudioPage() {
       <div className="mb-6 flex flex-wrap items-center justify-center gap-2 border-b border-stone-200 pb-4">
         {CATEGORIES.map((cat) => (
           <button
-            key={cat}
+            key={cat.key}
             type="button"
-            onClick={() => setCategoryFilter(cat)}
-            className={`border-b-2 px-3 py-1.5 text-xs font-semibold transition ${
-              categoryFilter === cat
+            onClick={() => setCategoryFilter(cat.key)}
+            className={`border-b-2 px-3 py-1.5 text-xs font-semibold transition cursor-pointer ${
+              categoryFilter === cat.key
                 ? "border-[#1F1A17] text-[#1F1A17]"
                 : "border-transparent text-stone-500 hover:text-[#1F1A17]"
             }`}
           >
-            {cat}
+            {isEnglish ? cat.labelEn : cat.labelVi}
           </button>
         ))}
       </div>
@@ -269,17 +327,20 @@ export default function InvitationsStudioPage() {
       {/* Centered Heading + Circular Style Bubbles (WithJoy Wedding Invitations) */}
       <div className="mb-8 text-center">
         <h2 className="font-display text-3xl font-semibold text-[#1F1A17] sm:text-4xl">
-          {categoryFilter === "Tất cả" ? "Thiệp mời cưới" : categoryFilter}
+          {categoryFilter === "Tất cả"
+            ? t("Thiệp mời cưới", "Wedding Invitations")
+            : getCategoryLabel(categoryFilter)}
         </h2>
         <div className="mt-5 flex flex-wrap items-center justify-center gap-5">
           {STYLE_BUBBLES.map((b) => {
             const active = styleFilter === b.key;
+            const bubbleLabel = isEnglish ? b.labelEn : b.labelVi;
             return (
               <button
                 key={b.key}
                 type="button"
                 onClick={() => setStyleFilter(b.key)}
-                className="group flex flex-col items-center gap-2"
+                className="group flex flex-col items-center gap-2 cursor-pointer"
               >
                 <div
                   className={`h-14 w-14 overflow-hidden rounded-full border-2 transition group-hover:scale-105 ${
@@ -290,7 +351,7 @@ export default function InvitationsStudioPage() {
                 >
                   <img
                     src={b.img}
-                    alt={b.label}
+                    alt={bubbleLabel}
                     className="h-full w-full object-cover"
                   />
                 </div>
@@ -299,7 +360,7 @@ export default function InvitationsStudioPage() {
                     active ? "font-bold text-[#3B52DE]" : "text-stone-700"
                   }`}
                 >
-                  {b.label}
+                  {bubbleLabel}
                 </span>
               </button>
             );
@@ -313,13 +374,15 @@ export default function InvitationsStudioPage() {
           <button
             type="button"
             onClick={() => setOnlyFree((p) => !p)}
-            className={`rounded-full border px-3.5 py-1.5 text-xs font-semibold transition ${
+            className={`rounded-full border px-3.5 py-1.5 text-xs font-semibold transition cursor-pointer ${
               onlyFree
                 ? "border-[#3B52DE] bg-stone-100 text-[#1F1A17] font-bold"
                 : "border-stone-200 bg-white text-stone-700"
             }`}
           >
-            {onlyFree ? "✓ Chỉ mẫu miễn phí" : "Miễn phí"}
+            {onlyFree
+              ? t("✓ Chỉ mẫu miễn phí", "✓ Free templates only")
+              : t("Miễn phí", "Free")}
           </button>
         </div>
 
@@ -333,20 +396,20 @@ export default function InvitationsStudioPage() {
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Tìm mẫu thiệp..."
+              placeholder={t("Tìm mẫu thiệp...", "Search templates...")}
               className="w-56 rounded-full border border-stone-200 bg-white py-1.5 pr-3 pl-8 text-xs outline-none focus:border-[#3B52DE]"
             />
           </div>
           <button
             type="button"
             onClick={() => setUsePhoto((p) => !p)}
-            className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition ${
+            className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition cursor-pointer ${
               usePhoto
                 ? "border-[#1F1A17] bg-[#1F1A17] text-white"
                 : "border-stone-200 bg-white text-stone-700"
             }`}
           >
-            <Camera size={13} /> Dùng ảnh của bạn
+            <Camera size={13} /> {t("Dùng ảnh của bạn", "Use your photo")}
           </button>
         </div>
       </div>
@@ -357,22 +420,27 @@ export default function InvitationsStudioPage() {
         <div className="flex flex-col justify-between rounded-2xl bg-[#1E3A5F] p-6 text-white shadow-sm">
           <div>
             <p className="text-[10px] font-semibold tracking-widest uppercase opacity-80">
-              Đặc quyền EverWedding
+              {t("Đặc quyền EverWedding", "EverWedding Exclusive")}
             </p>
             <h3 className="font-display mt-2 text-2xl leading-snug font-semibold">
-              Miễn phí gắn tên khách mời lên phong bì & thiệp số
+              {t(
+                "Miễn phí gắn tên khách mời lên phong bì & thiệp số",
+                "Free guest name addressing on envelopes & e-cards"
+              )}
             </h3>
             <p className="mt-2 text-xs text-white/80">
-              Tự động đồng bộ từ Danh sách Khách mời để gửi hàng loạt qua Zalo /
-              Email.
+              {t(
+                "Tự động đồng bộ từ Danh sách Khách mời để gửi hàng loạt qua Zalo / Email.",
+                "Automatically synced with your Guest List for bulk sharing via Zalo / Email."
+              )}
             </p>
           </div>
           <button
             type="button"
             onClick={() => setSelectedCard(CARD_TEMPLATES[0])}
-            className="mt-4 w-fit rounded-full bg-white px-4 py-1.5 text-xs font-semibold text-[#1E3A5F]"
+            className="mt-4 w-fit rounded-full bg-white px-4 py-1.5 text-xs font-semibold text-[#1E3A5F] cursor-pointer"
           >
-            Thử ngay →
+            {t("Thử ngay →", "Try now →")}
           </button>
         </div>
 
@@ -380,6 +448,7 @@ export default function InvitationsStudioPage() {
           const isFav = favorites.includes(card.id);
           const isChosen = selectedCardId === card.id;
           const chosenColor = activeColors[card.id] || card.colors[0];
+          const cardDisplayName = getCardName(card);
           return (
             <div
               key={card.id}
@@ -396,7 +465,7 @@ export default function InvitationsStudioPage() {
                 {usePhoto ? (
                   <img
                     src={card.image}
-                    alt={card.name}
+                    alt={cardDisplayName}
                     className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
                   />
                 ) : (
@@ -412,7 +481,7 @@ export default function InvitationsStudioPage() {
                   }}
                 >
                   <p className="text-[9px] tracking-[0.25em] uppercase opacity-90">
-                    {card.category}
+                    {getCategoryLabel(card.category)}
                   </p>
                   <p className="font-display mt-2 text-2xl leading-tight font-semibold">
                     {coupleName}
@@ -426,7 +495,8 @@ export default function InvitationsStudioPage() {
 
                 {card.matchesSite && (
                   <span className="absolute top-3 left-3 inline-flex items-center gap-1 rounded-full bg-[#1F1A17]/90 px-2.5 py-1 text-[10px] font-semibold text-white">
-                    <Sparkles size={10} /> Hợp với Website
+                    <Sparkles size={10} />{" "}
+                    {t("Hợp với Website", "Matches Website")}
                   </span>
                 )}
 
@@ -436,8 +506,8 @@ export default function InvitationsStudioPage() {
                     e.stopPropagation();
                     toggleFav(card.id);
                   }}
-                  aria-label="Yêu thích"
-                  className={`absolute top-3 right-3 rounded-full bg-white/90 p-2 transition ${
+                  aria-label={t("Yêu thích", "Favorite")}
+                  className={`absolute top-3 right-3 rounded-full bg-white/90 p-2 transition cursor-pointer ${
                     isFav ? "text-rose-500" : "text-stone-500 hover:text-rose-500"
                   }`}
                 >
@@ -447,20 +517,20 @@ export default function InvitationsStudioPage() {
 
               <div className="p-4 text-center">
                 <h3 className="text-xs font-bold text-[#1F1A17]">
-                  {card.name}
+                  {cardDisplayName}
                 </h3>
                 <div className="mt-2 flex items-center justify-center gap-1.5">
                   {card.colors.map((c) => (
                     <button
                       key={c}
                       type="button"
-                      aria-label={`Chọn màu ${c}`}
+                      aria-label={t(`Chọn màu ${c}`, `Select color ${c}`)}
                       onClick={() =>
                         saveSection({
                           activeColors: { ...activeColors, [card.id]: c },
                         })
                       }
-                      className={`h-4 w-4 rounded-full border transition ${
+                      className={`h-4 w-4 rounded-full border transition cursor-pointer ${
                         chosenColor === c
                           ? "scale-115 border-[#1F1A17] ring-1 ring-[#1F1A17]/30"
                           : "border-black/10"
@@ -472,14 +542,14 @@ export default function InvitationsStudioPage() {
                 <button
                   type="button"
                   onClick={() => setSelectedCard(card)}
-                  className="mt-3 inline-flex w-full items-center justify-center gap-1 rounded-xl bg-stone-50 py-2 text-xs font-semibold text-[#1F1A17] transition hover:bg-[#3B52DE] hover:text-white"
+                  className="mt-3 inline-flex w-full items-center justify-center gap-1 rounded-xl bg-stone-50 py-2 text-xs font-semibold text-[#1F1A17] transition hover:bg-[#3B52DE] hover:text-white cursor-pointer"
                 >
                   {isChosen ? (
                     <>
-                      <Check size={13} /> Mẫu đang chọn
+                      <Check size={13} /> {t("Mẫu đang chọn", "Selected")}
                     </>
                   ) : (
-                    "Tuỳ chỉnh & Áp dụng"
+                    t("Tuỳ chỉnh & Áp dụng", "Customize & Apply")
                   )}
                 </button>
               </div>
@@ -492,7 +562,11 @@ export default function InvitationsStudioPage() {
       <Modal
         isOpen={Boolean(selectedCard)}
         onClose={() => setSelectedCard(null)}
-        title={selectedCard?.name || "Tuỳ chỉnh mẫu thiệp"}
+        title={
+          selectedCard
+            ? getCardName(selectedCard)
+            : t("Tuỳ chỉnh mẫu thiệp", "Customize card template")
+        }
         size="md"
       >
         {selectedCard && (
@@ -505,7 +579,7 @@ export default function InvitationsStudioPage() {
               }}
             >
               <p className="text-[10px] tracking-[0.25em] text-stone-500 uppercase">
-                {selectedCard.category}
+                {getCategoryLabel(selectedCard.category)}
               </p>
               <h3 className="font-display mt-2 text-2xl font-bold text-[#1F1A17]">
                 {coupleName}
@@ -518,7 +592,7 @@ export default function InvitationsStudioPage() {
 
             <div>
               <label className="text-xs font-semibold text-stone-700">
-                Lời mời trên thiệp
+                {t("Lời mời trên thiệp", "Card greeting message")}
               </label>
               <textarea
                 rows={2}
@@ -539,12 +613,12 @@ export default function InvitationsStudioPage() {
                       ? drafts
                       : [...drafts, selectedCard.id],
                   });
-                  toast.info("Đã lưu vào Bản nháp");
+                  toast.info(t("Đã lưu vào Bản nháp", "Saved to Drafts"));
                   setSelectedCard(null);
                 }}
-                className="rounded-lg border border-stone-200 px-4 py-2 text-xs font-semibold text-stone-700"
+                className="rounded-lg border border-stone-200 px-4 py-2 text-xs font-semibold text-stone-700 cursor-pointer"
               >
-                Lưu bản nháp
+                {t("Lưu bản nháp", "Save draft")}
               </button>
               <button
                 type="button"
@@ -556,13 +630,16 @@ export default function InvitationsStudioPage() {
                       : [...drafts, selectedCard.id],
                   });
                   toast.success(
-                    `Đã áp dụng mẫu "${selectedCard.name}" (đã lưu Neon DB)`
+                    t(
+                      `Đã áp dụng mẫu "${getCardName(selectedCard)}" (đã lưu Neon DB)`,
+                      `Applied template "${getCardName(selectedCard)}" (saved to Neon DB)`
+                    )
                   );
                   setSelectedCard(null);
                 }}
-                className="rounded-lg bg-[#3B52DE] px-4 py-2 text-xs font-semibold text-white hover:bg-[#2F43C2]"
+                className="rounded-lg bg-[#3B52DE] px-4 py-2 text-xs font-semibold text-white hover:bg-[#2F43C2] cursor-pointer"
               >
-                Áp dụng mẫu này
+                {t("Áp dụng mẫu này", "Apply this template")}
               </button>
             </div>
           </div>
