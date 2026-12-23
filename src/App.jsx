@@ -52,6 +52,7 @@ const SeatingChartPage = lazy(() =>
   import("./pages/features/SeatingChartPage")
 );
 const BudgetPage = lazy(() => import("./pages/features/BudgetPage"));
+const VendorsPage = lazy(() => import("./pages/features/VendorsPage"));
 const RegistryPage = lazy(() => import("./pages/features/RegistryPage"));
 const AdminDashboardPage = lazy(() =>
   import("./pages/admin/AdminDashboardPage")
@@ -169,6 +170,7 @@ function App() {
             element={<SeatingChartPage />}
           />
           <Route path={ROUTE_PATHS.BUDGET} element={<BudgetPage />} />
+          <Route path={ROUTE_PATHS.VENDORS} element={<VendorsPage />} />
           <Route path={ROUTE_PATHS.REGISTRY} element={<RegistryPage />} />
           <Route
             path="/dashboard"

@@ -25,6 +25,9 @@ function getFeatureMeta(title = "", isEnglish = false) {
   if (t.includes("ngân sách") || t.includes("budget")) {
     return { badge: isEnglish ? "BUDGET+" : "NGÂN SÁCH+" };
   }
+  if (t.includes("nhà cung cấp") || t.includes("đối tác") || t.includes("vendor")) {
+    return { badge: isEnglish ? "VENDORS+" : "ĐỐI TÁC+" };
+  }
   if (t.includes("lưu trú") || t.includes("di chuyển") || t.includes("travel")) {
     return { badge: isEnglish ? "TRAVEL+" : "LƯU TRÚ+" };
   }
