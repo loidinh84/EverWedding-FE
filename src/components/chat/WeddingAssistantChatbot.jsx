@@ -12,9 +12,11 @@ import {
   ArrowUp,
   Calendar,
   Check,
+  CheckCircle2,
   ClipboardList,
   Clock,
   Copy,
+  FileEdit,
   HelpCircle,
   History,
   Loader2,
@@ -32,11 +34,19 @@ import {
   Users,
   Wallet,
   X,
+  XCircle,
 } from "lucide-react";
 import everwebLogo from "../../assets/image/everweb-logo.jpg";
 import aiApi from "../../services/aiApi";
 import weddingApi from "../../services/weddingApi";
 import { extractApiError } from "../../services/api";
+import {
+  cancelDraftAction,
+  executeConfirmedAction,
+  formatBudgetAlertSummary,
+  getDraftCardTitle,
+  normalizePendingActions,
+} from "../../services/aiActionDispatcher";
 import { useAuth } from "../../hooks/useAuth";
 import { useLanguage } from "../../hooks/useLanguage";
 import {
@@ -167,11 +177,18 @@ function buildQuickPrompts(isGuestMode, isEn) {
 
   return [
     {
-      label: isEn ? "Budget Split" : "Phân bổ ngân sách",
+      label: isEn ? "Add Draft Expense" : "Thêm khoản chi nháp",
       icon: Wallet,
       prompt: isEn
-        ? "Suggest a smart Vietnamese wedding budget breakdown for my event with contingency buffer."
-        : "Gợi ý bảng phân bổ ngân sách cưới chuẩn Việt Nam cho sự kiện của mình kèm quỹ dự phòng phát sinh.",
+        ? "Add a draft expense of 5,000,000 VND for Bridal Makeup Deposit in Attire & Beauty category."
+        : "Thêm khoản chi nháp 5 triệu đặt cọc trang điểm cô dâu vào mục Trang phục & Làm đẹp",
+    },
+    {
+      label: isEn ? "Add Draft Guest" : "Thêm khách mời nháp",
+      icon: Users,
+      prompt: isEn
+        ? "Propose adding a new guest named Nguyen Minh Anh, group College Friends, max 1 companion."
+        : "Thêm khách mời Nguyễn Minh Anh, nhóm Bạn đại học, đi cùng 1 người",
     },
     {
       label: isEn ? "6-Month Checklist" : "Checklist 6 tháng",
@@ -179,13 +196,6 @@ function buildQuickPrompts(isGuestMode, isEn) {
       prompt: isEn
         ? "Create a concise 6-month wedding preparation checklist by milestone."
         : "Lập checklist các đầu việc chuẩn bị đám cưới trong 6 tháng theo từng mốc thời gian.",
-    },
-    {
-      label: isEn ? "Seating Tips" : "Xếp sơ đồ bàn tiệc",
-      icon: Users,
-      prompt: isEn
-        ? "Give practical rules for grouping guests and arranging banquet tables without overcrowding."
-        : "Tư vấn nguyên tắc phân nhóm khách mời hai họ và xếp sơ đồ bàn tiệc hợp lý, tránh dư thiếu bàn.",
     },
     {
       label: isEn ? "Ceremony Customs" : "Nghi lễ cưới VN",
@@ -575,6 +585,93 @@ function WeddingAssistantChatbotInner({
     }
   };
 
+  const updateActionInMessage = (messageId, actionId, patch) => {
+    setMessages((prev) =>
+      prev.map((msg) => {
+        if (msg.id !== messageId || !Array.isArray(msg.pendingActions)) {
+          return msg;
+        }
+        return {
+          ...msg,
+          pendingActions: msg.pendingActions.map((act) =>
+            act.id === actionId ? { ...act, ...patch } : act
+          ),
+        };
+      })
+    );
+  };
+
+  const handleConfirmDraftAction = async (messageId, action) => {
+    if (!action || isGuestMode || action.status === "executing" || action.status === "confirmed") {
+      return;
+    }
+    updateActionInMessage(messageId, action.id, {
+      status: "executing",
+      errorMessage: "",
+    });
+    setErrorMsg("");
+
+    try {
+      const result = await executeConfirmedAction(action, {
+        weddingId: activeWeddingId,
+        sessionId: currentSessionId,
+        mode: "owner",
+      });
+
+      if (result?.sessionId && !currentSessionId) {
+        setCurrentSessionId(result.sessionId);
+      }
+
+      updateActionInMessage(messageId, action.id, {
+        status: "confirmed",
+        toolLogId: result?.toolLogId || action.toolLogId,
+        resultDetail:
+          result?.detail ||
+          t("Đã lưu bản ghi vào hệ thống thành công.", "Saved draft record successfully."),
+        budgetAlerts: Array.isArray(result?.budgetAlerts)
+          ? result.budgetAlerts
+          : [],
+        errorMessage: "",
+      });
+
+      if (action.toolName === "update_wedding_draft") {
+        weddingApi
+          .getAll()
+          .then((items) => {
+            if (Array.isArray(items)) setUserWeddings(items);
+          })
+          .catch(() => {});
+      }
+    } catch (err) {
+      const parsedErr = extractApiError(
+        err,
+        t(
+          "Không thể lưu bản ghi nháp. Vui lòng kiểm tra lại thông tin.",
+          "Unable to save draft record. Please review the details."
+        )
+      );
+      updateActionInMessage(messageId, action.id, {
+        status: "error",
+        errorMessage: parsedErr.message,
+      });
+    }
+  };
+
+  const handleCancelDraftAction = async (messageId, action) => {
+    if (!action || isGuestMode || action.status === "executing" || action.status === "confirmed") {
+      return;
+    }
+    updateActionInMessage(messageId, action.id, {
+      status: "cancelled",
+      errorMessage: "",
+    });
+    await cancelDraftAction(action, {
+      weddingId: activeWeddingId,
+      sessionId: currentSessionId,
+      mode: "owner",
+    });
+  };
+
   const handleSendMessage = async (overrideText) => {
     const text = String(overrideText ?? input).trim();
     if (!text || isSending) return;
@@ -648,6 +745,11 @@ function WeddingAssistantChatbotInner({
             ? maskPiiForClientStorage(text)
             : text;
 
+      const normalizedActions = normalizePendingActions(
+        result?.pendingActions,
+        { isGuestMode }
+      );
+
       const assistantMsg = {
         id: result?.assistantMessage?.id || nextMsgId("ai"),
         role: "assistant",
@@ -663,6 +765,7 @@ function WeddingAssistantChatbotInner({
         piiRedacted: Boolean(result?.piiProtection?.redacted),
         guardrailBlocked: Boolean(result?.guardrail?.blocked),
         model: result?.model || "",
+        pendingActions: normalizedActions,
       };
 
       const resolvedSessionId = result?.sessionId || currentSessionId;
@@ -1031,6 +1134,158 @@ function WeddingAssistantChatbotInner({
                               <MarkdownContent content={msg.content} />
                             )}
                           </div>
+
+                          {!isUser &&
+                            !isGuestMode &&
+                            Array.isArray(msg.pendingActions) &&
+                            msg.pendingActions.length > 0 && (
+                              <div className="mt-2 w-full max-w-[92%] space-y-2">
+                                {msg.pendingActions.map((action) => {
+                                  const isPending = action.status === "pending";
+                                  const isExecuting = action.status === "executing";
+                                  const isConfirmed = action.status === "confirmed";
+                                  const isCancelled = action.status === "cancelled";
+                                  const isError = action.status === "error";
+                                  const alertText = formatBudgetAlertSummary(
+                                    action.budgetAlerts,
+                                    isEn
+                                  );
+
+                                  return (
+                                    <div
+                                      key={action.id}
+                                      className={`rounded-xl border p-3 text-xs transition-colors ${
+                                        isConfirmed
+                                          ? "border-emerald-300 bg-emerald-50/70"
+                                          : isCancelled
+                                            ? "border-stone-200 bg-stone-50/80 opacity-80"
+                                            : isError
+                                              ? "border-rose-300 bg-rose-50/70"
+                                              : "border-[#8C6B53]/45 bg-[#FAF8F5] shadow-2xs"
+                                      }`}
+                                    >
+                                      <div className="flex items-start justify-between gap-2">
+                                        <div className="flex items-center gap-1.5 font-semibold text-[#1F1A17]">
+                                          {isConfirmed ? (
+                                            <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
+                                          ) : isCancelled ? (
+                                            <XCircle className="h-4 w-4 shrink-0 text-stone-400" />
+                                          ) : (
+                                            <FileEdit className="h-4 w-4 shrink-0 text-[#8C6B53]" />
+                                          )}
+                                          <span>{getDraftCardTitle(action, isEn)}</span>
+                                        </div>
+                                        <span
+                                          className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                                            isConfirmed
+                                              ? "bg-emerald-100 text-emerald-800"
+                                              : isCancelled
+                                                ? "bg-stone-200 text-stone-600"
+                                                : isError
+                                                  ? "bg-rose-100 text-rose-700"
+                                                  : action.riskLevel === "high"
+                                                    ? "bg-amber-100 text-amber-800"
+                                                    : "bg-[#8C6B53]/15 text-[#6F523D]"
+                                          }`}
+                                        >
+                                          {isConfirmed
+                                            ? t("Đã lưu", "Saved")
+                                            : isCancelled
+                                              ? t("Đã hủy", "Cancelled")
+                                              : isError
+                                                ? t("Lỗi lưu", "Error")
+                                                : action.riskLevel === "high"
+                                                  ? t("Kiểm tra kỹ", "Review carefully")
+                                                  : t("Chờ xác nhận", "Pending")}
+                                        </span>
+                                      </div>
+
+                                      {action.summary && (
+                                        <p className="mt-1.5 text-[11.5px] leading-relaxed text-stone-700">
+                                          {action.summary}
+                                        </p>
+                                      )}
+
+                                      {Array.isArray(action.fields) &&
+                                        action.fields.length > 0 && (
+                                          <dl className="mt-2 grid grid-cols-1 gap-1 rounded-lg border border-stone-200/80 bg-white/90 px-2.5 py-2">
+                                            {action.fields.map((field, fIdx) => (
+                                              <div
+                                                key={`${action.id}-f-${fIdx}`}
+                                                className="flex items-baseline justify-between gap-2 text-[11px]"
+                                              >
+                                                <dt className="shrink-0 text-stone-500">
+                                                  {field.label}:
+                                                </dt>
+                                                <dd className="text-right font-medium text-[#1F1A17] break-words">
+                                                  {field.value}
+                                                </dd>
+                                              </div>
+                                            ))}
+                                          </dl>
+                                        )}
+
+                                      {isConfirmed && action.resultDetail && (
+                                        <p className="mt-2 text-[11px] font-medium text-emerald-800">
+                                          {action.resultDetail}
+                                        </p>
+                                      )}
+
+                                      {isConfirmed && alertText && (
+                                        <div className="mt-1.5 flex items-start gap-1.5 rounded-lg border border-amber-200 bg-amber-50 px-2 py-1.5 text-[11px] text-amber-800">
+                                          <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                                          <span>{alertText}</span>
+                                        </div>
+                                      )}
+
+                                      {isError && action.errorMessage && (
+                                        <p className="mt-2 text-[11px] font-medium text-rose-700">
+                                          {action.errorMessage}
+                                        </p>
+                                      )}
+
+                                      {(isPending || isExecuting || isError) && (
+                                        <div className="mt-2.5 flex items-center gap-2">
+                                          <button
+                                            type="button"
+                                            disabled={isExecuting || !activeWeddingId}
+                                            onClick={() =>
+                                              handleConfirmDraftAction(msg.id, action)
+                                            }
+                                            className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-[#1F1A17] px-3 py-1.5 text-[11.5px] font-semibold text-[#FAF8F5] transition-colors hover:bg-[#3A312C] disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
+                                          >
+                                            {isExecuting ? (
+                                              <>
+                                                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                                                {t("Đang lưu...", "Saving...")}
+                                              </>
+                                            ) : (
+                                              <>
+                                                <Check className="h-3.5 w-3.5" />
+                                                {isError
+                                                  ? t("Thử lại", "Retry")
+                                                  : t("Xác nhận lưu", "Confirm & Save")}
+                                              </>
+                                            )}
+                                          </button>
+                                          <button
+                                            type="button"
+                                            disabled={isExecuting}
+                                            onClick={() =>
+                                              handleCancelDraftAction(msg.id, action)
+                                            }
+                                            className="inline-flex items-center justify-center gap-1 rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-[11.5px] font-medium text-stone-600 transition-colors hover:bg-stone-100 disabled:opacity-50 cursor-pointer"
+                                          >
+                                            <X className="h-3.5 w-3.5" />
+                                            {t("Hủy", "Cancel")}
+                                          </button>
+                                        </div>
+                                      )}
+                                    </div>
+                                  );
+                                })}
+                              </div>
+                            )}
 
                           {!isUser && !msg.isWelcome && (
                             <div className="mt-1 flex flex-wrap items-center gap-1.5 px-1">
