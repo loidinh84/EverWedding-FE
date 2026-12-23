@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import {
   ArrowLeft,
   Bookmark,
+  Briefcase,
   CalendarDays,
   CheckSquare,
   ChevronDown,
@@ -58,6 +59,7 @@ const RELEASED_SPRINT3_ROUTES = new Set([
   ROUTE_PATHS.GUEST_LIST,
   ROUTE_PATHS.SEATING_CHART,
   ROUTE_PATHS.BUDGET,
+  ROUTE_PATHS.VENDORS,
   ROUTE_PATHS.REGISTRY,
   ROUTE_PATHS.MESSAGING,
 ]);
@@ -186,9 +188,24 @@ const FEATURE_TILES = [
     route: ROUTE_PATHS.BUDGET,
     subItems: [
       { label: "Quản lý ngân sách cưới", labelEn: "Wedding Budget", route: ROUTE_PATHS.BUDGET },
+      { label: "Nhà cung cấp & Hợp đồng", labelEn: "Vendors & Contracts", route: ROUTE_PATHS.VENDORS },
       { label: "Quản lý Quà mừng", labelEn: "Manage Registry", route: ROUTE_PATHS.REGISTRY, state: { initialTab: "manage" } },
       { label: "Quỹ mừng cưới & VietQR", labelEn: "Cash Funds & VietQR", route: ROUTE_PATHS.REGISTRY, state: { initialTab: "shop", openQr: true } },
       { label: "Sổ vàng & Cảm ơn", labelEn: "Gift Ledger & Thank You", route: ROUTE_PATHS.REGISTRY, state: { initialTab: "track" } },
+    ],
+  },
+  {
+    key: "vendors",
+    label: "Nhà cung cấp",
+    labelEn: "Vendors",
+    badge: "Mới",
+    badgeEn: "New",
+    icon: Briefcase,
+    bg: "bg-gradient-to-br from-amber-500 to-orange-600 text-white",
+    route: ROUTE_PATHS.VENDORS,
+    subItems: [
+      { label: "Danh bạ đối tác & Hợp đồng", labelEn: "Vendors & Contracts", route: ROUTE_PATHS.VENDORS },
+      { label: "Cảnh báo hạn đặt cọc", labelEn: "Deposit Due Alerts", route: ROUTE_PATHS.VENDORS },
     ],
   },
   {
