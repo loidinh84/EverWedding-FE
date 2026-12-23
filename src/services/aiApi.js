@@ -9,7 +9,7 @@ export const aiApi = {
       return {
         ...data,
         latencyMs:
-          typeof data.latencyMs === "number" && data.latencyMs > 0
+          typeof data.latencyMs === "number" && Number.isFinite(data.latencyMs) && data.latencyMs >= 0
             ? data.latencyMs
             : Date.now() - startedAt,
       };
@@ -25,7 +25,7 @@ export const aiApi = {
       return {
         ...data,
         latencyMs:
-          typeof data.latencyMs === "number" && data.latencyMs > 0
+          typeof data.latencyMs === "number" && Number.isFinite(data.latencyMs) && data.latencyMs >= 0
             ? data.latencyMs
             : Date.now() - startedAt,
       };

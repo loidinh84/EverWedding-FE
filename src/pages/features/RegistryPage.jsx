@@ -312,7 +312,9 @@ export default function RegistryPage() {
       setRecordGiftItem(null);
       setIsRecordOpen(false);
     } catch (err) {
-      toast.error(extractApiError(err, "Không thể ghi nhận khoản mừng cưới."));
+      toast.error(
+        extractApiError(err, "Không thể ghi nhận khoản mừng cưới.").message
+      );
     } finally {
       setIsRecording(false);
     }
@@ -332,7 +334,9 @@ export default function RegistryPage() {
       });
       toast.success("Đã lưu tài khoản VietQR lên bảng gift_accounts (Neon DB)!");
     } catch (err) {
-      toast.error(extractApiError(err, "Không thể lưu tài khoản ngân hàng."));
+      toast.error(
+        extractApiError(err, "Không thể lưu tài khoản ngân hàng.").message
+      );
     } finally {
       setIsSavingBank(false);
     }

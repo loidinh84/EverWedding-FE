@@ -39,6 +39,12 @@ import weddingApi from "../../services/weddingApi";
 import { extractApiError } from "../../services/api";
 import { useAuth } from "../../hooks/useAuth";
 import { useLanguage } from "../../hooks/useLanguage";
+import {
+  RESPONSE_SLA_MS,
+  formatLatency,
+  isWithinLatencySla,
+  maskPiiForClientStorage,
+} from "../../utils/chatHelpers";
 import MarkdownContent from "./MarkdownContent";
 
 const HIDDEN_ROUTES = new Set([
@@ -49,8 +55,6 @@ const HIDDEN_ROUTES = new Set([
   "/403",
   "/unauthorized",
 ]);
-
-const RESPONSE_SLA_MS = 5000;
 
 let localMsgSeq = 0;
 function nextMsgId(prefix = "msg") {
@@ -125,11 +129,6 @@ function formatRelativeTime(isoString, isEn) {
     day: "2-digit",
     month: "2-digit",
   });
-}
-
-function formatLatency(ms) {
-  if (!Number.isFinite(ms) || ms <= 0) return null;
-  return `${(ms / 1000).toFixed(1)}s`;
 }
 
 function buildQuickPrompts(isGuestMode, isEn) {
@@ -635,9 +634,19 @@ function WeddingAssistantChatbotInner({
       }
 
       const actualLatencyMs =
-        typeof result?.latencyMs === "number" && result.latencyMs > 0
+        typeof result?.latencyMs === "number" &&
+        Number.isFinite(result.latencyMs) &&
+        result.latencyMs >= 0
           ? result.latencyMs
           : null;
+
+      const sanitizedUserText =
+        typeof result?.userMessage?.content === "string" &&
+        result.userMessage.content.trim()
+          ? result.userMessage.content
+          : result?.piiProtection?.redacted
+            ? maskPiiForClientStorage(text)
+            : text;
 
       const assistantMsg = {
         id: result?.assistantMessage?.id || nextMsgId("ai"),
@@ -662,11 +671,23 @@ function WeddingAssistantChatbotInner({
       }
 
       setMessages((prev) => {
-        const updated = [...prev, assistantMsg];
+        const syncedPrev = prev.map((item) =>
+          item.id === userMsg.id
+            ? {
+                ...item,
+                id: result?.userMessage?.id || item.id,
+                content: sanitizedUserText,
+              }
+            : item
+        );
+        const updated = [...syncedPrev, assistantMsg];
         if (isGuestMode && publicSlug) {
           saveGuestLocalConversation(publicSlug, {
             sessionId: resolvedSessionId || null,
-            messages: updated.slice(-40),
+            messages: updated.slice(-40).map((m) => ({
+              ...m,
+              content: maskPiiForClientStorage(m.content),
+            })),
           });
         }
         return updated;
@@ -983,9 +1004,10 @@ function WeddingAssistantChatbotInner({
                     {messages.map((msg) => {
                       const isUser = msg.role === "user";
                       const latencyLabel = formatLatency(msg.latencyMs);
-                      const isWithinSla =
-                        typeof msg.latencyMs === "number" &&
-                        msg.latencyMs <= RESPONSE_SLA_MS;
+                      const isWithinSla = isWithinLatencySla(
+                        msg.latencyMs,
+                        RESPONSE_SLA_MS
+                      );
 
                       return (
                         <div
