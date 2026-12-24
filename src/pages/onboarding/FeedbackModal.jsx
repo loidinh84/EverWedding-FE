@@ -1,37 +1,133 @@
 ﻿import { useState } from "react";
+import {
+  Bug,
+  CheckCircle2,
+  Lightbulb,
+  MessageCircle,
+  Palette,
+  Send,
+  Star,
+} from "lucide-react";
 import { Modal, useToast } from "../../components/common";
 import { useLanguage } from "../../hooks/useLanguage";
 import { extractApiError } from "../../services/api";
 import feedbackApi from "../../services/feedbackApi";
 
-const FEEDBACK_TYPES_BY_LANG = {
-  vi: [
-    "Góp ý tính năng mới",
-    "Trải nghiệm giao diện",
-    "Báo lỗi hệ thống",
-    "Khác",
-  ],
-  en: [
-    "Feature suggestion",
-    "UI / UX experience",
-    "Bug report",
-    "Other",
-  ],
+const MAX_MESSAGE_LENGTH = 1000;
+
+const FEEDBACK_CATEGORIES = [
+  {
+    id: "feature",
+    icon: Lightbulb,
+    labelVi: "Góp ý tính năng mới",
+    labelEn: "Feature suggestion",
+    descVi: "Đề xuất tiện ích giúp lập kế hoạch cưới tốt hơn",
+    descEn: "Propose a feature to improve wedding planning",
+    chipsVi: [
+      "Thêm mẫu thiệp truyền thống Việt Nam",
+      "Gợi ý nhắc lịch gửi thiệp tự động",
+    ],
+    chipsEn: [
+      "Add more traditional wedding card templates",
+      "Add automated invitation reminder schedule",
+    ],
+  },
+  {
+    id: "ux",
+    icon: Palette,
+    labelVi: "Trải nghiệm giao diện",
+    labelEn: "UI / UX experience",
+    descVi: "Góp ý bố cục, màu sắc, hiển thị trên điện thoại",
+    descEn: "Share thoughts on layout, visuals, or mobile UX",
+    chipsVi: [
+      "Giao diện trực quan, dễ thao tác trên điện thoại",
+      "Cần hướng dẫn ngắn gọn hơn ở bước đầu",
+    ],
+    chipsEn: [
+      "Clean and intuitive layout on mobile",
+      "Clearer onboarding tips would be helpful",
+    ],
+  },
+  {
+    id: "bug",
+    icon: Bug,
+    labelVi: "Báo lỗi hệ thống",
+    labelEn: "Bug report",
+    descVi: "Phản ánh lỗi tải trang, lưu dữ liệu hoặc hiển thị",
+    descEn: "Report a technical issue or unexpected behavior",
+    chipsVi: [
+      "Trang tải chậm khi mở danh sách đông khách",
+      "Lỗi hiển thị trên trình duyệt điện thoại",
+    ],
+    chipsEn: [
+      "Page loads slowly with a large guest list",
+      "Display issue on mobile browser",
+    ],
+  },
+  {
+    id: "other",
+    icon: MessageCircle,
+    labelVi: "Khác",
+    labelEn: "Other",
+    descVi: "Lời nhắn, câu hỏi hoặc góp ý chung cho đội ngũ",
+    descEn: "General comments or questions for our team",
+    chipsVi: [
+      "Rất hài lòng với trợ lý AI và sơ đồ bàn tiệc!",
+      "Mong sớm có thêm gói ưu đãi mùa cưới",
+    ],
+    chipsEn: [
+      "Love the AI assistant and seating chart!",
+      "Looking forward to more seasonal bundles",
+    ],
+  },
+];
+
+const RATING_LABELS = {
+  vi: ["", "Rất chưa hài lòng", "Chưa hài lòng", "Bình thường", "Hài lòng", "Rất hài lòng"],
+  en: ["", "Very dissatisfied", "Dissatisfied", "Neutral", "Satisfied", "Very satisfied"],
 };
 
 export default function FeedbackModal({ isOpen, onClose }) {
-  const { language, t } = useLanguage();
+  const { isEnglish, language, t } = useLanguage();
   const toast = useToast();
-  const [category, setCategory] = useState("");
+  const [selectedId, setSelectedId] = useState("");
+  const [rating, setRating] = useState(0);
+  const [hoveredRating, setHoveredRating] = useState(0);
   const [message, setMessage] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
 
-  const feedbackTypes =
-    FEEDBACK_TYPES_BY_LANG[language] || FEEDBACK_TYPES_BY_LANG.vi;
+  const selectedCategory = FEEDBACK_CATEGORIES.find((c) => c.id === selectedId);
+  const activeRating = hoveredRating || rating;
+  const ratingText =
+    (RATING_LABELS[language] || RATING_LABELS.vi)[activeRating] || "";
+
+  const resetForm = () => {
+    setSelectedId("");
+    setRating(0);
+    setHoveredRating(0);
+    setMessage("");
+    setSubmitted(false);
+  };
+
+  const handleClose = () => {
+    if (isSubmitting) return;
+    resetForm();
+    onClose?.();
+  };
+
+  const handleChipClick = (chipText) => {
+    setMessage((prev) => {
+      const trimmed = prev.trim();
+      if (!trimmed) return chipText;
+      if (trimmed.includes(chipText)) return prev;
+      return `${trimmed}\n- ${chipText}`.slice(0, MAX_MESSAGE_LENGTH);
+    });
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!category || !message.trim()) {
+    if (!selectedCategory || !message.trim()) {
       toast.error(
         t(
           "Vui lòng chọn loại góp ý và nhập nội dung",
@@ -41,11 +137,19 @@ export default function FeedbackModal({ isOpen, onClose }) {
       return;
     }
 
+    const categoryLabel = isEnglish
+      ? selectedCategory.labelEn
+      : selectedCategory.labelVi;
+    const ratingPrefix =
+      rating > 0
+        ? `[${t("Đánh giá", "Rating")}: ${rating}/5 ★] `
+        : "";
+
     setIsSubmitting(true);
     try {
       const res = await feedbackApi.submit({
-        category,
-        message: message.trim(),
+        category: categoryLabel,
+        message: `${ratingPrefix}${message.trim()}`,
       });
       toast.success(
         t(
@@ -53,9 +157,7 @@ export default function FeedbackModal({ isOpen, onClose }) {
           "Thank you for your feedback!"
         )
       );
-      setCategory("");
-      setMessage("");
-      onClose?.();
+      setSubmitted(true);
     } catch (error) {
       toast.error(
         extractApiError(
@@ -74,70 +176,196 @@ export default function FeedbackModal({ isOpen, onClose }) {
   return (
     <Modal
       isOpen={isOpen}
-      onClose={onClose}
+      onClose={handleClose}
       title={t(
         "Chúng tôi rất mong nhận được góp ý từ bạn!",
         "We'd love to hear your feedback!"
       )}
       size="md"
     >
-      <form onSubmit={handleSubmit} className="space-y-4">
-        <div>
-          <label className="mb-1.5 block text-xs font-semibold text-[#1F1A17]">
-            {t("Loại góp ý của bạn là gì?*", "What is your feedback about?*")}
-          </label>
-          <select
-            value={category}
-            onChange={(e) => setCategory(e.target.value)}
-            className="w-full rounded-xl border border-stone-200 bg-white px-3.5 py-2.5 text-sm text-[#1F1A17] outline-none focus:border-[#3B52DE]"
-          >
-            <option value="">{t("Chọn một mục...", "Select a category...")}</option>
-            {feedbackTypes.map((type) => (
-              <option key={type} value={type}>
-                {type}
-              </option>
-            ))}
-          </select>
+      {submitted ? (
+        <div className="py-6 text-center space-y-4">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-emerald-50 text-emerald-600">
+            <CheckCircle2 className="h-7 w-7" />
+          </div>
+          <div className="space-y-1">
+            <h3 className="text-base font-bold text-[#1F1A17]">
+              {t("Đã ghi nhận góp ý của bạn!", "Feedback received!")}
+            </h3>
+            <p className="text-xs text-stone-600 max-w-sm mx-auto leading-relaxed">
+              {t(
+                "Đội ngũ EverWedding trân trọng mọi ý kiến đóng góp để hoàn thiện nền tảng tốt hơn mỗi ngày.",
+                "The EverWedding team truly appreciates your input as we continue making the platform better."
+              )}
+            </p>
+          </div>
+          <div className="flex justify-center gap-2 pt-1">
+            <button
+              type="button"
+              onClick={resetForm}
+              className="rounded-xl border border-stone-200 px-4 py-2 text-xs font-semibold text-stone-700 hover:bg-stone-50 transition cursor-pointer"
+            >
+              {t("Gửi thêm góp ý khác", "Send another")}
+            </button>
+            <button
+              type="button"
+              onClick={handleClose}
+              className="rounded-xl bg-[#1F1A17] px-5 py-2 text-xs font-semibold text-white hover:bg-stone-800 transition cursor-pointer"
+            >
+              {t("Đóng", "Close")}
+            </button>
+          </div>
         </div>
+      ) : (
+        <form onSubmit={handleSubmit} className="space-y-4">
+          {/* Step 1: Visual Category Selector */}
+          <div>
+            <label className="mb-2 block text-xs font-semibold text-[#1F1A17]">
+              {t("1. Loại góp ý của bạn là gì?*", "1. What is your feedback about?*")}
+            </label>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              {FEEDBACK_CATEGORIES.map((cat) => {
+                const Icon = cat.icon;
+                const active = selectedId === cat.id;
+                return (
+                  <button
+                    key={cat.id}
+                    type="button"
+                    onClick={() => setSelectedId(cat.id)}
+                    className={`flex items-start gap-2.5 rounded-xl border p-3 text-left transition cursor-pointer ${
+                      active
+                        ? "border-[#3B52DE] bg-[#EEF2FF]/60 ring-1 ring-[#3B52DE]/30"
+                        : "border-stone-200 bg-white hover:border-stone-300 hover:bg-stone-50/70"
+                    }`}
+                  >
+                    <div
+                      className={`mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${
+                        active
+                          ? "bg-[#3B52DE] text-white"
+                          : "bg-stone-100 text-stone-600"
+                      }`}
+                    >
+                      <Icon className="h-3.5 w-3.5" />
+                    </div>
+                    <div className="min-w-0">
+                      <p className="text-xs font-semibold text-[#1F1A17]">
+                        {isEnglish ? cat.labelEn : cat.labelVi}
+                      </p>
+                      <p className="mt-0.5 text-[11px] leading-snug text-stone-500">
+                        {isEnglish ? cat.descEn : cat.descVi}
+                      </p>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
 
-        <div>
-          <label className="mb-1.5 block text-xs font-semibold text-[#1F1A17]">
-            {t(
-              "Bạn muốn nhắn gửi điều gì với chúng tôi?*",
-              "What would you like to share with us?*"
-            )}
-          </label>
-          <textarea
-            rows={4}
-            value={message}
-            onChange={(e) => setMessage(e.target.value)}
-            placeholder={t(
-              "Nhập nội dung góp ý của bạn...",
-              "Enter your feedback..."
-            )}
-            className="w-full rounded-xl border border-stone-200 bg-white px-3.5 py-2.5 text-sm text-[#1F1A17] placeholder-[#A8A29E] outline-none focus:border-[#3B52DE]"
-          />
-        </div>
+          {/* Step 2: Optional 5-Star Quick Rating */}
+          <div className="rounded-xl border border-stone-200/80 bg-stone-50/70 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <p className="text-xs font-semibold text-[#1F1A17]">
+                {t("2. Mức độ hài lòng (tuỳ chọn)", "2. Experience rating (optional)")}
+              </p>
+              <p className="text-[11px] text-stone-500">
+                {ratingText ||
+                  t("Chạm chọn từ 1 đến 5 sao", "Tap to rate from 1 to 5 stars")}
+              </p>
+            </div>
+            <div className="flex items-center gap-1">
+              {[1, 2, 3, 4, 5].map((star) => {
+                const filled = star <= activeRating;
+                return (
+                  <button
+                    key={star}
+                    type="button"
+                    onMouseEnter={() => setHoveredRating(star)}
+                    onMouseLeave={() => setHoveredRating(0)}
+                    onClick={() => setRating(star === rating ? 0 : star)}
+                    aria-label={`${star} stars`}
+                    className="p-1 transition-transform hover:scale-110 cursor-pointer"
+                  >
+                    <Star
+                      className={`h-5 w-5 transition-colors ${
+                        filled
+                          ? "fill-amber-400 text-amber-400"
+                          : "text-stone-300"
+                      }`}
+                    />
+                  </button>
+                );
+              })}
+            </div>
+          </div>
 
-        <div className="flex justify-end gap-2 pt-1">
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-lg border border-stone-200 px-4 py-2 text-xs font-medium text-stone-700"
-          >
-            {t("Huỷ", "Cancel")}
-          </button>
-          <button
-            type="submit"
-            disabled={isSubmitting}
-            className="rounded-lg bg-[#3B52DE] px-5 py-2 text-xs font-semibold text-white transition hover:bg-[#2F43C2] disabled:opacity-60"
-          >
-            {isSubmitting
-              ? t("Đang gửi...", "Sending...")
-              : t("Gửi góp ý", "Submit Feedback")}
-          </button>
-        </div>
-      </form>
+          {/* Step 3: Feedback Message + Quick Chips */}
+          <div>
+            <div className="mb-1.5 flex items-center justify-between">
+              <label className="block text-xs font-semibold text-[#1F1A17]">
+                {t(
+                  "3. Nội dung bạn muốn nhắn gửi*",
+                  "3. What would you like to share with us?*"
+                )}
+              </label>
+              <span className="text-[11px] text-stone-400 tabular-nums">
+                {message.length}/{MAX_MESSAGE_LENGTH}
+              </span>
+            </div>
+
+            {selectedCategory && (
+              <div className="mb-2 flex flex-wrap gap-1.5">
+                {(isEnglish
+                  ? selectedCategory.chipsEn
+                  : selectedCategory.chipsVi
+                ).map((chip) => (
+                  <button
+                    key={chip}
+                    type="button"
+                    onClick={() => handleChipClick(chip)}
+                    className="rounded-full border border-stone-200 bg-stone-50 px-2.5 py-1 text-[11px] font-medium text-stone-600 hover:border-[#3B52DE] hover:text-[#3B52DE] transition cursor-pointer"
+                  >
+                    + {chip}
+                  </button>
+                ))}
+              </div>
+            )}
+
+            <textarea
+              rows={4}
+              maxLength={MAX_MESSAGE_LENGTH}
+              value={message}
+              onChange={(e) => setMessage(e.target.value)}
+              placeholder={t(
+                "Mô tả chi tiết góp ý hoặc bước gặp lỗi (nếu có) để đội ngũ hỗ trợ nhanh nhất...",
+                "Describe your feedback or steps to reproduce an issue so we can help quickly..."
+              )}
+              className="w-full rounded-xl border border-stone-200 bg-white px-3.5 py-2.5 text-sm text-[#1F1A17] placeholder-[#A8A29E] outline-none focus:border-[#3B52DE]"
+            />
+          </div>
+
+          <div className="flex justify-end gap-2 pt-1">
+            <button
+              type="button"
+              onClick={handleClose}
+              className="rounded-xl border border-stone-200 px-4 py-2 text-xs font-medium text-stone-700 hover:bg-stone-50 transition cursor-pointer"
+            >
+              {t("Huỷ", "Cancel")}
+            </button>
+            <button
+              type="submit"
+              disabled={isSubmitting || !selectedCategory || !message.trim()}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-[#3B52DE] px-5 py-2 text-xs font-semibold text-white transition hover:bg-[#2F43C2] disabled:opacity-60 cursor-pointer"
+            >
+              <Send className="h-3.5 w-3.5" />
+              <span>
+                {isSubmitting
+                  ? t("Đang gửi...", "Sending...")
+                  : t("Gửi góp ý", "Submit Feedback")}
+              </span>
+            </button>
+          </div>
+        </form>
+      )}
     </Modal>
   );
 }
