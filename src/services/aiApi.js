@@ -78,6 +78,42 @@ export const aiApi = {
     const response = await api.get("/ai/prompt", { params });
     return response.data?.data ?? response.data;
   },
+
+  async executeTool({
+    toolName,
+    input = {},
+    weddingId,
+    weddingSlug,
+    sessionId,
+    toolLogId,
+    confirmedByUser = false,
+    action = "execute",
+    mode = "owner",
+  } = {}) {
+    const payload = {
+      toolName,
+      input,
+      confirmedByUser: Boolean(confirmedByUser),
+      action,
+      mode,
+    };
+    if (weddingId) payload.weddingId = weddingId;
+    if (weddingSlug) payload.weddingSlug = weddingSlug;
+    if (sessionId) payload.sessionId = sessionId;
+    if (toolLogId) payload.toolLogId = toolLogId;
+
+    const response = await api.post("/ai/tools/execute", payload);
+    return response.data?.data ?? response.data;
+  },
+
+  async getToolLogs({ weddingId, sessionId, limit = 30 } = {}) {
+    const params = { limit };
+    if (weddingId) params.weddingId = weddingId;
+    if (sessionId) params.sessionId = sessionId;
+
+    const response = await api.get("/ai/tools/logs", { params });
+    return response.data?.data ?? response.data;
+  },
 };
 
 export default aiApi;
