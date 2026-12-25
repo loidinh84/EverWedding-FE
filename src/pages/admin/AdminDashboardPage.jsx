@@ -10,6 +10,7 @@ import {
   LogOut,
   RefreshCw,
   ShieldCheck,
+  Sparkles,
   XCircle,
 } from "lucide-react";
 import { LanguageSwitcher, useToast } from "../../components/common";
@@ -24,6 +25,7 @@ import adminApi from "../../services/adminApi";
 import { extractApiError } from "../../services/api";
 import authApi from "../../services/authApi";
 import AiKillSwitchSection from "./components/AiKillSwitchSection";
+import AiTrainingPanel from "./AiTrainingPanel";
 import AuditLogsSection from "./components/AuditLogsSection";
 import RbacMatrixSection from "./components/RbacMatrixSection";
 import SystemStatsSection from "./components/SystemStatsSection";
@@ -191,6 +193,16 @@ export default function AdminDashboardPage() {
         "Toggle the system-wide AI Kill-Switch (HTTP 503), enforce LLM monthly caps, and audit Tool Calling."
       ),
       icon: Bot,
+    },
+    {
+      id: "ai-training",
+      label: t("Prompt & Tri thức AI", "AI Training"),
+      title: t("Quản trị Prompt & Tri thức AI", "AI Prompt & Knowledge Training"),
+      description: t(
+        "Quản lý phiên bản System Prompt, bổ sung/cập nhật kho tri thức cưới hỏi RAG và xuất dữ liệu hội thoại dạng JSONL.",
+        "Manage System Prompt versions, update the wedding RAG knowledge base, and export conversation JSONL datasets."
+      ),
+      icon: Sparkles,
     },
     {
       id: "audit-logs",
@@ -464,6 +476,10 @@ export default function AdminDashboardPage() {
 
         {activeTab === "ai-control" && (
           <AiKillSwitchSection onAiSettingsChanged={loadOverview} />
+        )}
+
+        {activeTab === "ai-training" && verification.status === "verified" && (
+          <AiTrainingPanel />
         )}
 
         {activeTab === "audit-logs" && <AuditLogsSection />}

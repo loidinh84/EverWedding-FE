@@ -114,6 +114,81 @@ export const aiApi = {
     const response = await api.get("/ai/tools/logs", { params });
     return response.data?.data ?? response.data;
   },
+
+  // --- Admin AI Training (EW-91) ---
+  async listPrompts(mode) {
+    const params = mode ? { mode } : {};
+    const response = await api.get("/ai/training/prompts", { params });
+    const data = response.data?.data;
+    return Array.isArray(data) ? data : [];
+  },
+
+  async createPrompt({ mode, content, activate = true } = {}) {
+    const response = await api.post("/ai/training/prompts", {
+      mode,
+      content,
+      activate: Boolean(activate),
+    });
+    return response.data?.data ?? response.data;
+  },
+
+  async activatePrompt(id) {
+    const response = await api.patch(`/ai/training/prompts/${id}/activate`);
+    return response.data?.data ?? response.data;
+  },
+
+  async listKnowledge({ category, mode, search } = {}) {
+    const params = {};
+    if (category) params.category = category;
+    if (mode) params.mode = mode;
+    if (search) params.search = search;
+
+    const response = await api.get("/ai/training/knowledge", { params });
+    const data = response.data?.data;
+    return Array.isArray(data) ? data : [];
+  },
+
+  async createKnowledge(payload) {
+    const response = await api.post("/ai/training/knowledge", payload);
+    return response.data?.data ?? response.data;
+  },
+
+  async updateKnowledge(id, payload) {
+    const response = await api.patch(`/ai/training/knowledge/${id}`, payload);
+    return response.data?.data ?? response.data;
+  },
+
+  async deleteKnowledge(id) {
+    const response = await api.delete(`/ai/training/knowledge/${id}`);
+    return response.data?.data ?? response.data;
+  },
+
+  async searchKnowledge(query, mode = "owner", limit = 5) {
+    const response = await api.post("/ai/training/search", {
+      query,
+      mode,
+      limit,
+    });
+    const data = response.data?.data;
+    return Array.isArray(data) ? data : [];
+  },
+
+  async exportTrainingJsonl({
+    mode = "all",
+    includeKnowledge = true,
+    includeConversations = true,
+    limit = 150,
+  } = {}) {
+    const response = await api.get("/ai/training/export-jsonl", {
+      params: {
+        mode,
+        includeKnowledge: String(Boolean(includeKnowledge)),
+        includeConversations: String(Boolean(includeConversations)),
+        limit,
+      },
+    });
+    return response.data?.data ?? response.data;
+  },
 };
 
 export default aiApi;
