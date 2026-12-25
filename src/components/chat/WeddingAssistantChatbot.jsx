@@ -38,6 +38,10 @@ import {
 } from "lucide-react";
 import everwebLogo from "../../assets/image/everweb-logo.jpg";
 import aiApi from "../../services/aiApi";
+import {
+  AI_STATUS_CHANGED_EVENT,
+  readCachedAiKillSwitch,
+} from "../../services/adminApi";
 import weddingApi from "../../services/weddingApi";
 import { extractApiError } from "../../services/api";
 import {
@@ -303,6 +307,31 @@ function WeddingAssistantChatbotInner({
   const [elapsedMs, setElapsedMs] = useState(0);
   const [errorMsg, setErrorMsg] = useState("");
   const [copiedId, setCopiedId] = useState(null);
+  const [aiKillSwitch, setAiKillSwitch] = useState(() =>
+    readCachedAiKillSwitch()
+  );
+
+  useEffect(() => {
+    if (typeof window === "undefined") return undefined;
+    const handleAiStatusChange = (event) => {
+      if (event?.detail && typeof event.detail.enabled === "boolean") {
+        setAiKillSwitch(event.detail);
+      } else {
+        setAiKillSwitch(readCachedAiKillSwitch());
+      }
+    };
+    const handleStorage = (event) => {
+      if (!event.key || event.key === "everwed:ai_kill_switch_state") {
+        setAiKillSwitch(readCachedAiKillSwitch());
+      }
+    };
+    window.addEventListener(AI_STATUS_CHANGED_EVENT, handleAiStatusChange);
+    window.addEventListener("storage", handleStorage);
+    return () => {
+      window.removeEventListener(AI_STATUS_CHANGED_EVENT, handleAiStatusChange);
+      window.removeEventListener("storage", handleStorage);
+    };
+  }, []);
 
   const messagesEndRef = useRef(null);
   const inputRef = useRef(null);
@@ -675,6 +704,16 @@ function WeddingAssistantChatbotInner({
   const handleSendMessage = async (overrideText) => {
     const text = String(overrideText ?? input).trim();
     if (!text || isSending) return;
+    if (aiKillSwitch.enabled === false) {
+      setErrorMsg(
+        aiKillSwitch.reason ||
+          t(
+            "Trợ lý AI đang tạm dừng bởi Quản trị viên hệ thống. Vui lòng thử lại sau.",
+            "AI Assistant is temporarily disabled by the system administrator. Please try again later."
+          )
+      );
+      return;
+    }
 
     const userMsg = {
       id: nextMsgId("user"),
@@ -810,6 +849,14 @@ function WeddingAssistantChatbotInner({
           "Unable to reach AI Assistant. Please try again shortly."
         )
       );
+      if (err?.response?.status === 503) {
+        setAiKillSwitch({
+          enabled: false,
+          reason: parsedErr.message,
+          updatedAt: new Date().toISOString(),
+          syncedWithServer: true,
+        });
+      }
       setErrorMsg(parsedErr.message);
     } finally {
       setIsSending(false);
@@ -1412,6 +1459,19 @@ function WeddingAssistantChatbotInner({
               </div>
 
               <div className="border-t border-stone-200 bg-white p-3">
+                {aiKillSwitch.enabled === false && (
+                  <div className="mb-2.5 flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+                    <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
+                    <span className="leading-relaxed">
+                      {aiKillSwitch.reason ||
+                        t(
+                          "Trợ lý AI đang tạm ngưng hoạt động (Công tắc khẩn cấp Admin).",
+                          "AI Assistant is currently paused (Admin Emergency Kill-Switch)."
+                        )}
+                    </span>
+                  </div>
+                )}
+
                 <div className="flex items-end gap-2 rounded-2xl border border-stone-300/90 bg-[#FAF8F5] px-3 py-2 focus-within:border-[#8C6B53] focus-within:bg-white transition-colors">
                   <textarea
                     ref={inputRef}
@@ -1419,17 +1479,22 @@ function WeddingAssistantChatbotInner({
                     value={input}
                     onChange={(e) => setInput(e.target.value)}
                     onKeyDown={handleKeyDown}
-                    disabled={isSending}
+                    disabled={isSending || aiKillSwitch.enabled === false}
                     placeholder={
-                      isGuestMode
+                      aiKillSwitch.enabled === false
                         ? t(
-                            "Hỏi địa điểm, lịch trình, dress code, RSVP...",
-                            "Ask venue, schedule, dress code, RSVP..."
+                            "Trợ lý AI đang tạm khóa để bảo trì...",
+                            "AI Assistant is temporarily paused..."
                           )
-                        : t(
-                            "Nhập câu hỏi về ngân sách, khách mời, bàn tiệc...",
-                            "Ask about budget, guests, seating, checklist..."
-                          )
+                        : isGuestMode
+                          ? t(
+                              "Hỏi địa điểm, lịch trình, dress code, RSVP...",
+                              "Ask venue, schedule, dress code, RSVP..."
+                            )
+                          : t(
+                              "Nhập câu hỏi về ngân sách, khách mời, bàn tiệc...",
+                              "Ask about budget, guests, seating, checklist..."
+                            )
                     }
                     className="max-h-28 min-h-[24px] flex-1 resize-none bg-transparent text-[13px] text-[#1F1A17] placeholder:text-stone-400 focus:outline-none disabled:opacity-60"
                   />
@@ -1447,7 +1512,7 @@ function WeddingAssistantChatbotInner({
                     <button
                       type="button"
                       onClick={() => handleSendMessage()}
-                      disabled={!input.trim()}
+                      disabled={!input.trim() || aiKillSwitch.enabled === false}
                       title={t("Gửi tin nhắn", "Send message")}
                       className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#1F1A17] text-[#FAF8F5] transition-colors hover:bg-[#3A312C] disabled:cursor-not-allowed disabled:opacity-35 cursor-pointer"
                     >
