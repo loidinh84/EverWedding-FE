@@ -17,6 +17,7 @@ import {
   HelpCircle,
   Image as ImageIcon,
   Lightbulb,
+  ListChecks,
   LogOut,
   Mail,
   MapPin,
@@ -60,6 +61,7 @@ const RELEASED_SPRINT3_ROUTES = new Set([
   ROUTE_PATHS.SEATING_CHART,
   ROUTE_PATHS.BUDGET,
   ROUTE_PATHS.VENDORS,
+  ROUTE_PATHS.CHECKLIST,
   ROUTE_PATHS.REGISTRY,
   ROUTE_PATHS.MESSAGING,
 ]);
@@ -207,6 +209,16 @@ const FEATURE_TILES = [
       { label: "Danh bạ đối tác & Hợp đồng", labelEn: "Vendors & Contracts", route: ROUTE_PATHS.VENDORS },
       { label: "Cảnh báo hạn đặt cọc", labelEn: "Deposit Due Alerts", route: ROUTE_PATHS.VENDORS },
     ],
+  },
+  {
+    key: "checklist",
+    label: "Checklist",
+    labelEn: "Checklist",
+    badge: "Mới",
+    badgeEn: "New",
+    icon: ListChecks,
+    bg: "bg-gradient-to-br from-emerald-500 to-teal-600 text-white",
+    route: ROUTE_PATHS.CHECKLIST,
   },
   {
     key: "travel",

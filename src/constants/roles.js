@@ -35,6 +35,7 @@ export const ROUTE_PATHS = Object.freeze({
   REGISTRY: "/registry",
   BUDGET: "/budget",
   VENDORS: "/vendors",
+  CHECKLIST: "/checklist",
   SCHEDULE_EDITOR: "/schedule-editor",
   GUEST_LIST: "/guest-list",
   SEATING_CHART: "/seating-chart",

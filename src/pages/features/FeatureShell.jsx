@@ -28,6 +28,9 @@ function getFeatureMeta(title = "", isEnglish = false) {
   if (t.includes("nhà cung cấp") || t.includes("đối tác") || t.includes("vendor")) {
     return { badge: isEnglish ? "VENDORS+" : "ĐỐI TÁC+" };
   }
+  if (t.includes("checklist") || t.includes("công việc") || t.includes("phân công")) {
+    return { badge: "CHECKLIST+" };
+  }
   if (t.includes("lưu trú") || t.includes("di chuyển") || t.includes("travel")) {
     return { badge: isEnglish ? "TRAVEL+" : "LƯU TRÚ+" };
   }
