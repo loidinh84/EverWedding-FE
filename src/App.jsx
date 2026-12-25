@@ -55,6 +55,13 @@ const BudgetPage = lazy(() => import("./pages/features/BudgetPage"));
 const VendorsPage = lazy(() => import("./pages/features/VendorsPage"));
 const ChecklistPage = lazy(() => import("./pages/features/ChecklistPage"));
 const RegistryPage = lazy(() => import("./pages/features/RegistryPage"));
+const ScheduleEditorPage = lazy(() =>
+  import("./pages/features/ScheduleEditorPage")
+);
+const TravelPage = lazy(() => import("./pages/features/TravelPage"));
+const PhotoMomentsPage = lazy(() =>
+  import("./pages/features/PhotoMomentsPage")
+);
 const AdminDashboardPage = lazy(() =>
   import("./pages/admin/AdminDashboardPage")
 );
@@ -174,6 +181,15 @@ function App() {
           <Route path={ROUTE_PATHS.VENDORS} element={<VendorsPage />} />
           <Route path={ROUTE_PATHS.CHECKLIST} element={<ChecklistPage />} />
           <Route path={ROUTE_PATHS.REGISTRY} element={<RegistryPage />} />
+          <Route
+            path={ROUTE_PATHS.SCHEDULE_EDITOR}
+            element={<ScheduleEditorPage />}
+          />
+          <Route path={ROUTE_PATHS.TRAVEL} element={<TravelPage />} />
+          <Route
+            path={ROUTE_PATHS.PHOTO_MOMENTS}
+            element={<PhotoMomentsPage />}
+          />
           <Route
             path="/dashboard"
             element={<Navigate to={ROUTE_PATHS.EVENT_HUB} replace />}
