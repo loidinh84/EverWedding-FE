@@ -62,6 +62,9 @@ const TravelPage = lazy(() => import("./pages/features/TravelPage"));
 const PhotoMomentsPage = lazy(() =>
   import("./pages/features/PhotoMomentsPage")
 );
+const WeddingDashboardPage = lazy(() =>
+  import("./pages/features/WeddingDashboardPage")
+);
 const AdminDashboardPage = lazy(() =>
   import("./pages/admin/AdminDashboardPage")
 );
@@ -191,12 +194,16 @@ function App() {
             element={<PhotoMomentsPage />}
           />
           <Route
+            path={ROUTE_PATHS.WEDDING_DASHBOARD}
+            element={<WeddingDashboardPage />}
+          />
+          <Route
             path="/dashboard"
-            element={<Navigate to={ROUTE_PATHS.EVENT_HUB} replace />}
+            element={<Navigate to={ROUTE_PATHS.WEDDING_DASHBOARD} replace />}
           />
           <Route
             path="/dashboard/*"
-            element={<Navigate to={ROUTE_PATHS.EVENT_HUB} replace />}
+            element={<Navigate to={ROUTE_PATHS.WEDDING_DASHBOARD} replace />}
           />
         </Route>
 

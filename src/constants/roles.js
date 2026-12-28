@@ -24,6 +24,7 @@ export const ROUTE_PATHS = Object.freeze({
   CREATE_EVENT: "/create-event",
   WEDDING_SETUP: "/onboarding/wedding",
   EVENT_HUB: "/hub",
+  WEDDING_DASHBOARD: "/wedding-dashboard",
   WEBSITE_PREVIEW: "/preview",
   EVENT_SETTINGS: "/event-settings",
   WEBSITE_DESIGN: "/website-design",

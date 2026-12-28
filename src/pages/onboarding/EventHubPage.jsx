@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import {
   ArrowLeft,
+  BarChart3,
   Bookmark,
   Briefcase,
   CalendarDays,
@@ -48,6 +49,7 @@ import { CLOUD_ASSETS } from "../../constants/cloudAssets";
 
 const RELEASED_SPRINT3_ROUTES = new Set([
   ROUTE_PATHS.EVENT_HUB,
+  ROUTE_PATHS.WEDDING_DASHBOARD,
   ROUTE_PATHS.WEBSITE_DESIGN,
   ROUTE_PATHS.WEBSITE_PREVIEW,
   ROUTE_PATHS.EVENT_SETTINGS,
@@ -244,6 +246,16 @@ const FEATURE_TILES = [
     icon: ImageIcon,
     bg: "bg-gradient-to-br from-pink-500 to-rose-600 text-white",
     route: ROUTE_PATHS.PHOTO_MOMENTS,
+  },
+  {
+    key: "wedding-dashboard",
+    label: "Dashboard KPI",
+    labelEn: "KPI Dashboard",
+    badge: "Mới",
+    badgeEn: "New",
+    icon: BarChart3,
+    bg: "bg-gradient-to-br from-[#3B52DE] to-indigo-600 text-white",
+    route: ROUTE_PATHS.WEDDING_DASHBOARD,
   },
 ];
 
@@ -826,14 +838,24 @@ export default function EventHubPage() {
           </div>
         </div>
 
-        {/* Minimal Footer Link to Event Settings */}
-        <div className="mt-10 flex items-center justify-center">
+        {/* Minimal Footer Links to Dashboard & Event Settings */}
+        <div className="mt-10 flex flex-wrap items-center justify-center gap-2.5">
+          <button
+            type="button"
+            onClick={() =>
+              navigate(ROUTE_PATHS.WEDDING_DASHBOARD, { state: { wedding } })
+            }
+            className="inline-flex items-center gap-2 rounded-full bg-[#1F1A17] px-4 py-2 text-xs font-semibold text-white transition hover:bg-stone-800 cursor-pointer"
+          >
+            <BarChart3 size={13} />
+            {t("Mở Dashboard KPI & Xuất Excel", "Open KPI Dashboard & Excel")}
+          </button>
           <button
             type="button"
             onClick={() =>
               navigate(ROUTE_PATHS.EVENT_SETTINGS, { state: { wedding } })
             }
-            className="inline-flex items-center gap-2 rounded-full border border-stone-200 bg-stone-50 px-4 py-2 text-xs font-semibold text-stone-700 transition hover:border-[#3B52DE] hover:text-[#3B52DE]"
+            className="inline-flex items-center gap-2 rounded-full border border-stone-200 bg-stone-50 px-4 py-2 text-xs font-semibold text-stone-700 transition hover:border-[#3B52DE] hover:text-[#3B52DE] cursor-pointer"
           >
             {t("Cài đặt & Quản lý sự kiện →", "Event Settings & Management →")}
           </button>
@@ -1083,6 +1105,7 @@ export default function EventHubPage() {
       <FeedbackModal
         isOpen={isFeedbackOpen}
         onClose={() => setIsFeedbackOpen(false)}
+        wedding={wedding}
       />
 
       {/* Manage Events Modal (WithJoy Account/Events style) */}
