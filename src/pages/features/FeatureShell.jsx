@@ -43,6 +43,9 @@ function getFeatureMeta(title = "", isEnglish = false) {
   if (t.includes("lịch") || t.includes("schedule")) {
     return { badge: isEnglish ? "SCHEDULE+" : "LỊCH TRÌNH+" };
   }
+  if (t.includes("dashboard") || t.includes("tổng hợp") || t.includes("kpi")) {
+    return { badge: "DASHBOARD+" };
+  }
   if (t.includes("bàn") || t.includes("seating")) {
     return { badge: isEnglish ? "SEATING+" : "BÀN TIỆC+" };
   }

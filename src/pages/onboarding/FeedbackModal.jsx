@@ -1,7 +1,10 @@
-﻿import { useState } from "react";
+import { useState } from "react";
 import {
   Bug,
   CheckCircle2,
+  Clock,
+  Copy,
+  History,
   Lightbulb,
   MessageCircle,
   Palette,
@@ -14,6 +17,7 @@ import { extractApiError } from "../../services/api";
 import feedbackApi from "../../services/feedbackApi";
 
 const MAX_MESSAGE_LENGTH = 1000;
+const FEEDBACK_HISTORY_KEY = "everwedding_feedback_history_v1";
 
 const FEEDBACK_CATEGORIES = [
   {
@@ -72,42 +76,101 @@ const FEEDBACK_CATEGORIES = [
     descVi: "Lời nhắn, câu hỏi hoặc góp ý chung cho đội ngũ",
     descEn: "General comments or questions for our team",
     chipsVi: [
-      "Rất hài lòng với trợ lý AI và sơ đồ bàn tiệc!",
+      "Rất hài lòng với Dashboard tổng hợp và xuất Excel!",
       "Mong sớm có thêm gói ưu đãi mùa cưới",
     ],
     chipsEn: [
-      "Love the AI assistant and seating chart!",
+      "Love the master dashboard and Excel export!",
       "Looking forward to more seasonal bundles",
     ],
   },
 ];
 
 const RATING_LABELS = {
-  vi: ["", "Rất chưa hài lòng", "Chưa hài lòng", "Bình thường", "Hài lòng", "Rất hài lòng"],
-  en: ["", "Very dissatisfied", "Dissatisfied", "Neutral", "Satisfied", "Very satisfied"],
+  vi: [
+    "",
+    "Rất chưa hài lòng",
+    "Chưa hài lòng",
+    "Bình thường",
+    "Hài lòng",
+    "Rất hài lòng",
+  ],
+  en: [
+    "",
+    "Very dissatisfied",
+    "Dissatisfied",
+    "Neutral",
+    "Satisfied",
+    "Very satisfied",
+  ],
 };
 
-export default function FeedbackModal({ isOpen, onClose }) {
+function readFeedbackHistory() {
+  try {
+    const raw = localStorage.getItem(FEEDBACK_HISTORY_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveFeedbackHistory(items) {
+  try {
+    localStorage.setItem(
+      FEEDBACK_HISTORY_KEY,
+      JSON.stringify(items.slice(0, 10))
+    );
+  } catch {
+    // ignore storage quota errors
+  }
+}
+
+function createFeedbackHistoryEntry(res, { category, rating, message }) {
+  const nowIso = new Date().toISOString();
+  return {
+    id: res?.data?.id || `fb-${nowIso}`,
+    category,
+    rating,
+    message,
+    createdAt: res?.data?.createdAt || nowIso,
+  };
+}
+
+export default function FeedbackModal({
+  isOpen,
+  onClose,
+  wedding = null,
+  defaultCategory = "",
+}) {
   const { isEnglish, language, t } = useLanguage();
   const toast = useToast();
-  const [selectedId, setSelectedId] = useState("");
+  const [viewMode, setViewMode] = useState("form"); // form | history
+  const [selectedId, setSelectedId] = useState(defaultCategory);
   const [rating, setRating] = useState(0);
   const [hoveredRating, setHoveredRating] = useState(0);
   const [message, setMessage] = useState("");
+  const [includeContext, setIncludeContext] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [submitted, setSubmitted] = useState(false);
+  const [lastSubmitted, setLastSubmitted] = useState(null);
+  const [history, setHistory] = useState(() => readFeedbackHistory());
 
   const selectedCategory = FEEDBACK_CATEGORIES.find((c) => c.id === selectedId);
   const activeRating = hoveredRating || rating;
   const ratingText =
     (RATING_LABELS[language] || RATING_LABELS.vi)[activeRating] || "";
 
+  const currentPath =
+    typeof window !== "undefined" ? window.location.pathname : "";
+  const weddingTitle = wedding?.title || "";
+
   const resetForm = () => {
-    setSelectedId("");
+    setSelectedId(defaultCategory);
     setRating(0);
     setHoveredRating(0);
     setMessage("");
-    setSubmitted(false);
+    setLastSubmitted(null);
+    setViewMode("form");
   };
 
   const handleClose = () => {
@@ -141,23 +204,40 @@ export default function FeedbackModal({ isOpen, onClose }) {
       ? selectedCategory.labelEn
       : selectedCategory.labelVi;
     const ratingPrefix =
-      rating > 0
-        ? `[${t("Đánh giá", "Rating")}: ${rating}/5 ★] `
-        : "";
+      rating > 0 ? `[${t("Đánh giá", "Rating")}: ${rating}/5 ★] ` : "";
+    const contextParts = [];
+    if (includeContext) {
+      if (weddingTitle) contextParts.push(`Wedding: ${weddingTitle}`);
+      if (currentPath) contextParts.push(`Page: ${currentPath}`);
+    }
+    const contextSuffix =
+      contextParts.length > 0 ? `\n[${contextParts.join(" | ")}]` : "";
+
+    const composedMessage = `${ratingPrefix}${message.trim()}${contextSuffix}`;
 
     setIsSubmitting(true);
     try {
       const res = await feedbackApi.submit({
         category: categoryLabel,
-        message: `${ratingPrefix}${message.trim()}`,
+        message: composedMessage,
       });
+
+      const entry = createFeedbackHistoryEntry(res, {
+        category: categoryLabel,
+        rating,
+        message: message.trim(),
+      });
+      const nextHistory = [entry, ...history].slice(0, 10);
+      setHistory(nextHistory);
+      saveFeedbackHistory(nextHistory);
+      setLastSubmitted(entry);
+
       toast.success(
         t(
           res?.message || "Cảm ơn bạn đã gửi góp ý!",
           "Thank you for your feedback!"
         )
       );
-      setSubmitted(true);
     } catch (error) {
       toast.error(
         extractApiError(
@@ -183,7 +263,36 @@ export default function FeedbackModal({ isOpen, onClose }) {
       )}
       size="md"
     >
-      {submitted ? (
+      {/* Switch Form / Sent History */}
+      {!lastSubmitted && history.length > 0 && (
+        <div className="mb-4 flex items-center gap-1 rounded-xl bg-stone-100 p-1 text-xs">
+          <button
+            type="button"
+            onClick={() => setViewMode("form")}
+            className={`flex-1 rounded-lg py-1.5 font-semibold transition cursor-pointer ${
+              viewMode === "form"
+                ? "bg-white text-[#1F1A17] shadow-2xs"
+                : "text-stone-500 hover:text-stone-800"
+            }`}
+          >
+            {t("Gửi góp ý mới", "New Feedback")}
+          </button>
+          <button
+            type="button"
+            onClick={() => setViewMode("history")}
+            className={`flex-1 inline-flex items-center justify-center gap-1.5 rounded-lg py-1.5 font-semibold transition cursor-pointer ${
+              viewMode === "history"
+                ? "bg-white text-[#1F1A17] shadow-2xs"
+                : "text-stone-500 hover:text-stone-800"
+            }`}
+          >
+            <History className="h-3.5 w-3.5" />
+            {t(`Lịch sử đã gửi (${history.length})`, `Sent History (${history.length})`)}
+          </button>
+        </div>
+      )}
+
+      {lastSubmitted ? (
         <div className="py-6 text-center space-y-4">
           <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-emerald-50 text-emerald-600">
             <CheckCircle2 className="h-7 w-7" />
@@ -199,6 +308,27 @@ export default function FeedbackModal({ isOpen, onClose }) {
               )}
             </p>
           </div>
+
+          <div className="mx-auto max-w-xs rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 flex items-center justify-between gap-2 text-[11px]">
+            <span className="text-stone-500 truncate">
+              {t("Mã tiếp nhận:", "Ref ID:")}{" "}
+              <strong className="font-mono text-[#1F1A17]">
+                {String(lastSubmitted.id).slice(0, 12)}
+              </strong>
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                navigator.clipboard?.writeText(String(lastSubmitted.id));
+                toast.success(t("Đã sao chép mã tiếp nhận", "Copied ref ID"));
+              }}
+              className="inline-flex items-center gap-1 text-[#3B52DE] font-semibold hover:underline cursor-pointer shrink-0"
+            >
+              <Copy className="h-3 w-3" />
+              {t("Chép", "Copy")}
+            </button>
+          </div>
+
           <div className="flex justify-center gap-2 pt-1">
             <button
               type="button"
@@ -216,12 +346,49 @@ export default function FeedbackModal({ isOpen, onClose }) {
             </button>
           </div>
         </div>
+      ) : viewMode === "history" ? (
+        <div className="space-y-2.5 max-h-80 overflow-y-auto pr-1">
+          {history.map((item) => (
+            <div
+              key={item.id}
+              className="rounded-xl border border-stone-200 bg-stone-50/60 p-3.5 text-xs space-y-1.5"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-semibold text-[#1F1A17]">
+                  {item.category}
+                </span>
+                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700">
+                  {t("Đã gửi", "Submitted")}
+                </span>
+              </div>
+              <p className="text-stone-600 leading-relaxed whitespace-pre-line">
+                {item.message}
+              </p>
+              <div className="flex items-center justify-between text-[10px] text-stone-400 pt-1">
+                <span className="inline-flex items-center gap-1">
+                  <Clock className="h-3 w-3" />
+                  {new Date(item.createdAt).toLocaleString(
+                    isEnglish ? "en-US" : "vi-VN"
+                  )}
+                </span>
+                {item.rating > 0 && (
+                  <span className="font-semibold text-amber-600">
+                    {item.rating}/5 ★
+                  </span>
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
       ) : (
         <form onSubmit={handleSubmit} className="space-y-4">
           {/* Step 1: Visual Category Selector */}
           <div>
             <label className="mb-2 block text-xs font-semibold text-[#1F1A17]">
-              {t("1. Loại góp ý của bạn là gì?*", "1. What is your feedback about?*")}
+              {t(
+                "1. Loại góp ý của bạn là gì?*",
+                "1. What is your feedback about?*"
+              )}
             </label>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               {FEEDBACK_CATEGORIES.map((cat) => {
@@ -265,7 +432,10 @@ export default function FeedbackModal({ isOpen, onClose }) {
           <div className="rounded-xl border border-stone-200/80 bg-stone-50/70 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2">
             <div>
               <p className="text-xs font-semibold text-[#1F1A17]">
-                {t("2. Mức độ hài lòng (tuỳ chọn)", "2. Experience rating (optional)")}
+                {t(
+                  "2. Mức độ hài lòng (tuỳ chọn)",
+                  "2. Experience rating (optional)"
+                )}
               </p>
               <p className="text-[11px] text-stone-500">
                 {ratingText ||
@@ -342,6 +512,22 @@ export default function FeedbackModal({ isOpen, onClose }) {
               className="w-full rounded-xl border border-stone-200 bg-white px-3.5 py-2.5 text-sm text-[#1F1A17] placeholder-[#A8A29E] outline-none focus:border-[#3B52DE]"
             />
           </div>
+
+          {/* Optional diagnostic context */}
+          <label className="flex items-center gap-2 rounded-xl border border-stone-200/80 bg-stone-50/70 px-3 py-2 text-[11px] text-stone-600 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={includeContext}
+              onChange={(e) => setIncludeContext(e.target.checked)}
+              className="h-3.5 w-3.5 accent-[#3B52DE]"
+            />
+            <span className="truncate">
+              {t(
+                `Đính kèm ngữ cảnh trang hiện tại (${currentPath || "/hub"}) để hỗ trợ nhanh hơn`,
+                `Attach current page context (${currentPath || "/hub"}) for faster triage`
+              )}
+            </span>
+          </label>
 
           <div className="flex justify-end gap-2 pt-1">
             <button
