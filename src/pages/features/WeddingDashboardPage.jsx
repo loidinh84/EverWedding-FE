@@ -29,6 +29,7 @@ import {
 import { Modal, useToast } from "../../components/common";
 import { ROUTE_PATHS } from "../../constants/roles";
 import { useLanguage } from "../../hooks/useLanguage";
+import { AI_TOOL_EXECUTED_EVENT } from "../../services/aiActionDispatcher";
 import dashboardApi from "../../services/dashboardApi";
 import {
   exportMasterWeddingExcel,
@@ -141,6 +142,28 @@ export default function WeddingDashboardPage() {
       clearInterval(timer);
     };
   }, [weddingId, autoRefresh]);
+
+  // Đồng bộ tức thì khi người dùng xác nhận lưu bản ghi nháp từ Chatbot AI Tool Calling
+  useEffect(() => {
+    if (!weddingId) return undefined;
+    let active = true;
+    const handleAiToolExecuted = (event) => {
+      const detail = event?.detail;
+      if (!detail?.weddingId || detail.weddingId === weddingId) {
+        dashboardApi
+          .fetchWeddingDashboardBundle(weddingId)
+          .then((data) => {
+            if (active) setBundle(data);
+          })
+          .catch(() => {});
+      }
+    };
+    window.addEventListener(AI_TOOL_EXECUTED_EVENT, handleAiToolExecuted);
+    return () => {
+      active = false;
+      window.removeEventListener(AI_TOOL_EXECUTED_EVENT, handleAiToolExecuted);
+    };
+  }, [weddingId]);
 
   const handleManualRefresh = useCallback(async () => {
     if (!weddingId || refreshing) return;

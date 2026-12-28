@@ -704,7 +704,7 @@ function WeddingAssistantChatbotInner({
   const handleSendMessage = async (overrideText) => {
     const text = String(overrideText ?? input).trim();
     if (!text || isSending) return;
-    if (aiKillSwitch.enabled === false) {
+    if (aiKillSwitch.enabled === false && aiKillSwitch.syncedWithServer === false) {
       setErrorMsg(
         aiKillSwitch.reason ||
           t(
@@ -767,6 +767,15 @@ function WeddingAssistantChatbotInner({
           },
           { signal: controller.signal }
         );
+      }
+
+      if (aiKillSwitch.enabled === false) {
+        setAiKillSwitch({
+          enabled: true,
+          reason: "",
+          updatedAt: new Date().toISOString(),
+          syncedWithServer: true,
+        });
       }
 
       const actualLatencyMs =

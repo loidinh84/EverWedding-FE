@@ -28,6 +28,7 @@ import {
   updateGuest,
 } from "../../services/guestApi";
 import { extractApiError } from "../../services/api";
+import { AI_TOOL_EXECUTED_EVENT } from "../../services/aiActionDispatcher";
 import {
   analyzeGuestExcelImport,
   downloadSampleGuestsExcel,
@@ -115,17 +116,32 @@ export default function GuestListPage() {
   useEffect(() => {
     if (!wedding?.id) return;
     let cancelled = false;
-    getGuests(wedding.id)
-      .then((rows) => {
-        if (!cancelled && Array.isArray(rows)) {
-          setDbGuests(rows);
-        }
-      })
-      .catch(() => {
-        if (!cancelled) setDbGuests(null);
-      });
+    const loadGuests = () => {
+      getGuests(wedding.id)
+        .then((rows) => {
+          if (!cancelled && Array.isArray(rows)) {
+            setDbGuests(rows);
+          }
+        })
+        .catch(() => {
+          if (!cancelled) setDbGuests(null);
+        });
+    };
+    loadGuests();
+
+    const handleAiToolExecuted = (event) => {
+      const detail = event?.detail;
+      if (
+        detail?.domain === "guests" &&
+        (!detail?.weddingId || detail.weddingId === wedding.id)
+      ) {
+        loadGuests();
+      }
+    };
+    window.addEventListener(AI_TOOL_EXECUTED_EVENT, handleAiToolExecuted);
     return () => {
       cancelled = true;
+      window.removeEventListener(AI_TOOL_EXECUTED_EVENT, handleAiToolExecuted);
     };
   }, [wedding?.id]);
 

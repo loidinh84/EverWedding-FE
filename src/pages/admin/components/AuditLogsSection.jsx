@@ -82,7 +82,10 @@ const ACTION_META = {
 };
 
 function escapeCsvCell(value) {
-  const str = String(value ?? "");
+  let str = String(value ?? "");
+  if (/^[=+\-@\t\r]/.test(str)) {
+    str = `'${str}`;
+  }
   if (/[",\n\r]/.test(str)) {
     return `"${str.replace(/"/g, '""')}"`;
   }
@@ -147,7 +150,29 @@ export default function AuditLogsSection() {
     { id: "all", label: t("Toàn thời gian", "All time") },
   ];
 
-  const handleExportCsv = () => {
+  const handleExportCsv = async () => {
+    try {
+      const { blob, filename } = await adminApi.exportAuditLogsCsv({
+        search: search.trim(),
+        action: actionFilter,
+        entityType: entityFilter,
+        range,
+        limit: 1000,
+      });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = filename;
+      link.click();
+      URL.revokeObjectURL(url);
+      toast.success(
+        t("Đã xuất file CSV audit_logs từ máy chủ.", "Exported audit_logs CSV.")
+      );
+      return;
+    } catch {
+      // Fallback xuất CSV an toàn phía client nếu API chưa sẵn sàng
+    }
+
     if (!items.length) {
       toast.info(t("Không có bản ghi để xuất.", "No records to export."));
       return;

@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
 import {
   AlertTriangle,
+  Ban,
   CheckCircle2,
+  Clock,
   Loader2,
   Power,
   ShieldAlert,
@@ -424,7 +426,10 @@ export default function AiKillSwitchSection({ onAiSettingsChanged }) {
               </span>
             </div>
             <div className="mt-1 text-[12px] text-[#8C8178]">
-              {t("Ghi dữ liệu có xác nhận", "Human-in-the-loop actions")}
+              {t(
+                `Chờ duyệt: ${totals.toolPending ?? 0} · Đã hủy: ${totals.toolCancelled ?? 0}`,
+                `Pending: ${totals.toolPending ?? 0} · Cancelled: ${totals.toolCancelled ?? 0}`
+              )}
             </div>
           </div>
         </div>
@@ -493,8 +498,10 @@ export default function AiKillSwitchSection({ onAiSettingsChanged }) {
           ) : (
             <div className="divide-y divide-[#F1ECE5] max-h-80 overflow-y-auto pr-1">
               {data.recentTools.map((item) => {
-                const isErr =
-                  item.status === "error" || item.status === "failed";
+                const st = String(item.status || "").toLowerCase();
+                const isErr = st === "error" || st === "failed";
+                const isPending = st === "pending";
+                const isCancelled = st === "cancelled";
                 return (
                   <div
                     key={item.id}
@@ -508,7 +515,17 @@ export default function AiKillSwitchSection({ onAiSettingsChanged }) {
                         <span className="text-[11px] px-2 py-0.5 rounded bg-[#F5F1EC] text-[#5C534C]">
                           {item.mode}
                         </span>
-                        {item.confirmed_by_user && (
+                        {isPending && (
+                          <span className="text-[11px] text-amber-700 font-medium">
+                            {t("Chờ xác nhận", "Pending")}
+                          </span>
+                        )}
+                        {isCancelled && (
+                          <span className="text-[11px] text-stone-500 font-medium">
+                            {t("Đã hủy", "Cancelled")}
+                          </span>
+                        )}
+                        {!isPending && !isCancelled && !isErr && item.confirmed_by_user && (
                           <span className="text-[11px] text-[#2F6F52] font-medium">
                             {t("Đã xác nhận", "Confirmed")}
                           </span>
@@ -521,6 +538,10 @@ export default function AiKillSwitchSection({ onAiSettingsChanged }) {
                     <div className="shrink-0 flex items-center gap-2 text-[12px]">
                       {isErr ? (
                         <XCircle className="w-4 h-4 text-rose-600" />
+                      ) : isPending ? (
+                        <Clock className="w-4 h-4 text-amber-600" />
+                      ) : isCancelled ? (
+                        <Ban className="w-4 h-4 text-stone-400" />
                       ) : (
                         <CheckCircle2 className="w-4 h-4 text-[#2F6F52]" />
                       )}

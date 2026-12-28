@@ -20,6 +20,7 @@ import * as XLSX from "xlsx";
 import { Modal, useToast } from "../../components/common";
 import { useLanguage } from "../../hooks/useLanguage";
 import { extractApiError } from "../../services/api";
+import { AI_TOOL_EXECUTED_EVENT } from "../../services/aiActionDispatcher";
 import budgetApi from "../../services/budgetApi";
 import {
   formatMoneyInput,
@@ -200,6 +201,23 @@ export default function BudgetPage() {
     setExpenses(overview.expenses);
     return overview;
   }, [canFetch, weddingId]);
+
+  useEffect(() => {
+    if (!canFetch) return undefined;
+    const handleAiToolExecuted = (event) => {
+      const detail = event?.detail;
+      if (
+        (detail?.domain === "budgets" || detail?.domain === "weddings") &&
+        (!detail?.weddingId || detail.weddingId === weddingId)
+      ) {
+        refreshBudgetData().catch(() => {});
+      }
+    };
+    window.addEventListener(AI_TOOL_EXECUTED_EVENT, handleAiToolExecuted);
+    return () => {
+      window.removeEventListener(AI_TOOL_EXECUTED_EVENT, handleAiToolExecuted);
+    };
+  }, [canFetch, weddingId, refreshBudgetData]);
 
   useEffect(() => {
     let cancelled = false;
