@@ -584,6 +584,34 @@ const adminApi = {
       };
     }
   },
+
+  async exportAuditLogsCsv({
+    search = "",
+    action = "all",
+    entityType = "all",
+    range = "all",
+    limit = 1000,
+  } = {}) {
+    const res = await api.get("/admin/audit-logs/export", {
+      params: {
+        ...(search ? { search } : {}),
+        ...(action && action !== "all" ? { action } : {}),
+        ...(entityType && entityType !== "all" ? { entityType } : {}),
+        ...(range && range !== "all" ? { range } : {}),
+        limit,
+      },
+      responseType: "blob",
+    });
+    const disposition = String(res.headers?.["content-disposition"] || "");
+    const match = disposition.match(/filename="?([^"]+)"?/i);
+    const filename =
+      match?.[1] ||
+      `everwedding-audit-logs-${new Date().toISOString().slice(0, 10)}.csv`;
+    return {
+      blob: res.data,
+      filename,
+    };
+  },
 };
 
 export default adminApi;
