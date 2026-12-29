@@ -25,6 +25,12 @@ function getFeatureMeta(title = "", isEnglish = false) {
   if (t.includes("ngân sách") || t.includes("budget")) {
     return { badge: isEnglish ? "BUDGET+" : "NGÂN SÁCH+" };
   }
+  if (t.includes("nhà cung cấp") || t.includes("đối tác") || t.includes("vendor")) {
+    return { badge: isEnglish ? "VENDORS+" : "ĐỐI TÁC+" };
+  }
+  if (t.includes("checklist") || t.includes("công việc") || t.includes("phân công")) {
+    return { badge: "CHECKLIST+" };
+  }
   if (t.includes("lưu trú") || t.includes("di chuyển") || t.includes("travel")) {
     return { badge: isEnglish ? "TRAVEL+" : "LƯU TRÚ+" };
   }
@@ -36,6 +42,9 @@ function getFeatureMeta(title = "", isEnglish = false) {
   }
   if (t.includes("lịch") || t.includes("schedule")) {
     return { badge: isEnglish ? "SCHEDULE+" : "LỊCH TRÌNH+" };
+  }
+  if (t.includes("dashboard") || t.includes("tổng hợp") || t.includes("kpi")) {
+    return { badge: "DASHBOARD+" };
   }
   if (t.includes("bàn") || t.includes("seating")) {
     return { badge: isEnglish ? "SEATING+" : "BÀN TIỆC+" };

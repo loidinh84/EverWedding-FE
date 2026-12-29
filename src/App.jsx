@@ -52,7 +52,19 @@ const SeatingChartPage = lazy(() =>
   import("./pages/features/SeatingChartPage")
 );
 const BudgetPage = lazy(() => import("./pages/features/BudgetPage"));
+const VendorsPage = lazy(() => import("./pages/features/VendorsPage"));
+const ChecklistPage = lazy(() => import("./pages/features/ChecklistPage"));
 const RegistryPage = lazy(() => import("./pages/features/RegistryPage"));
+const ScheduleEditorPage = lazy(() =>
+  import("./pages/features/ScheduleEditorPage")
+);
+const TravelPage = lazy(() => import("./pages/features/TravelPage"));
+const PhotoMomentsPage = lazy(() =>
+  import("./pages/features/PhotoMomentsPage")
+);
+const WeddingDashboardPage = lazy(() =>
+  import("./pages/features/WeddingDashboardPage")
+);
 const AdminDashboardPage = lazy(() =>
   import("./pages/admin/AdminDashboardPage")
 );
@@ -169,14 +181,29 @@ function App() {
             element={<SeatingChartPage />}
           />
           <Route path={ROUTE_PATHS.BUDGET} element={<BudgetPage />} />
+          <Route path={ROUTE_PATHS.VENDORS} element={<VendorsPage />} />
+          <Route path={ROUTE_PATHS.CHECKLIST} element={<ChecklistPage />} />
           <Route path={ROUTE_PATHS.REGISTRY} element={<RegistryPage />} />
           <Route
+            path={ROUTE_PATHS.SCHEDULE_EDITOR}
+            element={<ScheduleEditorPage />}
+          />
+          <Route path={ROUTE_PATHS.TRAVEL} element={<TravelPage />} />
+          <Route
+            path={ROUTE_PATHS.PHOTO_MOMENTS}
+            element={<PhotoMomentsPage />}
+          />
+          <Route
+            path={ROUTE_PATHS.WEDDING_DASHBOARD}
+            element={<WeddingDashboardPage />}
+          />
+          <Route
             path="/dashboard"
-            element={<Navigate to={ROUTE_PATHS.EVENT_HUB} replace />}
+            element={<Navigate to={ROUTE_PATHS.WEDDING_DASHBOARD} replace />}
           />
           <Route
             path="/dashboard/*"
-            element={<Navigate to={ROUTE_PATHS.EVENT_HUB} replace />}
+            element={<Navigate to={ROUTE_PATHS.WEDDING_DASHBOARD} replace />}
           />
         </Route>
 
